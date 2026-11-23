@@ -1,0 +1,48 @@
+{
+  "appearance": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "save_failed": "The theme was not saved",
+    "title": "Appearance",
+    "description": "“System” follows the light or dark setting of your device. The choice is saved with your account."
+  },
+  "title": "My account",
+  "subtitle": "Your profile, how Llamatch looks, your language and the security of your account.",
+  "profile": {
+    "title": "Profile",
+    "saved": "Name saved.",
+    "name_hint": "Shown in the interface instead of your username.",
+    "save": "Save the name",
+    "username": "Username: {{username}}"
+  },
+  "password": {
+    "title": "Password",
+    "changed": "Password changed. Your other sessions were closed.",
+    "description": "At least {{min}} characters. Your other sessions will be closed.",
+    "current": "Current password",
+    "new": "New password",
+    "new_confirmation": "Confirm the new password",
+    "submit": "Change the password"
+  },
+  "sessions": {
+    "title": "Open sessions",
+    "description": "The devices logged in to your account.",
+    "current": "This session",
+    "unknown_address": "unknown address",
+    "last_seen": "{{address}} · last active {{date}}",
+    "close": "Close",
+    "close_others": "Close all other sessions",
+    "unknown_browser": "Unknown browser",
+    "browser_on": "{{browser}} on {{system}}",
+    "browser_generic": "Browser on {{system}}"
+  },
+  "language": {
+    "title": "Language",
+    "label": "Interface language",
+    "hint": "“Automatic” follows your browser's language (English if Llamatch does not know it). The choice is saved with your account.",
+    "automatic": "Automatic",
+    "description": "The language of the menus, the messages and the server's answers.",
+    "save_failed": "The language was not saved"
+  }
+}

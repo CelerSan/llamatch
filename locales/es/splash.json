@@ -1,0 +1,95 @@
+{
+  "_comment": "Welcome lines, one picked at random. {{name}}: the user's first name (lines using it are skipped without one). Lists may have any length; dates (month-day) are free: put your country's own.",
+  "anytime": [
+    "¿De qué quieres hablar hoy?",
+    "La llama es toda oídos.",
+    "Haz tu pregunta, la llama se encarga del resto.",
+    "100 % local, 0 % escupitajos.",
+    "Ninguna llama sufrió daños durante esta conversación.",
+    "¿Una idea? ¿Un error? ¿Una receta?",
+    "Tus datos se quedan en casa.",
+    "¿Listo para rumiar una buena idea?",
+    "Intro para enviar, curiosidad para seguir.",
+    "¡Me alegra verte de nuevo, {{name}}!",
+    "Seguimos donde quieras, {{name}}.",
+    "Entonces, {{name}}, ¿qué aprendemos hoy?"
+  ],
+  "slots": {
+    "night": [
+      "¿Todavía despierto, {{name}}?",
+      "La llama también vela.",
+      "Las mejores ideas llegan de noche.",
+      "¿Una última pregunta antes de dormir?",
+      "Chis… las otras llamas duermen."
+    ],
+    "morning": [
+      "¡Buenos días, {{name}}!",
+      "¿Primero el café y luego las preguntas?",
+      "La llama está despierta y en plena forma.",
+      "Un buen día por delante.",
+      "Un nuevo día, nuevas preguntas."
+    ],
+    "noon": [
+      "¡Buen provecho, {{name}}!",
+      "¿Una pregunta entre dos bocados?",
+      "Pausa para comer, cerebro en marcha.",
+      "La llama, por su parte, come hierba."
+    ],
+    "afternoon": [
+      "¡Buenas tardes, {{name}}!",
+      "¿Un bajón? La llama toma el relevo.",
+      "La tarde es tuya.",
+      "¿Una tarea que terminar antes de la noche?"
+    ],
+    "evening": [
+      "¡Buenas noches, {{name}}!",
+      "¿Una tarde muy ocupada?",
+      "La llama todavía tiene energía.",
+      "¿Repasamos el día?"
+    ]
+  },
+  "weekdays": {
+    "0": [
+      "¿Un domingo tranquilo?",
+      "¡Feliz domingo, {{name}}!"
+    ],
+    "1": [
+      "¡Ánimo, que es lunes!"
+    ],
+    "5": [
+      "¡Viernes! Se acerca el fin de semana."
+    ],
+    "6": [
+      "¡Buen fin de semana, {{name}}!",
+      "Sábado: tiempo libre, ideas libres."
+    ]
+  },
+  "dates": {
+    "1-1": [
+      "¡Feliz año nuevo, {{name}}!",
+      "Año nuevo, preguntas nuevas."
+    ],
+    "1-6": [
+      "¡Feliz día de Reyes!"
+    ],
+    "2-14": [
+      "¡Feliz San Valentín!"
+    ],
+    "10-31": [
+      "¡Feliz Halloween! La llama se ha disfrazado de oveja."
+    ],
+    "12-24": [
+      "¡Feliz Nochebuena, {{name}}!"
+    ],
+    "12-25": [
+      "¡Feliz Navidad, {{name}}!",
+      "La llama se ha puesto su gorro de Navidad."
+    ],
+    "12-28": [
+      "¡Cuidado con las inocentadas!"
+    ],
+    "12-31": [
+      "Último día del año: ¿lo aprovechamos?"
+    ]
+  }
+}

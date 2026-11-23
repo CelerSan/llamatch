@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshots in both themes > buttons and badges, dark theme 1`] = `
+<div
+  data-theme="dark"
+>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Envoyer
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border-strong bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Annuler
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Supprimer
+  </button>
+  <span
+    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-accent-soft text-accent-strong"
+  >
+    Nouveau
+  </span>
+  <span
+    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-warning-soft text-warning"
+  >
+    Lent
+  </span>
+</div>
+`;
+
+exports[`snapshots in both themes > buttons and badges, light theme 1`] = `
+<div
+  data-theme="light"
+>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Envoyer
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border-strong bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Annuler
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm"
+    type="button"
+  >
+    Supprimer
+  </button>
+  <span
+    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-accent-soft text-accent-strong"
+  >
+    Nouveau
+  </span>
+  <span
+    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-warning-soft text-warning"
+  >
+    Lent
+  </span>
+</div>
+`;

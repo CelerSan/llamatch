@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "new_conversation": "Nouvelle conversation",
+    "search": "Rechercher",
+    "account": "Mon compte",
+    "admin": "Administration",
+    "design": "Design",
+    "open_menu": "Ouvrir le menu",
+    "menu": "Menu",
+    "close_menu": "Fermer le menu",
+    "home": "Llamatch, accueil",
+    "sidebar": "Barre latérale",
+    "open_sidebar": "Ouvrir la barre latérale",
+    "collapse_sidebar": "Replier la barre latérale"
+  },
+  "conversations": {
+    "list": "Conversations",
+    "new_title": "Nouveau titre",
+    "actions": "Actions pour « {{title}} »",
+    "export_json": "Exporter en JSON",
+    "export_markdown": "Exporter en Markdown",
+    "rename_failed": "Le titre n'a pas pu être changé",
+    "exported": "Export téléchargé",
+    "export_failed": "L'export n'a pas pu être téléchargé",
+    "deleted": "Conversation supprimée",
+    "delete_failed": "La conversation n'a pas pu être supprimée",
+    "delete_title": "Supprimer cette conversation ?",
+    "delete_text": "« {{title}} » et tous ses messages seront supprimés définitivement.",
+    "none": "Aucune conversation pour l'instant."
+  },
+  "dates": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "week": "7 derniers jours",
+    "older": "Plus ancien"
+  },
+  "search": {
+    "title": "Rechercher une conversation",
+    "field": "Titre de la conversation",
+    "placeholder": "Titre…",
+    "results": "Conversations trouvées",
+    "none": "Aucune conversation ne correspond."
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "new_conversation": "Nouvelle conversation",
+    "search": "Rechercher une conversation",
+    "stop": "Arrêter la réponse en cours",
+    "help": "Afficher cette aide",
+    "send": "Envoyer le message",
+    "new_line": "Aller à la ligne"
+  },
+  "keys": {
+    "shift": "Maj",
+    "escape": "Échap",
+    "enter": "Entrée"
+  }
+}

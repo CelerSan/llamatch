@@ -1,0 +1,59 @@
+{
+  "errors": {
+    "unreachable": "Le serveur est injoignable.",
+    "status": "Erreur {{status}}",
+    "empty_response": "Réponse vide du serveur.",
+    "unexpected": "Une erreur inattendue est survenue."
+  },
+  "files": {
+    "unreadable": "Le fichier n'a pas pu être lu.",
+    "image_type": "Type d'image non autorisé : PNG, JPEG, WebP ou GIF seulement.",
+    "too_big": "Le fichier dépasse la taille maximale ({{max}} Mo).",
+    "empty": "Le fichier est vide.",
+    "generic": "Fichier"
+  },
+  "actions": {
+    "logout": "Se déconnecter",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "rename": "Renommer",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "send": "Envoyer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "edit": "Modifier"
+  },
+  "loading": "Chargement…",
+  "password": {
+    "label": "Mot de passe",
+    "confirmation": "Confirmation du mot de passe",
+    "hint": "Au moins {{min}} caractères.",
+    "too_short": "Le mot de passe doit contenir au moins {{min}} caractères.",
+    "different": "Les deux mots de passe sont différents."
+  },
+  "account": {
+    "username": "Identifiant",
+    "display_name": "Nom affiché"
+  },
+  "server": {
+    "loading": "Connexion au serveur…",
+    "connected": "Serveur connecté",
+    "unreachable": "Serveur injoignable"
+  },
+  "notifications": {
+    "label": "Notification",
+    "close": "Fermer la notification"
+  },
+  "units": {
+    "tokens_one": "{{formatted}} token",
+    "tokens_other": "{{formatted}} tokens",
+    "seconds": "{{value}} s",
+    "minutes_seconds": "{{minutes}} min {{seconds}} s",
+    "bytes": "{{value}} o",
+    "kilobytes": "{{value}} Ko",
+    "megabytes": "{{value}} Mo",
+    "tokens_per_second": "{{value}} t/s",
+    "read_speed": "{{value}} tokens/s"
+  }
+}

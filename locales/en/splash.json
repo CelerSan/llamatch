@@ -1,0 +1,92 @@
+{
+  "_comment": "Welcome lines, one picked at random. {{name}}: the user's first name (lines using it are skipped without one). Lists may have any length; dates (month-day) are free: put your country's own.",
+  "anytime": [
+    "What do you want to talk about today?",
+    "The llama is all ears.",
+    "Ask your question, the llama takes care of the rest.",
+    "100% local, 0% spitting.",
+    "No llama was harmed during this conversation.",
+    "An idea? A bug? A recipe?",
+    "Your data stays at home.",
+    "Ready to chew on a good idea?",
+    "Enter to send, curiosity to go on.",
+    "Good to see you again, {{name}}!",
+    "Let's pick up wherever you like, {{name}}.",
+    "So {{name}}, what are we learning today?"
+  ],
+  "slots": {
+    "night": [
+      "Still up, {{name}}?",
+      "The llama is awake too.",
+      "The best ideas come at night.",
+      "One last question before bed?",
+      "Shh… the other llamas are asleep."
+    ],
+    "morning": [
+      "Good morning, {{name}}!",
+      "Coffee first, questions later?",
+      "The llama is up and in great shape.",
+      "A fine day ahead.",
+      "A new day, new questions."
+    ],
+    "noon": [
+      "Enjoy your meal, {{name}}!",
+      "A question between two bites?",
+      "Lunch break, brain on.",
+      "The llama, for one, eats grass."
+    ],
+    "afternoon": [
+      "Good afternoon, {{name}}!",
+      "Feeling a little slow? The llama takes over.",
+      "The afternoon is yours.",
+      "A task to finish before tonight?"
+    ],
+    "evening": [
+      "Good evening, {{name}}!",
+      "A busy evening?",
+      "The llama still has energy.",
+      "Shall we look back on the day?"
+    ]
+  },
+  "weekdays": {
+    "0": [
+      "A quiet Sunday?",
+      "Happy Sunday, {{name}}!"
+    ],
+    "1": [
+      "Hang in there, it's Monday!"
+    ],
+    "5": [
+      "Friday! The weekend is near."
+    ],
+    "6": [
+      "Have a nice weekend, {{name}}!",
+      "Saturday: free time, free ideas."
+    ]
+  },
+  "dates": {
+    "1-1": [
+      "Happy New Year, {{name}}!",
+      "New year, new questions."
+    ],
+    "2-14": [
+      "Happy Valentine's Day!"
+    ],
+    "4-1": [
+      "Beware of April Fools' jokes!"
+    ],
+    "10-31": [
+      "Happy Halloween! The llama dressed up as a sheep."
+    ],
+    "12-24": [
+      "Merry Christmas Eve, {{name}}!"
+    ],
+    "12-25": [
+      "Merry Christmas, {{name}}!",
+      "The llama put on its Christmas hat."
+    ],
+    "12-31": [
+      "Last day of the year: let's make the most of it?"
+    ]
+  }
+}

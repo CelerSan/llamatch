@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "new_conversation": "Nueva conversación",
+    "search": "Buscar",
+    "account": "Mi cuenta",
+    "admin": "Administración",
+    "design": "Diseño",
+    "open_menu": "Abrir el menú",
+    "menu": "Menú",
+    "close_menu": "Cerrar el menú",
+    "home": "Llamatch, inicio",
+    "sidebar": "Barra lateral",
+    "open_sidebar": "Abrir la barra lateral",
+    "collapse_sidebar": "Plegar la barra lateral"
+  },
+  "conversations": {
+    "list": "Conversaciones",
+    "new_title": "Nuevo título",
+    "actions": "Acciones para «{{title}}»",
+    "export_json": "Exportar en JSON",
+    "export_markdown": "Exportar en Markdown",
+    "rename_failed": "No se ha podido cambiar el título",
+    "exported": "Exportación descargada",
+    "export_failed": "No se ha podido descargar la exportación",
+    "deleted": "Conversación eliminada",
+    "delete_failed": "No se ha podido eliminar la conversación",
+    "delete_title": "¿Eliminar esta conversación?",
+    "delete_text": "«{{title}}» y todos sus mensajes se eliminarán definitivamente.",
+    "none": "Aún no hay conversaciones."
+  },
+  "dates": {
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "week": "Últimos 7 días",
+    "older": "Más antiguas"
+  },
+  "search": {
+    "title": "Buscar una conversación",
+    "field": "Título de la conversación",
+    "placeholder": "Título…",
+    "results": "Conversaciones encontradas",
+    "none": "Ninguna conversación coincide."
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "new_conversation": "Nueva conversación",
+    "search": "Buscar una conversación",
+    "stop": "Detener la respuesta en curso",
+    "help": "Mostrar esta ayuda",
+    "send": "Enviar el mensaje",
+    "new_line": "Nueva línea"
+  },
+  "keys": {
+    "shift": "Mayús",
+    "escape": "Esc",
+    "enter": "Intro"
+  }
+}

@@ -1,0 +1,334 @@
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+/**
+ * MVP acceptance (step 32): a brand new installation, used like a first time, in a real
+ * browser. The scenarios run in order and share the installation (see playwright.config.ts).
+ * Test-only accounts and passwords (rule 12).
+ */
+
+const LLM_URL = process.env.E2E_LLM_URL ?? "http://localhost:9998/v1";
+const MCP_URL = process.env.E2E_MCP_URL ?? "http://localhost:9995";
+const SETUP_CODE = process.env.E2E_SETUP_CODE ?? "recette-e2e-code";
+const ADMIN = { username: "admin", name: "Camille", password: "recette-admin-2026" };
+const ALICE = { username: "alice", name: "Alice", password: "recette-alice-2026" };
+
+test.describe.configure({ mode: "serial" });
+
+async function logIn(
+  page: Page,
+  account: { username: string; password: string },
+  { expectHome = true } = {},
+) {
+  await page.goto("/login");
+  await page.getByLabel("Identifiant").fill(account.username);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  // Logged in only once the home page is shown (else the next address would race the login).
+  if (expectHome) await expect(page.getByTestId("splash")).toBeVisible();
+}
+
+async function chooseModel(page: Page, model: string) {
+  await page.getByRole("button", { name: /^Modèle : / }).click();
+  await page.getByRole("option", { name: new RegExp(`^${model}`) }).click();
+  await expect(page.getByRole("button", { name: new RegExp(`^Modèle : ${model} `) })).toBeVisible();
+}
+
+async function send(page: Page, text: string) {
+  const field = page.getByRole("textbox", { name: "Message" });
+  await field.fill(text);
+  await field.press("Enter");
+}
+
+const answers = (page: Page) => page.getByRole("article", { name: "Réponse de l'assistant" });
+
+let adminConversationUrl = "";
+let alicePassword = "";
+
+test("premier lancement : création du compte administrateur", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/setup$/);
+  await expect(page.getByRole("heading", { name: "Créer le compte administrateur" })).toBeVisible();
+  await page.getByLabel("Code d'installation").fill(SETUP_CODE);
+  await page.getByLabel("Identifiant").fill(ADMIN.username);
+  await page.getByLabel("Nom affiché").fill(ADMIN.name);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(ADMIN.password);
+  await page.getByLabel("Confirmation du mot de passe").fill(ADMIN.password);
+  await page.getByRole("button", { name: /Créer/ }).click();
+  await expect(page.getByTestId("splash")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
+});
+
+test("connexion et déconnexion, en HTTPS avec un cookie sécurisé", async ({ page, context }) => {
+  await logIn(page, ADMIN);
+  expect(new URL(page.url()).protocol).toBe("https:");
+  const session = (await context.cookies()).find((c) => c.name === "llamatch_session");
+  expect(session).toMatchObject({ secure: true, httpOnly: true, sameSite: "Strict" });
+  await page.getByRole("button", { name: new RegExp(ADMIN.name) }).last().click();
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
+  await expect(page.getByRole("heading", { name: "Connexion à Llamatch" })).toBeVisible();
+  // A wrong password is refused, in French.
+  await page.getByLabel("Identifiant").fill(ADMIN.username);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("mauvais-mot-de-passe");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page.getByRole("alert")).toContainText(/incorrect/i);
+  await logIn(page, ADMIN);
+});
+
+test("ajout d'un fournisseur (le faux LLM) et test de connexion", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/admin/providers");
+  await page.getByRole("button", { name: "Ajouter un fournisseur" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Ajouter un fournisseur" });
+  await dialog.getByRole("button", { name: /Compatible OpenAI/ }).click();
+  const form = page.getByRole("dialog", { name: "Ajouter : Compatible OpenAI" });
+  await form.getByLabel("Nom").fill("Faux LLM");
+  await form.getByLabel("Adresse de l'API").fill(LLM_URL);
+  await form.getByRole("button", { name: "Ajouter et tester" }).click();
+  const card = page.getByRole("article", { name: "Faux LLM" });
+  await expect(card.getByRole("status")).toContainText("Connecté · 5 modèles");
+  await expect(card.getByText("fake-echo")).toBeVisible();
+});
+
+test("création d'un utilisateur par l'administrateur", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/admin/users");
+  await page.getByLabel("Identifiant").fill(ALICE.username);
+  await page.getByLabel("Nom affiché").fill(ALICE.name);
+  await page.getByRole("button", { name: "Créer le compte" }).click();
+  const temporary = page.getByTestId("temporary-password");
+  await expect(temporary).toBeVisible();
+  alicePassword = (await temporary.textContent())?.trim() ?? "";
+  expect(alicePassword.length).toBeGreaterThanOrEqual(10);
+  await page.getByRole("button", { name: "J'ai noté le mot de passe" }).click();
+  await expect(page.getByRole("row", { name: new RegExp(`${ALICE.name} @${ALICE.username}`) })).toBeVisible();
+});
+
+test("conversation en streaming, avec un titre automatique", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await chooseModel(page, "fake-echo");
+  await send(page, "Bonjour le lama");
+  await expect(page).toHaveURL(/\/c\/[A-Za-z0-9]{12}$/); // public id (step 33a)
+  await expect(answers(page).last()).toContainText("Écho : Bonjour le lama");
+  adminConversationUrl = new URL(page.url()).pathname;
+  // The title written by the (fake) model appears in the sidebar.
+  const list = page.getByRole("navigation", { name: "Conversations" });
+  await expect(list.getByRole("link", { name: "Bonjour le lama" })).toBeVisible();
+});
+
+test("arrêt d'une réponse en cours", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await chooseModel(page, "fake-slow");
+  await send(page, "Une longue réponse, s'il te plaît");
+  await expect(answers(page).last()).toContainText("morceau 2");
+  await page.getByRole("button", { name: "Arrêter la réponse" }).click();
+  await expect(answers(page).last().getByText("Réponse interrompue")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
+});
+
+test("réflexion repliable, puis changement de modèle en cours de conversation", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await chooseModel(page, "fake-thinker");
+  await send(page, "Pourquoi le ciel est bleu ?");
+  const answer = answers(page).last();
+  const reasoning = answer.getByRole("button", { name: /^Réflexion/ });
+  await expect(reasoning).toBeVisible();
+  await expect(answer).not.toContainText("Réponse en cours");
+  const before = await reasoning.getAttribute("aria-expanded");
+  await reasoning.click();
+  await expect(reasoning).toHaveAttribute("aria-expanded", before === "true" ? "false" : "true");
+
+  await chooseModel(page, "fake-echo");
+  await send(page, "Et maintenant ?");
+  await expect(answers(page).last()).toContainText("Écho : Et maintenant ?");
+  await expect(answers(page).last()).toContainText("fake-echo");
+  await expect(answers(page).first()).toContainText("fake-thinker");
+});
+
+test("régénération, édition d'une question, arbre de la conversation", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto(adminConversationUrl);
+  await expect(answers(page).last()).toContainText("Écho : Bonjour le lama");
+  await chooseModel(page, "fake-echo");
+
+  // Regenerate: a second variant of the answer.
+  await answers(page).last().getByRole("button", { name: "Régénérer" }).click();
+  const variants = answers(page).last().getByRole("group", { name: "Variantes" });
+  await expect(variants).toContainText("2/2");
+
+  // Edit the question: a new branch with its own answer.
+  const question = page.locator("[data-role=user-message]").first();
+  await question.getByRole("button", { name: "Modifier" }).click();
+  await page.getByRole("textbox", { name: "Modifier le message" }).fill("Bonsoir le lama");
+  await page.getByRole("button", { name: "Envoyer", exact: true }).first().click();
+  await expect(answers(page).last()).toContainText("Écho : Bonsoir le lama");
+  await expect(page.locator("[data-role=user-message]").first().getByRole("group", { name: "Variantes" })).toContainText("2/2");
+
+  // The tree shows both questions.
+  await page.getByRole("button", { name: "Afficher l'arbre" }).click();
+  const tree = page.getByRole("complementary", { name: "Arbre de la conversation" });
+  await expect(tree.getByRole("button", { name: "Question : Bonjour le lama" })).toBeVisible();
+  await expect(tree.getByRole("button", { name: "Question : Bonsoir le lama" })).toBeVisible();
+  await tree.getByRole("button", { name: "Question : Bonjour le lama" }).click();
+  await expect(page.locator("[data-role=user-message]").first()).toContainText("Bonjour le lama");
+});
+
+test("export JSON de la conversation", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto(adminConversationUrl);
+  const list = page.getByRole("navigation", { name: "Conversations" });
+  await list.getByRole("button", { name: "Actions pour « Bonjour le lama »" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: "Exporter en JSON" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^llamatch-bonjour-le-lama.*\.json$/);
+  const exported = JSON.parse(await readFile((await download.path())!, "utf-8"));
+  expect(exported.llamatch_export_version).toBe(3); // export format version (3 since step 33)
+  expect(exported.conversation.title).toBe("Bonjour le lama");
+  // Every branch: 2 questions, 3 answers (one regenerated).
+  const roles = exported.messages.map((m: { role: string }) => m.role);
+  expect(roles.filter((r: string) => r === "user")).toHaveLength(2);
+  expect(roles.filter((r: string) => r === "assistant")).toHaveLength(3);
+  expect(JSON.stringify(exported)).not.toContain(ADMIN.password);
+});
+
+test("thème sombre, gardé avec le compte", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/account");
+  // The radio buttons are hidden behind their cards: click the card, as a person would.
+  await page.locator("label", { hasText: "Sombre" }).click();
+  await expect(page.getByRole("radio", { name: /Sombre/ })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator("label", { hasText: "Système" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+});
+
+async function aliceFirstLogin(browser: Browser) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await logIn(page, { username: ALICE.username, password: alicePassword }, { expectHome: false });
+  await expect(page.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
+  await page.getByLabel("Mot de passe temporaire").fill(alicePassword);
+  await page.getByLabel(/^Nouveau mot de passe/).fill(ALICE.password);
+  await page.getByLabel(/^Confirmation/).fill(ALICE.password);
+  await page.getByRole("button", { name: /Enregistrer|Valider|Continuer/ }).first().click();
+  await expect(page.getByTestId("splash")).toBeVisible();
+  return { context, page };
+}
+
+test("isolation de deux utilisateurs dans deux navigateurs", async ({ browser, page }) => {
+  // Alice, in her own browser: first login with the temporary password, then her own chat.
+  const alice = await aliceFirstLogin(browser);
+  await expect(alice.page.getByRole("link", { name: "Administration" })).toHaveCount(0);
+  await chooseModel(alice.page, "fake-echo");
+  await send(alice.page, "Secret d'Alice");
+  await expect(answers(alice.page).last()).toContainText("Écho : Secret d'Alice");
+  const aliceUrl = new URL(alice.page.url()).pathname;
+  const aliceList = alice.page.getByRole("navigation", { name: "Conversations" });
+  await expect(aliceList.getByRole("link")).toHaveCount(1);
+  // The administrator's conversation does not exist for her.
+  await alice.page.goto(adminConversationUrl);
+  await expect(alice.page.getByText(/introuvable/i).first()).toBeVisible();
+  await expect(alice.page.getByText("Bonjour le lama")).toHaveCount(0);
+
+  // The administrator, in another browser, does not see Alice's conversation either.
+  await logIn(page, ADMIN);
+  const list = page.getByRole("navigation", { name: "Conversations" });
+  await expect(list.getByRole("link", { name: "Bonjour le lama" })).toBeVisible();
+  await expect(list.getByRole("link", { name: /Secret d'Alice/ })).toHaveCount(0);
+  await page.goto(aliceUrl);
+  await expect(page.getByText(/introuvable/i).first()).toBeVisible();
+  await alice.context.close();
+});
+
+test("outil sur confirmation : autoriser, puis refuser (étape 32b)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  // The administrator turns the tools on for fake-tools (off by default).
+  await page.goto("/admin/models");
+  await page.getByRole("button", { name: /^fake-tools/ }).click();
+  const sheet = page.getByRole("complementary", { name: "Fiche de fake-tools" });
+  await sheet.getByRole("switch", { name: "Outils (appels de fonctions)" }).click();
+  await sheet.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Réglages de fake-tools enregistrés").first()).toBeVisible();
+
+  await page.goto("/");
+  await chooseModel(page, "fake-tools");
+  // Allowed: the calculator runs, the answer uses its result.
+  await send(page, "Combien font 1234 * 5678 ?");
+  const first = answers(page).last();
+  await expect(first.getByRole("button", { name: /^Outil calculator autorisation demandée/ })).toBeVisible();
+  await expect(first).not.toContainText("7006652"); // nothing runs before the decision
+  await first.getByRole("button", { name: "Autoriser", exact: true }).click();
+  await expect(first).toContainText("1234 * 5678 = 7006652");
+  await expect(first.getByRole("button", { name: /^Outil calculator réussi/ })).toBeVisible();
+
+  // Refused: the tool does not run and the model is told so. (Typed while the previous answer
+  // ends: the text waits in the field until it can be sent — it is never lost.)
+  const field = page.getByRole("textbox", { name: "Message" });
+  await field.fill("Et 2 + 2 ?");
+  await expect(page.getByRole("button", { name: "Envoyer" })).toBeEnabled();
+  await field.press("Enter");
+  const second = answers(page).last();
+  await expect(second.getByRole("button", { name: /^Outil calculator autorisation demandée/ })).toBeVisible();
+  await second.getByRole("button", { name: "Refuser" }).click();
+  await expect(second).toContainText("Refusé par l'utilisateur");
+  await expect(second.getByRole("button", { name: /^Outil calculator refusé/ })).toBeVisible();
+  await expect(second).not.toContainText("2 + 2 = 4");
+});
+
+test("outil MCP : serveur ajouté, détecté, puis utilisé dans le chat (étape 32c)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/admin/mcp");
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  const form = page.getByRole("form", { name: "Nouveau serveur MCP" });
+  await form.getByLabel("Nom").fill("test");
+  await form.getByLabel("Adresse").fill(MCP_URL); // base address only: detection finds /mcp
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  const card = page.getByRole("region", { name: "Serveur test" });
+  await card.getByRole("button", { name: "Tester" }).click();
+  await expect(card.getByRole("status")).toContainText("Connecté : Streamable HTTP sur /mcp, 5 outils.");
+  await expect(card.getByText("echo", { exact: true })).toBeVisible();
+
+  // In a new conversation (fake-tools already has its tools on): the MCP tools attributed to
+  // the model are offered by default, then the call.
+  await page.goto("/");
+  await chooseModel(page, "fake-tools");
+  // The « Outils MCP » switch is in the « Outils » panel of the composer (redesign).
+  await page.getByRole("button", { name: "Outils", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Outils MCP" })).toBeChecked(); // on by default (32d)
+  await page.keyboard.press("Escape");
+  await send(page, '#outil mcp_test_echo {"text": "bonjour"}');
+  const answer = answers(page).last();
+  await expect(answer.getByRole("button", { name: /^Outil mcp_test_echo autorisation demandée/ })).toBeVisible();
+  await answer.getByRole("button", { name: "Autoriser", exact: true }).click();
+  await expect(answer).toContainText("écho MCP : bonjour");
+  await expect(answer.getByRole("button", { name: /^Outil mcp_test_echo réussi/ })).toBeVisible();
+});
+
+
+test.describe("in English (step 33e)", () => {
+  // A browser in English, Llamatch set to « automatic » (the default): everything in English,
+  // messages of the server included.
+  test.use({ locale: "en-US" });
+
+  test("login page, error message and home page follow the browser", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Log in to Llamatch" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByLabel("Username").fill(ADMIN.username);
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Wrong username or password.");
+    await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByTestId("splash")).toBeVisible();
+    await expect(page.getByRole("link", { name: "New conversation" }).first()).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Message" })).toHaveAttribute(
+      "placeholder",
+      "Write your message…",
+    );
+  });
+});

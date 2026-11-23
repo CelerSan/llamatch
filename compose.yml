@@ -1,0 +1,71 @@
+# Llamatch — production (step 31). https://localhost:3000 by default (self-signed certificate:
+# the browser warns once). `make prod-up` builds and starts it; `make prod-down`
+# stops it; `make prod-logs` shows its journal. Runs beside the development containers
+# (compose.dev.yml): other project name, other port (3000), other data folder (./data-prod).
+
+name: llamatch-prod
+
+services:
+  llamatch:
+    image: llamatch:prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+      # The host's bridge network has no DNS: build with the host network.
+      network: host
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+        WHISPER_MODEL: "${WHISPER_MODEL:-small}"
+    user: "${UID:-1000}:${GID:-1000}"
+    # The host's network: your local LLM servers (llama-server, Ollama…) and other services
+    # are reached at localhost, as on this machine. See the « bridge » variant below.
+    network_mode: host
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Set here so the development settings of .env (port 8100…) never apply. Every value
+      # below can be changed in .env with the LLAMATCH_PROD_… name (see .env.example).
+      LLAMATCH_DATA_DIR: /data
+      LLAMATCH_PORT: "${LLAMATCH_PROD_PORT:-3000}"
+      # 127.0.0.1: this machine only (default); 0.0.0.0: also the local network.
+      LLAMATCH_HOST: "${LLAMATCH_PROD_HOST:-127.0.0.1}"
+      # HTTPS served by Llamatch (default): https://localhost:3000. A self-signed certificate
+      # is created in data-prod/tls/ at first start, unless you give yours (paths inside the
+      # container, e.g. put the files in data-prod/certs/ and write /data/certs/…).
+      LLAMATCH_HTTPS: "${LLAMATCH_PROD_HTTPS:-true}"
+      LLAMATCH_TLS_CERT_FILE: "${LLAMATCH_PROD_TLS_CERT_FILE:-}"
+      LLAMATCH_TLS_KEY_FILE: "${LLAMATCH_PROD_TLS_KEY_FILE:-}"
+      # Other names or addresses the self-signed certificate must cover (comma-separated).
+      LLAMATCH_TLS_HOSTS: "${LLAMATCH_PROD_TLS_HOSTS:-}"
+      # The session cookie travels over HTTPS only (also behind an HTTPS reverse proxy).
+      LLAMATCH_COOKIE_SECURE: "${LLAMATCH_PROD_COOKIE_SECURE:-true}"
+      # Behind a reverse proxy (LLAMATCH_PROD_HTTPS=false): the addresses whose
+      # X-Forwarded-For / X-Forwarded-Proto are believed. This machine by default.
+      LLAMATCH_TRUSTED_PROXIES: "${LLAMATCH_PROD_TRUSTED_PROXIES:-127.0.0.1,::1}"
+      # true: the addresses of providers, MCP, speech and transcription servers may not aim at
+      # this machine or the local network (instance open to the Internet). Cloud metadata
+      # addresses are always refused.
+      LLAMATCH_BLOCK_PRIVATE_URLS: "${LLAMATCH_PROD_BLOCK_PRIVATE_URLS:-false}"
+      # The code asked to create the first administrator. Empty: a random one is written in
+      # the log at start-up (make prod-logs).
+      LLAMATCH_SETUP_CODE: "${LLAMATCH_PROD_SETUP_CODE:-}"
+    volumes:
+      # Created by the Makefile (as you) before the container starts.
+      - ./data-prod:/data
+
+# « Bridge » variant (isolated network, port published): remove `network_mode: host` and add
+#
+#     ports:
+#       - "127.0.0.1:3000:3000"      # or "3000:3000" to reach it from the local network
+#     extra_hosts:
+#       - "host.docker.internal:host-gateway"
+#     environment:
+#       LLAMATCH_HOST: 0.0.0.0     # listen inside the container
+#
+# Local servers are then at http://host.docker.internal:<port>/v1 instead of localhost
+# (e.g. http://host.docker.internal:8080/v1 for a llama-server listening on 0.0.0.0).
+# On this machine the bridge network has no DNS: cloud providers would not be reachable.

@@ -1,0 +1,68 @@
+# Faux LLM de développement (fake-llm)
+
+Petit serveur qui imite une API compatible OpenAI, avec des réponses **prévisibles**. Il sert :
+
+- aux **tests automatiques** (en mémoire, sans ouvrir de port) ;
+- aux développeurs, pour provoquer à volonté des situations rares (lenteur, erreur, coupure, format précis) ;
+- de **second modèle** pour tester le changement de modèle.
+
+## Lancer
+
+```
+make fake-llm
+```
+
+Il répond sur `http://localhost:9999/v1`. Arrêt : `Ctrl` + `C`, puis `make down`.
+
+La même commande lance deux **mini-serveurs MCP** de test (étape 32c, `mcp_server.py`) avec les mêmes outils (`add`, `echo`, `slow`, `big`, `read_page` — ce dernier renvoie une fausse « consigne » pour vérifier qu'elle reste une donnée) :
+
+- Streamable HTTP : `http://localhost:9997/mcp` (ou seulement `http://localhost:9997`, détection automatique) ;
+- SSE : `http://localhost:9996/sse`.
+
+Dans les tests Python : `httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(FakeSettings(chunk_delay=0))), base_url="http://fake/v1")` (voir `fake_llm/tests/conftest.py`).
+
+## Routes
+
+| Route | Rôle |
+|---|---|
+| `GET /v1/models` | liste les 5 modèles ci-dessous |
+| `POST /v1/chat/completions` | réponse en streaming (`"stream": true`, SSE) ou d'un bloc, format OpenAI avec `usage` |
+| `POST /v1/embeddings` | vecteurs déterministes (64 dimensions par défaut, option `dimensions`) |
+| `GET /anthropic/v1/models`, `POST /anthropic/v1/messages` | imitation de l'API **Anthropic** (étape 30) : clé `sk-ant-test`, modèles `claude-fake-haiku`, `claude-fake-sonnet`, `claude-overloaded` (erreur « surchargé » au milieu de la réponse) ; mêmes réponses que `fake-echo`, réflexions si `thinking` est demandé |
+| `GET /gemini/v1beta/models`, `POST /gemini/v1beta/models/<modèle>:streamGenerateContent?alt=sse` | imitation de l'API **Gemini** de Google (étape 30) : clé `gemini-test-key` (en-tête `x-goog-api-key`), modèles `gemini-fake-flash`, `gemini-fake-pro`, `gemini-blocked` (bloqué par le filtre de sécurité) ; réflexions si `thinkingConfig.includeThoughts` |
+| `POST /v1/audio/transcriptions` | transcription : « Transcription factice (<langue, fr par défaut>) de <nom> : <N> octets. » (modèle `inconnu` → erreur 400) |
+| `POST /v1/audio/speech` | synthèse vocale : renvoie un bip WAV de 0,4 s quel que soit le texte (voix `inconnue` → erreur 400) |
+
+Avec `"stream_options": {"include_usage": true}`, un dernier morceau contient `usage`.
+
+Les vidéos (`video_url`) sont comptées dans `prompt_tokens` comme le fait `llama-server` avec Qwen3.6 : par seconde, (largeur ÷ 32) × (hauteur ÷ 32) + 8 tokens, au plus 11 960 tokens par vidéo.
+
+## Modèles
+
+| Modèle | Comportement |
+|---|---|
+| `fake-echo` | répond « Écho : » + le dernier message de l'utilisateur, en petits morceaux |
+| `fake-thinker` | une réflexion, puis une réponse. Par défaut la réflexion est dans `<think>…</think>` au début du contenu ; avec `"reasoning_format": "deepseek"` dans la requête (ou `FakeSettings(reasoning_format="deepseek")` dans les tests, comme un `llama-server` lancé avec `--reasoning-format deepseek`), elle arrive dans le champ `reasoning_content` ; suit le niveau de réflexion (étape 32d) : `chat_template_kwargs.enable_thinking: false` → pas de réflexion, `reasoning_effort` cité dans la réflexion |
+| `fake-slow` | un morceau toutes les 300 ms pendant 20 s (pour tester le bouton stop) |
+| `fake-artifact` | réponse fixe pour l'instant (complété à l'étape 34) |
+| `fake-tools` | appelle les outils reçus (étape 32a) : « heure » → `get_current_time`, « environnement » ou « runtime » → `get_runtime_info`, un calcul → `calculator`, `#outils-multiples`, `#arguments-invalides`, `#outil-inconnu`, `#boucle`, `#outil <nom> <JSON>` ; après les résultats, les reprend dans sa réponse |
+
+## Mots-clés (dans le dernier message de l'utilisateur, pour tous les modèles)
+
+| Mot-clé | Effet |
+|---|---|
+| `#image` | répond le nombre d'images reçues avec le dernier message et leur type (`Images reçues : 1 (image/png).`), ou `Aucune image reçue.` |
+| `#video` | répond le nombre de vidéos (`video_url`) reçues avec le dernier message et leur type (`Vidéos reçues : 1 (video/mp4).`), ou `Aucune vidéo reçue.` |
+| `#audio` | répond le nombre de sons (`input_audio`) reçus avec le dernier message et leur format (`Sons reçus : 1 (wav).`), ou `Aucun son reçu.` |
+| `#historique` | répond le nombre de messages reçus et le début (40 caractères) du premier, pour prouver que l'historique est transmis |
+| `#markdown` | réponse Markdown type : titres, listes, code, tableau, citation |
+| `#latex` | formules LaTeX en ligne (`$…$`, `\(…\)`) et en bloc (`$$…$$`, `\[…\]`) |
+| `#erreur500` | erreur 500 au format OpenAI (`{"error": {...}}`) |
+| `#erreur429` | erreur 429 « trop de requêtes » au format OpenAI |
+| `#coupure` | le streaming s'arrête au milieu, sans `finish_reason` ni `data: [DONE]` (connexion perdue) |
+
+Un modèle inconnu renvoie une erreur 404 (`model_not_found`).
+
+## Titres de conversation
+
+Quand Llamatch demande un titre (message qui commence par « Donne un titre très court… », voir `backend/llamatch/titles.py`), le faux LLM répond `« Titre : <3 premiers mots de la question>. »`, avec les guillemets et le point qu'un vrai modèle peut ajouter. Si la question contient `#erreur500`, la demande de titre échoue aussi (Llamatch garde alors les premiers mots de la question).

@@ -1,0 +1,98 @@
+{
+  "_comment": "Welcome lines, one picked at random. {{name}}: the user's first name (lines using it are skipped without one). Lists may have any length; dates (month-day) are free: put your country's own.",
+  "anytime": [
+    "De quoi veux-tu parler aujourd'hui ?",
+    "Le lama est tout ouïe.",
+    "Pose ta question, le lama s'occupe du reste.",
+    "100 % local, 0 % crachat.",
+    "Aucun lama n'a été maltraité pendant cette conversation.",
+    "Une idée ? Un bug ? Une recette ?",
+    "Tes données restent à la maison.",
+    "Prêt à ruminer une bonne idée ?",
+    "Entrée pour envoyer, curiosité pour continuer.",
+    "Content de te revoir, {{name}} !",
+    "On reprend où tu veux, {{name}}.",
+    "Alors {{name}}, on apprend quoi aujourd'hui ?"
+  ],
+  "slots": {
+    "night": [
+      "Encore debout, {{name}} ?",
+      "Le lama veille, lui aussi.",
+      "Les meilleures idées arrivent la nuit.",
+      "Une dernière question avant de dormir ?",
+      "Chut… les autres lamas dorment."
+    ],
+    "morning": [
+      "Bonjour, {{name}} !",
+      "Café d'abord, questions ensuite ?",
+      "Le lama est réveillé et en pleine forme.",
+      "Belle journée en perspective.",
+      "Une nouvelle journée, de nouvelles questions."
+    ],
+    "noon": [
+      "Bon appétit, {{name}} !",
+      "Une question entre deux bouchées ?",
+      "Pause déjeuner, cerveau en marche.",
+      "Le lama, lui, mange de l'herbe."
+    ],
+    "afternoon": [
+      "Bon après-midi, {{name}} !",
+      "Petit coup de mou ? Le lama prend le relais.",
+      "L'après-midi est à toi.",
+      "Une tâche à finir avant ce soir ?"
+    ],
+    "evening": [
+      "Bonsoir, {{name}} !",
+      "Une soirée bien remplie ?",
+      "Le lama a encore de l'énergie.",
+      "On fait le point sur la journée ?"
+    ]
+  },
+  "weekdays": {
+    "0": [
+      "Dimanche tranquille ?",
+      "Bon dimanche, {{name}} !"
+    ],
+    "1": [
+      "Courage, c'est lundi !"
+    ],
+    "5": [
+      "Vendredi ! Le week-end approche."
+    ],
+    "6": [
+      "Bon week-end, {{name}} !",
+      "Samedi : temps libre, idées libres."
+    ]
+  },
+  "dates": {
+    "1-1": [
+      "Bonne année, {{name}} !",
+      "Nouvelle année, nouvelles questions."
+    ],
+    "2-14": [
+      "Joyeuse Saint-Valentin !"
+    ],
+    "4-1": [
+      "Attention aux poissons d'avril !"
+    ],
+    "6-21": [
+      "Bonne fête de la musique !"
+    ],
+    "7-14": [
+      "Bon 14 Juillet !"
+    ],
+    "10-31": [
+      "Joyeux Halloween ! Le lama s'est déguisé en mouton."
+    ],
+    "12-24": [
+      "Joyeux réveillon, {{name}} !"
+    ],
+    "12-25": [
+      "Joyeux Noël, {{name}} !",
+      "Le lama a mis son bonnet de Noël."
+    ],
+    "12-31": [
+      "Dernier jour de l'année : on en profite ?"
+    ]
+  }
+}

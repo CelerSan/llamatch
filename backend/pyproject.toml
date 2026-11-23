@@ -1,0 +1,57 @@
+[project]
+name = "llamatch"
+version = "0.9.0"
+description = "Self-hosted, local-first LLM chat interface"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    # Video frames (step 29e) and audio decoding for faster-whisper. PyAV 19 removed an option
+    # faster-whisper 1.2.1 uses to read audio files.
+    "av>=14,<19",
+    "argon2-cffi>=25.1.0",
+    "cryptography>=50.0.2",
+    "fastapi",
+    "pillow>=13.0.0",
+    "pydantic-settings>=2.16.3",
+    "pypdf>=7.1.1",
+    "python-docx>=1.2.0",
+    "python-pptx>=1.0.2",
+    "sqlmodel>=0.0.50",
+    "uvicorn[standard]",
+    "httpx>=0.28.1",
+    "jsonschema>=4.26.0",
+    "mcp>=2.3.0,<3",
+]
+
+[project.optional-dependencies]
+# Local speech-to-text (installed unless the image is built with WHISPER_MODEL=none).
+whisper = [
+    "faster-whisper>=1.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+# The local alembic/ folder holds migrations; the `alembic` package is the third-party library.
+known-third-party = ["alembic"]
+known-first-party = ["llamatch", "tests", "fake_llm"]

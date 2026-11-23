@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "new_conversation": "Neue Unterhaltung",
+    "search": "Suchen",
+    "account": "Mein Konto",
+    "admin": "Verwaltung",
+    "design": "Design",
+    "open_menu": "Menü öffnen",
+    "menu": "Menü",
+    "close_menu": "Menü schließen",
+    "home": "Llamatch, Startseite",
+    "sidebar": "Seitenleiste",
+    "open_sidebar": "Seitenleiste öffnen",
+    "collapse_sidebar": "Seitenleiste einklappen"
+  },
+  "conversations": {
+    "list": "Unterhaltungen",
+    "new_title": "Neuer Titel",
+    "actions": "Aktionen für „{{title}}“",
+    "export_json": "Als JSON exportieren",
+    "export_markdown": "Als Markdown exportieren",
+    "rename_failed": "Der Titel konnte nicht geändert werden",
+    "exported": "Export heruntergeladen",
+    "export_failed": "Der Export konnte nicht heruntergeladen werden",
+    "deleted": "Unterhaltung gelöscht",
+    "delete_failed": "Die Unterhaltung konnte nicht gelöscht werden",
+    "delete_title": "Diese Unterhaltung löschen?",
+    "delete_text": "„{{title}}“ und alle ihre Nachrichten werden endgültig gelöscht.",
+    "none": "Noch keine Unterhaltung."
+  },
+  "dates": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "week": "Letzte 7 Tage",
+    "older": "Älter"
+  },
+  "search": {
+    "title": "Unterhaltung suchen",
+    "field": "Titel der Unterhaltung",
+    "placeholder": "Titel…",
+    "results": "Gefundene Unterhaltungen",
+    "none": "Keine Unterhaltung passt."
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "new_conversation": "Neue Unterhaltung",
+    "search": "Unterhaltung suchen",
+    "stop": "Laufende Antwort stoppen",
+    "help": "Diese Hilfe anzeigen",
+    "send": "Nachricht senden",
+    "new_line": "Neue Zeile"
+  },
+  "keys": {
+    "shift": "Umschalt",
+    "escape": "Esc",
+    "enter": "Eingabe"
+  }
+}

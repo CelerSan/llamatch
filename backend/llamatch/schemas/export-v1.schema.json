@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "llamatch-export-v1",
+  "title": "Llamatch conversation export, version 1",
+  "description": "A whole conversation: every message of every branch, as a tree (parent_id).",
+  "type": "object",
+  "required": [
+    "llamatch_export_version",
+    "exported_at",
+    "conversation",
+    "messages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "llamatch_export_version": {
+      "const": 1
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "conversation": {
+      "type": "object",
+      "required": [
+        "title",
+        "created_at",
+        "updated_at",
+        "current_leaf_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "current_leaf_id": {
+          "description": "Last message of the branch that was shown (an id of `messages`).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "messages": {
+      "description": "Oldest first. Ids are local to this file.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    }
+  },
+  "$defs": {
+    "message": {
+      "type": "object",
+      "required": [
+        "id",
+        "parent_id",
+        "role",
+        "content",
+        "reasoning",
+        "provider_name",
+        "model",
+        "status",
+        "metadata",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parent_id": {
+          "description": "The message it follows; null for a first message. Messages sharing a parent are variants (branches).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "role": {
+          "enum": [
+            "system",
+            "user",
+            "assistant"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "reasoning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "streaming",
+            "interrupted",
+            "error"
+          ]
+        },
+        "metadata": {
+          "description": "Durations (ms), token counts, finish reason, error…",
+          "type": "object"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attachments": {
+          "description": "Images sent with the message (only present when there are some).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "filename",
+              "mime_type",
+              "size",
+              "data_base64"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "filename": {
+                "type": "string"
+              },
+              "mime_type": {
+                "type": "string",
+                "pattern": "^[a-z]+/[a-z0-9.+-]+$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "data_base64": {
+                "type": "string",
+                "contentEncoding": "base64"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

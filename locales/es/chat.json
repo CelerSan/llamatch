@@ -1,0 +1,203 @@
+{
+  "files": {
+    "uploading": "Enviando…",
+    "uploading_named": "Enviando {{name}}…",
+    "drop_here": "Suelta tus archivos aquí",
+    "open": "Abrir {{name}}",
+    "remove": "Quitar {{name}}"
+  },
+  "edit": {
+    "field": "Editar el mensaje"
+  },
+  "model": {
+    "deleted_provider": "proveedor eliminado"
+  },
+  "reasoning": {
+    "running": "Razonando… {{seconds}} s",
+    "done": "Razonamiento ({{duration}})",
+    "title": "Razonamiento",
+    "level": "Nivel de razonamiento",
+    "levels": {
+      "auto": "Automático (ajuste del modelo)",
+      "off": "Desactivado",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "short": {
+      "auto": "Razonamiento",
+      "off": "Desactivado",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "depends": "El efecto depende del modelo: algunos solo tienen «activado» o «desactivado»."
+  },
+  "tools": {
+    "none": "No hay herramientas disponibles.",
+    "uncheck_all": "Desmarcar todo",
+    "check_all": "Marcar todo",
+    "group_action": "{{action}}: {{group}}",
+    "title": "Herramientas",
+    "description": "Lo que el modelo puede usar en tus conversaciones.",
+    "save_failed": "No se han guardado las herramientas",
+    "mcp": "Herramientas MCP",
+    "mcp_scope": "En esta conversación.",
+    "model_without_tools": "Este modelo no usa herramientas (opción «Herramientas» en Administración > Modelos).",
+    "assigned": "Herramientas asignadas",
+    "group_detail": "Detalle: {{group}}",
+    "group_switch": "Herramientas del grupo {{group}}"
+  },
+  "variants": {
+    "label": "Variantes",
+    "previous": "Variante anterior",
+    "next": "Variante siguiente",
+    "position": "Variante {{position}} de {{count}}"
+  },
+  "stream": {
+    "cut": "Se ha cortado la conexión con el servidor."
+  },
+  "code": {
+    "copy_failed": "No se ha podido copiar el código"
+  },
+  "markdown": {
+    "external_image": "Imagen externa",
+    "external_image_named": "Imagen externa «{{alt}}»",
+    "on_site": "{{image}}: {{site}}",
+    "task_done": "Tarea hecha",
+    "task_todo": "Tarea pendiente"
+  },
+  "budget": {
+    "files": "Los archivos adjuntos (≈ {{tokens}}) superan lo que el modelo puede leer (contexto de {{context}}): se recortarán.",
+    "video_unmeasured": "No se ha medido el coste de los vídeos para «{{model}}»: no se puede avisar si el vídeo supera su contexto (medición en Administración > Modelos).",
+    "video_too_long": "El vídeo (≈ {{tokens}}) puede superar lo que «{{model}}» puede leer (contexto de {{context}}): acórtalo o reduce su resolución."
+  },
+  "stats": {
+    "tokens_sent": "Tokens enviados al modelo",
+    "first_word": "Tiempo hasta la primera palabra",
+    "read_speed": "Velocidad de lectura",
+    "tokens_written": "Tokens escritos",
+    "write_time": "Tiempo de escritura",
+    "write_speed": "Velocidad de escritura"
+  },
+  "speech": {
+    "nothing": "No hay nada que leer en esta respuesta.",
+    "failed": "La lectura ha fallado.",
+    "unreadable": "El navegador no ha podido reproducir el sonido recibido.",
+    "refused": "El navegador se ha negado a reproducir el sonido.",
+    "failed_title": "La lectura en voz alta ha fallado"
+  },
+  "vision": {
+    "unsupported": "«{{model}}» no está marcado como capaz de leer imágenes (opción «Admite visión» en Administración > Modelos): puede ignorarlas o responder con un error.",
+    "no_video": "«{{model}}» no ve ni vídeos ni imágenes: solo recibirá la transcripción del sonido del vídeo."
+  },
+  "composer": {
+    "uploading_audio": "Enviando y transcribiendo…",
+    "uploading_video": "Enviando, imágenes y transcripción…",
+    "placeholder": "Escribe tu mensaje…",
+    "files": "Archivos adjuntos",
+    "field": "Mensaje",
+    "attach": "Adjuntar un archivo",
+    "stop": "Detener la respuesta",
+    "send_hint": "Enviar (Intro)"
+  },
+  "message": {
+    "sent_files": "Archivos enviados",
+    "answer": "Respuesta del asistente",
+    "trimmed_one": "El mensaje más antiguo no se ha enviado al modelo",
+    "trimmed_other": "Los {{count}} mensajes más antiguos no se han enviado al modelo",
+    "context_limit": " (contexto limitado a {{tokens}}).",
+    "file_cut": "«{{name}}» se ha recortado para caber en el contexto del modelo: unos {{kept}} leídos de {{total}}.",
+    "streaming": "Respondiendo…",
+    "failed": "La respuesta ha fallado.",
+    "failed_reason": "La respuesta ha fallado: {{error}}",
+    "interrupted": "Respuesta interrumpida"
+  },
+  "actions": {
+    "copied_clipboard": "Copiado al portapapeles",
+    "retry": "Reintentar",
+    "regenerate": "Regenerar",
+    "duplicate": "Duplicar desde aquí",
+    "read_aloud_off": "Leer en voz alta (no configurado)",
+    "read_aloud": "Leer en voz alta",
+    "stop_reading": "Detener la lectura",
+    "copy_failed": "No se ha podido copiar el texto"
+  },
+  "picker": {
+    "loading": "Cargando modelos…",
+    "unavailable_all": "Modelos no disponibles",
+    "none": "Ningún modelo disponible",
+    "current": "Modelo: {{model}} ({{provider}})",
+    "unavailable": "Modelo no disponible: {{model}}",
+    "choose": "Elegir un modelo",
+    "dialog": "Elección del modelo",
+    "search": "Buscar un modelo",
+    "search_placeholder": "Buscar un modelo…",
+    "list": "Modelos",
+    "no_match": "Ningún modelo coincide."
+  },
+  "calls": {
+    "status": {
+      "pending": "en espera",
+      "running": "en curso",
+      "success": "correcto",
+      "error": "fallido",
+      "refused": "rechazado",
+      "interrupted": "interrumpido"
+    },
+    "decision_failed": "No se ha podido enviar la decisión.",
+    "ask": "¿Permitir la herramienta {{tool}}?",
+    "ask_text": "El modelo quiere usar la herramienta <code>{{tool}}</code>. Revisa sus argumentos abajo.",
+    "allow": "Permitir",
+    "deny": "Rechazar",
+    "allow_conversation": "Permitir siempre en esta conversación",
+    "tool": "Herramienta <code>{{tool}}</code>",
+    "approval_asked": "autorización solicitada",
+    "arguments": "Argumentos",
+    "result": "Resultado",
+    "list": "Acciones del modelo"
+  },
+  "tree": {
+    "question": "Pregunta",
+    "answer": "Respuesta",
+    "answer_model": "Respuesta ({{model}})",
+    "tools_one": "{{who}}, {{count}} herramienta",
+    "tools_other": "{{who}}, {{count}} herramientas",
+    "empty": "(vacío)",
+    "row": "{{who}}: {{excerpt}}",
+    "branches": "Ramas",
+    "title": "Árbol de la conversación",
+    "close": "Cerrar el árbol",
+    "none": "Aún no hay mensajes."
+  },
+  "settings": {
+    "server_default": "valor del servidor",
+    "default_value": "por defecto: {{value}}",
+    "temperature_range": "La temperatura debe estar entre 0 y 2.",
+    "saved": "Ajustes guardados",
+    "temperature": "Temperatura",
+    "temperature_hint": "De 0 (preciso) a 2 (creativo). Vacío: valor por defecto.",
+    "system_prompt": "Prompt del sistema",
+    "system_prompt_none": "Ninguno (valor del servidor)",
+    "system_prompt_hint": "Instrucción dada al modelo al inicio de cada conversación. Vacío: la de por defecto.",
+    "defaults_for_all": "Valores por defecto para todos…",
+    "title": "Ajustes de {{model}}",
+    "description": "Para tus conversaciones con este modelo.",
+    "button": "Ajustes del modelo",
+    "short": "Ajustes"
+  },
+  "page": {
+    "drop_hint": "Imágenes, vídeos, audio, PDF, Word, PowerPoint, texto o código — {{max}} MB como máximo",
+    "choose_model_first": "Elige primero un modelo.",
+    "create_failed": "No se ha podido crear la conversación",
+    "keys_hint": "Intro para enviar · Mayús + Intro para una nueva línea",
+    "variant_failed": "No se puede mostrar esta variante",
+    "copy_created": "Copia creada",
+    "copy_failed": "No se ha podido crear la copia",
+    "not_found": "Conversación no encontrada",
+    "not_found_text": "Puede que se haya eliminado.",
+    "start_new": "Empezar una nueva conversación",
+    "empty": "Esta conversación está vacía.",
+    "model_gone": "El modelo «{{model}}» ya no está disponible. Elige otro para continuar esta conversación."
+  }
+}

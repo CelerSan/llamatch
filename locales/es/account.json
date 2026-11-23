@@ -1,0 +1,48 @@
+{
+  "appearance": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "save_failed": "No se ha guardado el tema",
+    "title": "Apariencia",
+    "description": "«Sistema» sigue el ajuste claro u oscuro de tu dispositivo. La elección se guarda con tu cuenta."
+  },
+  "title": "Mi cuenta",
+  "subtitle": "Tu perfil, la apariencia de Llamatch, tu idioma y la seguridad de tu cuenta.",
+  "profile": {
+    "title": "Perfil",
+    "saved": "Nombre guardado.",
+    "name_hint": "Visible en la interfaz en lugar de tu usuario.",
+    "save": "Guardar el nombre",
+    "username": "Usuario: {{username}}"
+  },
+  "password": {
+    "title": "Contraseña",
+    "changed": "Contraseña cambiada. Se han cerrado tus otras sesiones.",
+    "description": "Al menos {{min}} caracteres. Se cerrarán tus otras sesiones.",
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña",
+    "new_confirmation": "Confirmar la nueva contraseña",
+    "submit": "Cambiar la contraseña"
+  },
+  "sessions": {
+    "title": "Sesiones abiertas",
+    "description": "Los dispositivos conectados a tu cuenta.",
+    "current": "Esta sesión",
+    "unknown_address": "dirección desconocida",
+    "last_seen": "{{address}} · última actividad {{date}}",
+    "close": "Cerrar",
+    "close_others": "Cerrar todas las demás sesiones",
+    "unknown_browser": "Navegador desconocido",
+    "browser_on": "{{browser}} en {{system}}",
+    "browser_generic": "Navegador en {{system}}"
+  },
+  "language": {
+    "title": "Idioma",
+    "label": "Idioma de la interfaz",
+    "hint": "«Automático» sigue el idioma de tu navegador (inglés si Llamatch no lo conoce). La elección se guarda con tu cuenta.",
+    "automatic": "Automático",
+    "description": "El idioma de los menús, los mensajes y las respuestas del servidor.",
+    "save_failed": "No se ha guardado el idioma"
+  }
+}

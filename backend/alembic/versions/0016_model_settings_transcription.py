@@ -1,0 +1,31 @@
+"""model settings: transcription engine of each model (null = machine-wide choice)
+
+Revision ID: 0016
+Revises: 0015
+Create Date: 2026-11-20 17:00:00.000000
+
+Adds one nullable column (no table rebuild).
+"""
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+import sqlmodel
+from alembic import op
+
+revision: str = "0016"
+down_revision: str | None = "0015"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    with op.batch_alter_table("model_settings", schema=None) as batch_op:
+        batch_op.add_column(
+            sa.Column("transcription", sqlmodel.sql.sqltypes.AutoString(length=10), nullable=True)
+        )
+
+
+def downgrade() -> None:
+    with op.batch_alter_table("model_settings", schema=None) as batch_op:
+        batch_op.drop_column("transcription")

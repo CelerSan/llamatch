@@ -1,0 +1,159 @@
+/*
+ * Llamatch design tokens. Every colour of the interface comes from here.
+ * Light theme by default; dark theme when <html data-theme="dark">, or when the system asks
+ * for it and no theme was chosen. Any element with data-theme="light|dark" switches its
+ * subtree (used by the /design page to show both themes).
+ *
+ * Contrast (WCAG AA) is checked by tests/tokens.test.ts: keep the pairs listed there valid.
+ */
+
+:root {
+  /* Interface font: Google Sans Flex (Material 3 Expressive) */
+  --ll-font-sans: "Google Sans Flex Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces: calm, neutral greys (very slightly cool) */
+  --ll-bg: #f4f5f6; /* page */
+  --ll-surface: #ffffff; /* cards, inputs, dialogs */
+  --ll-surface-muted: #eaecee; /* sidebar, code blocks */
+  --ll-surface-hover: #dfe2e6; /* hovered or selected row */
+
+  /* Text */
+  --ll-fg: #1a1c1f;
+  --ll-fg-muted: #545a62;
+
+  /* Borders */
+  --ll-border: #dcdfe3;
+  --ll-border-strong: #858b93; /* form controls: 3:1 against surfaces */
+
+  /* Accent: "Andes lagoon" teal, Llamatch's own colour */
+  --ll-accent: #147165;
+  --ll-accent-hover: #0f5e54;
+  --ll-accent-fg: #ffffff;
+  --ll-accent-soft: #d8eeea;
+  --ll-accent-strong: #0c4d45; /* accent text on soft backgrounds */
+  --ll-focus: #147165;
+
+  /* States */
+  --ll-success: #256a30;
+  --ll-success-soft: #e0f1df;
+  --ll-warning: #7f5100;
+  --ll-warning-soft: #f6ead2;
+  --ll-danger: #ad2318;
+  --ll-danger-soft: #f9e2de;
+  --ll-info: #245c9b;
+  --ll-info-soft: #e0eaf6;
+
+  /* Code colouring (on surface-muted) */
+  --ll-code-keyword: #7b2d94;
+  --ll-code-string: #2b6a1f;
+  --ll-code-number: #9a4600;
+  --ll-code-comment: #5b6169;
+  --ll-code-function: #1d5aa0;
+  --ll-code-type: #84520a;
+  --ll-code-attr: #0b6464;
+
+  /* Veil behind dialogs */
+  --ll-overlay: rgb(20 24 30 / 0.4);
+
+  /* Shadows (neutral, soft) */
+  --ll-shadow-card: 0 1px 2px rgb(20 24 30 / 0.06), 0 2px 8px rgb(20 24 30 / 0.05);
+  --ll-shadow-pop: 0 4px 12px rgb(20 24 30 / 0.1), 0 12px 32px rgb(20 24 30 / 0.12);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ll-bg: #0e0e0f;
+  --ll-surface: #18181a;
+  --ll-surface-muted: #1f1f22;
+  --ll-surface-hover: #2a2a2e;
+
+  --ll-fg: #ececee;
+  --ll-fg-muted: #a2a3aa;
+
+  --ll-border: #2b2b2f;
+  --ll-border-strong: #6e6f77;
+
+  --ll-accent: #4fb5a5;
+  --ll-accent-hover: #6cc6b8;
+  --ll-accent-fg: #0b1a18;
+  --ll-accent-soft: #14302c;
+  --ll-accent-strong: #93dbcf;
+  --ll-focus: #6cc6b8;
+
+  --ll-success: #8ccf8f;
+  --ll-success-soft: #162a18;
+  --ll-warning: #e8b85c;
+  --ll-warning-soft: #2f2512;
+  --ll-danger: #f29a8f;
+  --ll-danger-soft: #351a17;
+  --ll-info: #93bdf0;
+  --ll-info-soft: #152336;
+
+  /* Code colouring (on surface-muted) */
+  --ll-code-keyword: #d6a8ff;
+  --ll-code-string: #a8d98c;
+  --ll-code-number: #f2b673;
+  --ll-code-comment: #9094a0;
+  --ll-code-function: #8cc2ff;
+  --ll-code-type: #efcd7c;
+  --ll-code-attr: #7fd6cf;
+
+  --ll-overlay: rgb(0 0 0 / 0.6);
+
+  --ll-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.25);
+  --ll-shadow-pop: 0 4px 12px rgb(0 0 0 / 0.35), 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+/* System preference, when no theme was chosen explicitly. Same values as above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --ll-bg: #0e0e0f;
+    --ll-surface: #18181a;
+    --ll-surface-muted: #1f1f22;
+    --ll-surface-hover: #2a2a2e;
+
+    --ll-fg: #ececee;
+    --ll-fg-muted: #a2a3aa;
+
+    --ll-border: #2b2b2f;
+    --ll-border-strong: #6e6f77;
+
+    --ll-accent: #4fb5a5;
+    --ll-accent-hover: #6cc6b8;
+    --ll-accent-fg: #0b1a18;
+    --ll-accent-soft: #14302c;
+    --ll-accent-strong: #93dbcf;
+    --ll-focus: #6cc6b8;
+
+    --ll-success: #8ccf8f;
+    --ll-success-soft: #162a18;
+    --ll-warning: #e8b85c;
+    --ll-warning-soft: #2f2512;
+    --ll-danger: #f29a8f;
+    --ll-danger-soft: #351a17;
+    --ll-info: #93bdf0;
+    --ll-info-soft: #152336;
+
+    /* Code colouring (on surface-muted) */
+    --ll-code-keyword: #d6a8ff;
+    --ll-code-string: #a8d98c;
+    --ll-code-number: #f2b673;
+    --ll-code-comment: #9094a0;
+    --ll-code-function: #8cc2ff;
+    --ll-code-type: #efcd7c;
+    --ll-code-attr: #7fd6cf;
+
+    --ll-overlay: rgb(0 0 0 / 0.6);
+
+    --ll-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.25);
+    --ll-shadow-pop: 0 4px 12px rgb(0 0 0 / 0.35), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+}

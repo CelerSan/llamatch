@@ -1,0 +1,203 @@
+{
+  "files": {
+    "uploading": "Wird gesendet…",
+    "uploading_named": "{{name}} wird gesendet…",
+    "drop_here": "Lege deine Dateien hier ab",
+    "open": "{{name}} öffnen",
+    "remove": "{{name}} entfernen"
+  },
+  "edit": {
+    "field": "Nachricht bearbeiten"
+  },
+  "model": {
+    "deleted_provider": "gelöschter Anbieter"
+  },
+  "reasoning": {
+    "running": "Denkt nach… {{seconds}} s",
+    "done": "Überlegung ({{duration}})",
+    "title": "Überlegung",
+    "level": "Denkstufe",
+    "levels": {
+      "auto": "Automatisch (Einstellung des Modells)",
+      "off": "Aus",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "short": {
+      "auto": "Denken",
+      "off": "Aus",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "depends": "Die Wirkung hängt vom Modell ab: manche kennen nur „an“ oder „aus“."
+  },
+  "tools": {
+    "none": "Kein Werkzeug verfügbar.",
+    "uncheck_all": "Alle abwählen",
+    "check_all": "Alle auswählen",
+    "group_action": "{{action}}: {{group}}",
+    "title": "Werkzeuge",
+    "description": "Was das Modell in deinen Unterhaltungen nutzen kann.",
+    "save_failed": "Die Werkzeuge wurden nicht gespeichert",
+    "mcp": "MCP-Werkzeuge",
+    "mcp_scope": "In dieser Unterhaltung.",
+    "model_without_tools": "Dieses Modell nutzt keine Werkzeuge (Option „Werkzeuge“ unter Verwaltung > Modelle).",
+    "assigned": "Zugewiesene Werkzeuge",
+    "group_detail": "Details: {{group}}",
+    "group_switch": "Werkzeuge der Gruppe {{group}}"
+  },
+  "variants": {
+    "label": "Varianten",
+    "previous": "Vorherige Variante",
+    "next": "Nächste Variante",
+    "position": "Variante {{position}} von {{count}}"
+  },
+  "stream": {
+    "cut": "Die Verbindung zum Server wurde unterbrochen."
+  },
+  "code": {
+    "copy_failed": "Der Code konnte nicht kopiert werden"
+  },
+  "markdown": {
+    "external_image": "Externes Bild",
+    "external_image_named": "Externes Bild „{{alt}}“",
+    "on_site": "{{image}}: {{site}}",
+    "task_done": "Aufgabe erledigt",
+    "task_todo": "Aufgabe offen"
+  },
+  "budget": {
+    "files": "Die angehängten Dateien (≈ {{tokens}}) übersteigen, was das Modell lesen kann (Kontext von {{context}}): sie werden gekürzt.",
+    "video_unmeasured": "Die Kosten von Videos wurden für „{{model}}“ nicht gemessen: Es kann nicht gewarnt werden, wenn das Video seinen Kontext übersteigt (Messung unter Verwaltung > Modelle).",
+    "video_too_long": "Das Video (≈ {{tokens}}) könnte übersteigen, was „{{model}}“ lesen kann (Kontext von {{context}}): kürze es oder verringere seine Auflösung."
+  },
+  "stats": {
+    "tokens_sent": "An das Modell gesendete Tokens",
+    "first_word": "Zeit bis zum ersten Wort",
+    "read_speed": "Lesegeschwindigkeit",
+    "tokens_written": "Geschriebene Tokens",
+    "write_time": "Schreibzeit",
+    "write_speed": "Schreibgeschwindigkeit"
+  },
+  "speech": {
+    "nothing": "In dieser Antwort gibt es nichts vorzulesen.",
+    "failed": "Das Vorlesen ist fehlgeschlagen.",
+    "unreadable": "Der Browser konnte den empfangenen Ton nicht abspielen.",
+    "refused": "Der Browser hat das Abspielen des Tons verweigert.",
+    "failed_title": "Das Vorlesen ist fehlgeschlagen"
+  },
+  "vision": {
+    "unsupported": "„{{model}}“ ist nicht als bildfähig markiert (Option „Unterstützt Bilder“ unter Verwaltung > Modelle): es könnte sie ignorieren oder mit einem Fehler antworten.",
+    "no_video": "„{{model}}“ sieht weder Videos noch Bilder: es erhält nur die Transkription des Videotons."
+  },
+  "composer": {
+    "uploading_audio": "Senden und Transkribieren…",
+    "uploading_video": "Senden, Bilder und Transkription…",
+    "placeholder": "Schreibe deine Nachricht…",
+    "files": "Angehängte Dateien",
+    "field": "Nachricht",
+    "attach": "Datei anhängen",
+    "stop": "Antwort stoppen",
+    "send_hint": "Senden (Eingabe)"
+  },
+  "message": {
+    "sent_files": "Gesendete Dateien",
+    "answer": "Antwort des Assistenten",
+    "trimmed_one": "Die älteste Nachricht wurde nicht an das Modell gesendet",
+    "trimmed_other": "Die {{count}} ältesten Nachrichten wurden nicht an das Modell gesendet",
+    "context_limit": " (Kontext begrenzt auf {{tokens}}).",
+    "file_cut": "„{{name}}“ wurde gekürzt, um in den Kontext des Modells zu passen: etwa {{kept}} von {{total}} gelesen.",
+    "streaming": "Antwort läuft…",
+    "failed": "Die Antwort ist fehlgeschlagen.",
+    "failed_reason": "Die Antwort ist fehlgeschlagen: {{error}}",
+    "interrupted": "Antwort unterbrochen"
+  },
+  "actions": {
+    "copied_clipboard": "In die Zwischenablage kopiert",
+    "retry": "Erneut versuchen",
+    "regenerate": "Neu erzeugen",
+    "duplicate": "Ab hier duplizieren",
+    "read_aloud_off": "Vorlesen (nicht eingerichtet)",
+    "read_aloud": "Vorlesen",
+    "stop_reading": "Vorlesen stoppen",
+    "copy_failed": "Der Text konnte nicht kopiert werden"
+  },
+  "picker": {
+    "loading": "Modelle werden geladen…",
+    "unavailable_all": "Modelle nicht verfügbar",
+    "none": "Kein Modell verfügbar",
+    "current": "Modell: {{model}} ({{provider}})",
+    "unavailable": "Modell nicht verfügbar: {{model}}",
+    "choose": "Modell wählen",
+    "dialog": "Modellauswahl",
+    "search": "Modell suchen",
+    "search_placeholder": "Modell suchen…",
+    "list": "Modelle",
+    "no_match": "Kein Modell passt."
+  },
+  "calls": {
+    "status": {
+      "pending": "wartet",
+      "running": "läuft",
+      "success": "erfolgreich",
+      "error": "fehlgeschlagen",
+      "refused": "abgelehnt",
+      "interrupted": "unterbrochen"
+    },
+    "decision_failed": "Die Entscheidung konnte nicht gesendet werden.",
+    "ask": "Werkzeug {{tool}} erlauben?",
+    "ask_text": "Das Modell möchte das Werkzeug <code>{{tool}}</code> verwenden. Prüfe unten seine Argumente.",
+    "allow": "Erlauben",
+    "deny": "Ablehnen",
+    "allow_conversation": "In dieser Unterhaltung immer erlauben",
+    "tool": "Werkzeug <code>{{tool}}</code>",
+    "approval_asked": "Erlaubnis angefragt",
+    "arguments": "Argumente",
+    "result": "Ergebnis",
+    "list": "Aktionen des Modells"
+  },
+  "tree": {
+    "question": "Frage",
+    "answer": "Antwort",
+    "answer_model": "Antwort ({{model}})",
+    "tools_one": "{{who}}, {{count}} Werkzeug",
+    "tools_other": "{{who}}, {{count}} Werkzeuge",
+    "empty": "(leer)",
+    "row": "{{who}}: {{excerpt}}",
+    "branches": "Zweige",
+    "title": "Baum der Unterhaltung",
+    "close": "Baum schließen",
+    "none": "Noch keine Nachricht."
+  },
+  "settings": {
+    "server_default": "Serverstandard",
+    "default_value": "Standard: {{value}}",
+    "temperature_range": "Die Temperatur muss zwischen 0 und 2 liegen.",
+    "saved": "Einstellungen gespeichert",
+    "temperature": "Temperatur",
+    "temperature_hint": "Von 0 (präzise) bis 2 (kreativ). Leer: Standardwert.",
+    "system_prompt": "System-Prompt",
+    "system_prompt_none": "Keiner (Serverstandard)",
+    "system_prompt_hint": "Anweisung an das Modell zu Beginn jeder Unterhaltung. Leer: die Standardanweisung.",
+    "defaults_for_all": "Standardwerte für alle…",
+    "title": "Einstellungen von {{model}}",
+    "description": "Für deine Unterhaltungen mit diesem Modell.",
+    "button": "Modelleinstellungen",
+    "short": "Einstellungen"
+  },
+  "page": {
+    "drop_hint": "Bilder, Videos, Audio, PDF, Word, PowerPoint, Text oder Code — höchstens {{max}} MB",
+    "choose_model_first": "Wähle zuerst ein Modell.",
+    "create_failed": "Die Unterhaltung konnte nicht erstellt werden",
+    "keys_hint": "Eingabe zum Senden · Umschalt + Eingabe für eine neue Zeile",
+    "variant_failed": "Diese Variante kann nicht angezeigt werden",
+    "copy_created": "Kopie erstellt",
+    "copy_failed": "Die Kopie konnte nicht erstellt werden",
+    "not_found": "Unterhaltung nicht gefunden",
+    "not_found_text": "Sie wurde vielleicht gelöscht.",
+    "start_new": "Neue Unterhaltung beginnen",
+    "empty": "Diese Unterhaltung ist leer.",
+    "model_gone": "Das Modell „{{model}}“ ist nicht mehr verfügbar. Wähle ein anderes, um diese Unterhaltung fortzusetzen."
+  }
+}

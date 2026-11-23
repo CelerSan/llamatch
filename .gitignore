@@ -1,0 +1,78 @@
+# Local data and secrets (development and production)
+data/
+data-prod/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Playwright
+e2e/results/
+e2e/node_modules/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+certs/
+
+# Work files of the developer at the root of the project (mock-ups, screenshots, exported
+# conversations): never part of Llamatch (also left out of the production image).
+/*.html
+/*.png
+/*.jpg
+/llamatch-*.json
+/llamatch-*.md
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Databases, backups, uploads, certificates and local models (wherever they are)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+/.db
+backups/
+*.bak
+*.backup
+uploads/
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.san
+whisper/
+models/
+*.bin
+test-results/
+playwright-report/
+
+# Private project documents of the developer (kept on their machine, not published):
+# every Markdown file except the READMEs, and the docs/ folder.
+docs/
+*.md
+!README.md
+!README.*.md
+!backend/tests/fixtures/*.md

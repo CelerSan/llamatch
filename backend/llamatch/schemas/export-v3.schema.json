@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "llamatch-export-v3",
+  "title": "Llamatch conversation export, version 3",
+  "description": "A whole conversation: every message of every branch, as a tree (parent_id), and its artifacts. Version 3 (step 33): the conversation's artifacts and all their versions. Version 2 (step 32a): an answer may hold the tools it called (metadata.tool_rounds). Older files stay valid with export-v2.schema.json and export-v1.schema.json.",
+  "type": "object",
+  "required": [
+    "llamatch_export_version",
+    "exported_at",
+    "conversation",
+    "messages",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "llamatch_export_version": {
+      "const": 3
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "conversation": {
+      "type": "object",
+      "required": [
+        "title",
+        "created_at",
+        "updated_at",
+        "current_leaf_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "current_leaf_id": {
+          "description": "Last message of the branch that was shown (an id of `messages`).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "messages": {
+      "description": "Oldest first. Ids are local to this file.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "artifacts": {
+      "description": "The conversation's artifacts (step 33), oldest first, each with every version.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "$defs": {
+    "message": {
+      "type": "object",
+      "required": [
+        "id",
+        "parent_id",
+        "role",
+        "content",
+        "reasoning",
+        "provider_name",
+        "model",
+        "status",
+        "metadata",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parent_id": {
+          "description": "The message it follows; null for a first message. Messages sharing a parent are variants (branches).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "role": {
+          "enum": [
+            "system",
+            "user",
+            "assistant"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "reasoning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "streaming",
+            "interrupted",
+            "error"
+          ]
+        },
+        "metadata": {
+          "description": "Durations (ms), token counts, finish reason, error… and, for an answer that called tools, tool_rounds.",
+          "type": "object",
+          "properties": {
+            "tool_rounds": {
+              "$ref": "#/$defs/tool_rounds"
+            }
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attachments": {
+          "description": "Images sent with the message (only present when there are some).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "filename",
+              "mime_type",
+              "size",
+              "data_base64"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "filename": {
+                "type": "string"
+              },
+              "mime_type": {
+                "type": "string",
+                "pattern": "^[a-z]+/[a-z0-9.+-]+$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "data_base64": {
+                "type": "string",
+                "contentEncoding": "base64"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tool_rounds": {
+      "description": "Rounds of tool calls before the final text of the answer (step 32a). Arguments and results are data written by the model and the tools: untrusted.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "content",
+          "calls"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "description": "Text written by the model before asking for the tools.",
+            "type": "string"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "arguments",
+                "status"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "arguments": {
+                  "description": "JSON text, as the model wrote it.",
+                  "type": "string"
+                },
+                "status": {
+                  "description": "refused: not run, the user said no or did not answer in time (step 32b).",
+                  "enum": [
+                    "running",
+                    "pending",
+                    "success",
+                    "error",
+                    "refused",
+                    "interrupted"
+                  ]
+                },
+                "result": {
+                  "description": "What the tool returned (already shortened).",
+                  "type": "string"
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "title",
+        "created_at",
+        "updated_at",
+        "versions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Short readable id, e.g. art_a1b2c3 (may be replaced when imported).",
+          "type": "string",
+          "pattern": "^art_[0-9a-z]{1,12}$"
+        },
+        "type": {
+          "enum": [
+            "html",
+            "svg",
+            "mermaid",
+            "chartjs",
+            "vegalite",
+            "react",
+            "table",
+            "markdown",
+            "code"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "versions": {
+          "description": "Oldest first, numbered 1, 2, 3… without gaps.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/artifact_version"
+          }
+        }
+      }
+    },
+    "artifact_version": {
+      "type": "object",
+      "required": [
+        "number",
+        "content",
+        "author",
+        "message_id",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content": {
+          "description": "Untrusted data: never run it outside a sandbox.",
+          "type": "string"
+        },
+        "author": {
+          "enum": [
+            "llm",
+            "user"
+          ]
+        },
+        "message_id": {
+          "description": "The answer that wrote it (an id of `messages`), or null.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

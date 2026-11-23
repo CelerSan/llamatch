@@ -1,0 +1,48 @@
+{
+  "appearance": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "save_failed": "Das Design wurde nicht gespeichert",
+    "title": "Darstellung",
+    "description": "„System“ folgt der hellen oder dunklen Einstellung deines Geräts. Die Wahl wird mit deinem Konto gespeichert."
+  },
+  "title": "Mein Konto",
+  "subtitle": "Dein Profil, die Darstellung von Llamatch, deine Sprache und die Sicherheit deines Kontos.",
+  "profile": {
+    "title": "Profil",
+    "saved": "Name gespeichert.",
+    "name_hint": "Wird in der Oberfläche anstelle deines Benutzernamens angezeigt.",
+    "save": "Namen speichern",
+    "username": "Benutzername: {{username}}"
+  },
+  "password": {
+    "title": "Passwort",
+    "changed": "Passwort geändert. Deine anderen Sitzungen wurden beendet.",
+    "description": "Mindestens {{min}} Zeichen. Deine anderen Sitzungen werden beendet.",
+    "current": "Aktuelles Passwort",
+    "new": "Neues Passwort",
+    "new_confirmation": "Neues Passwort bestätigen",
+    "submit": "Passwort ändern"
+  },
+  "sessions": {
+    "title": "Offene Sitzungen",
+    "description": "Die mit deinem Konto angemeldeten Geräte.",
+    "current": "Diese Sitzung",
+    "unknown_address": "unbekannte Adresse",
+    "last_seen": "{{address}} · zuletzt aktiv {{date}}",
+    "close": "Beenden",
+    "close_others": "Alle anderen Sitzungen beenden",
+    "unknown_browser": "Unbekannter Browser",
+    "browser_on": "{{browser}} unter {{system}}",
+    "browser_generic": "Browser unter {{system}}"
+  },
+  "language": {
+    "title": "Sprache",
+    "label": "Sprache der Oberfläche",
+    "hint": "„Automatisch“ folgt der Sprache deines Browsers (Englisch, wenn Llamatch sie nicht kennt). Die Wahl wird mit deinem Konto gespeichert.",
+    "automatic": "Automatisch",
+    "description": "Die Sprache der Menüs, der Meldungen und der Antworten des Servers.",
+    "save_failed": "Die Sprache wurde nicht gespeichert"
+  }
+}

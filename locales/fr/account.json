@@ -1,0 +1,48 @@
+{
+  "appearance": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "save_failed": "Le thème n'a pas été enregistré",
+    "title": "Apparence",
+    "description": "« Système » suit le réglage clair ou sombre de ton appareil. Le choix est enregistré avec ton compte."
+  },
+  "title": "Mon compte",
+  "subtitle": "Ton profil, l'apparence de Llamatch, ta langue et la sécurité de ton compte.",
+  "profile": {
+    "title": "Profil",
+    "saved": "Nom enregistré.",
+    "name_hint": "Visible dans l'interface à la place de ton identifiant.",
+    "save": "Enregistrer le nom",
+    "username": "Identifiant : {{username}}"
+  },
+  "password": {
+    "title": "Mot de passe",
+    "changed": "Mot de passe changé. Tes autres sessions ont été fermées.",
+    "description": "Au moins {{min}} caractères. Tes autres sessions seront fermées.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "new_confirmation": "Confirmation du nouveau mot de passe",
+    "submit": "Changer le mot de passe"
+  },
+  "sessions": {
+    "title": "Sessions ouvertes",
+    "description": "Les appareils connectés à ton compte.",
+    "current": "Cette session",
+    "unknown_address": "adresse inconnue",
+    "last_seen": "{{address}} · dernière activité {{date}}",
+    "close": "Fermer",
+    "close_others": "Fermer toutes les autres sessions",
+    "unknown_browser": "Navigateur inconnu",
+    "browser_on": "{{browser}} sur {{system}}",
+    "browser_generic": "Navigateur sur {{system}}"
+  },
+  "language": {
+    "title": "Langue",
+    "label": "Langue de l'interface",
+    "hint": "« Automatique » suit la langue de ton navigateur (anglais si Llamatch ne la connaît pas). Le choix est enregistré avec ton compte.",
+    "automatic": "Automatique",
+    "description": "La langue des menus, des messages et des réponses du serveur.",
+    "save_failed": "La langue n'a pas été enregistrée"
+  }
+}

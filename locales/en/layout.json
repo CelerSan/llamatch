@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "new_conversation": "New conversation",
+    "search": "Search",
+    "account": "My account",
+    "admin": "Administration",
+    "design": "Design",
+    "open_menu": "Open the menu",
+    "menu": "Menu",
+    "close_menu": "Close the menu",
+    "home": "Llamatch, home",
+    "sidebar": "Sidebar",
+    "open_sidebar": "Open the sidebar",
+    "collapse_sidebar": "Collapse the sidebar"
+  },
+  "conversations": {
+    "list": "Conversations",
+    "new_title": "New title",
+    "actions": "Actions for “{{title}}”",
+    "export_json": "Export as JSON",
+    "export_markdown": "Export as Markdown",
+    "rename_failed": "The title could not be changed",
+    "exported": "Export downloaded",
+    "export_failed": "The export could not be downloaded",
+    "deleted": "Conversation deleted",
+    "delete_failed": "The conversation could not be deleted",
+    "delete_title": "Delete this conversation?",
+    "delete_text": "“{{title}}” and all its messages will be deleted for good.",
+    "none": "No conversation yet."
+  },
+  "dates": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "week": "Last 7 days",
+    "older": "Older"
+  },
+  "search": {
+    "title": "Search a conversation",
+    "field": "Conversation title",
+    "placeholder": "Title…",
+    "results": "Conversations found",
+    "none": "No conversation matches."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "new_conversation": "New conversation",
+    "search": "Search a conversation",
+    "stop": "Stop the current answer",
+    "help": "Show this help",
+    "send": "Send the message",
+    "new_line": "New line"
+  },
+  "keys": {
+    "shift": "Shift",
+    "escape": "Esc",
+    "enter": "Enter"
+  }
+}

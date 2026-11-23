@@ -1,0 +1,59 @@
+{
+  "errors": {
+    "unreachable": "The server cannot be reached.",
+    "status": "Error {{status}}",
+    "empty_response": "Empty answer from the server.",
+    "unexpected": "An unexpected error occurred."
+  },
+  "files": {
+    "unreadable": "The file could not be read.",
+    "image_type": "Image type not allowed: PNG, JPEG, WebP or GIF only.",
+    "too_big": "The file is larger than the maximum size ({{max}} MB).",
+    "empty": "The file is empty.",
+    "generic": "File"
+  },
+  "actions": {
+    "logout": "Log out",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "rename": "Rename",
+    "close": "Close",
+    "save": "Save",
+    "send": "Send",
+    "copy": "Copy",
+    "copied": "Copied",
+    "edit": "Edit"
+  },
+  "loading": "Loading…",
+  "password": {
+    "label": "Password",
+    "confirmation": "Confirm password",
+    "hint": "At least {{min}} characters.",
+    "too_short": "The password must be at least {{min}} characters long.",
+    "different": "The two passwords are different."
+  },
+  "account": {
+    "username": "Username",
+    "display_name": "Display name"
+  },
+  "server": {
+    "loading": "Connecting to the server…",
+    "connected": "Server connected",
+    "unreachable": "Server unreachable"
+  },
+  "notifications": {
+    "label": "Notification",
+    "close": "Close the notification"
+  },
+  "units": {
+    "tokens_one": "{{formatted}} token",
+    "tokens_other": "{{formatted}} tokens",
+    "seconds": "{{value}} s",
+    "minutes_seconds": "{{minutes}} min {{seconds}} s",
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB",
+    "tokens_per_second": "{{value}} t/s",
+    "read_speed": "{{value}} tokens/s"
+  }
+}

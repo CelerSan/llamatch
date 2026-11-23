@@ -1,0 +1,203 @@
+{
+  "files": {
+    "uploading": "Sending…",
+    "uploading_named": "Sending {{name}}…",
+    "drop_here": "Drop your files here",
+    "open": "Open {{name}}",
+    "remove": "Remove {{name}}"
+  },
+  "edit": {
+    "field": "Edit the message"
+  },
+  "model": {
+    "deleted_provider": "deleted provider"
+  },
+  "reasoning": {
+    "running": "Thinking… {{seconds}} s",
+    "done": "Thinking ({{duration}})",
+    "title": "Thinking",
+    "level": "Reasoning level",
+    "levels": {
+      "auto": "Automatic (model's setting)",
+      "off": "Off",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "short": {
+      "auto": "Reasoning",
+      "off": "Off",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "depends": "The effect depends on the model: some only have “on” or “off”."
+  },
+  "tools": {
+    "none": "No tool available.",
+    "uncheck_all": "Uncheck all",
+    "check_all": "Check all",
+    "group_action": "{{action}}: {{group}}",
+    "title": "Tools",
+    "description": "What the model can use in your conversations.",
+    "save_failed": "The tools were not saved",
+    "mcp": "MCP tools",
+    "mcp_scope": "In this conversation.",
+    "model_without_tools": "This model does not use tools (“Tools” option in Administration > Models).",
+    "assigned": "Assigned tools",
+    "group_detail": "Details: {{group}}",
+    "group_switch": "Tools of the {{group}} group"
+  },
+  "variants": {
+    "label": "Variants",
+    "previous": "Previous variant",
+    "next": "Next variant",
+    "position": "Variant {{position}} of {{count}}"
+  },
+  "stream": {
+    "cut": "The connection with the server was cut."
+  },
+  "code": {
+    "copy_failed": "Could not copy the code"
+  },
+  "markdown": {
+    "external_image": "External image",
+    "external_image_named": "External image “{{alt}}”",
+    "on_site": "{{image}}: {{site}}",
+    "task_done": "Task done",
+    "task_todo": "Task to do"
+  },
+  "budget": {
+    "files": "The attached files (≈ {{tokens}}) are more than the model can read (context of {{context}}): they will be cut.",
+    "video_unmeasured": "The cost of videos has not been measured for “{{model}}”: cannot warn when the video exceeds its context (measure in Administration > Models).",
+    "video_too_long": "The video (≈ {{tokens}}) may be more than “{{model}}” can read (context of {{context}}): shorten it or lower its resolution."
+  },
+  "stats": {
+    "tokens_sent": "Tokens sent to the model",
+    "first_word": "Time to first word",
+    "read_speed": "Reading speed",
+    "tokens_written": "Tokens written",
+    "write_time": "Writing time",
+    "write_speed": "Writing speed"
+  },
+  "speech": {
+    "nothing": "There is nothing to read in this answer.",
+    "failed": "Reading failed.",
+    "unreadable": "The browser could not play the sound received.",
+    "refused": "The browser refused to play the sound.",
+    "failed_title": "Reading aloud failed"
+  },
+  "vision": {
+    "unsupported": "“{{model}}” is not marked as reading images (“Supports vision” option in Administration > Models): it may ignore them or answer with an error.",
+    "no_video": "“{{model}}” sees neither videos nor images: it will only get the transcription of the video's sound."
+  },
+  "composer": {
+    "uploading_audio": "Sending and transcribing…",
+    "uploading_video": "Sending, images and transcription…",
+    "placeholder": "Write your message…",
+    "files": "Attached files",
+    "field": "Message",
+    "attach": "Attach a file",
+    "stop": "Stop the answer",
+    "send_hint": "Send (Enter)"
+  },
+  "message": {
+    "sent_files": "Files sent",
+    "answer": "Assistant's answer",
+    "trimmed_one": "The oldest message was not sent to the model",
+    "trimmed_other": "The {{count}} oldest messages were not sent to the model",
+    "context_limit": " (context limited to {{tokens}}).",
+    "file_cut": "“{{name}}” was cut to fit the model's context: about {{kept}} read out of {{total}}.",
+    "streaming": "Answering…",
+    "failed": "The answer failed.",
+    "failed_reason": "The answer failed: {{error}}",
+    "interrupted": "Answer interrupted"
+  },
+  "actions": {
+    "copied_clipboard": "Copied to the clipboard",
+    "retry": "Retry",
+    "regenerate": "Regenerate",
+    "duplicate": "Duplicate from here",
+    "read_aloud_off": "Read aloud (not set up)",
+    "read_aloud": "Read aloud",
+    "stop_reading": "Stop reading",
+    "copy_failed": "Could not copy the text"
+  },
+  "picker": {
+    "loading": "Loading models…",
+    "unavailable_all": "Models unavailable",
+    "none": "No model available",
+    "current": "Model: {{model}} ({{provider}})",
+    "unavailable": "Model unavailable: {{model}}",
+    "choose": "Choose a model",
+    "dialog": "Model choice",
+    "search": "Search a model",
+    "search_placeholder": "Search a model…",
+    "list": "Models",
+    "no_match": "No model matches."
+  },
+  "calls": {
+    "status": {
+      "pending": "waiting",
+      "running": "running",
+      "success": "succeeded",
+      "error": "failed",
+      "refused": "refused",
+      "interrupted": "interrupted"
+    },
+    "decision_failed": "The decision could not be sent.",
+    "ask": "Allow the tool {{tool}}?",
+    "ask_text": "The model wants to use the tool <code>{{tool}}</code>. Check its arguments below.",
+    "allow": "Allow",
+    "deny": "Refuse",
+    "allow_conversation": "Always allow in this conversation",
+    "tool": "Tool <code>{{tool}}</code>",
+    "approval_asked": "approval requested",
+    "arguments": "Arguments",
+    "result": "Result",
+    "list": "Model's actions"
+  },
+  "tree": {
+    "question": "Question",
+    "answer": "Answer",
+    "answer_model": "Answer ({{model}})",
+    "tools_one": "{{who}}, {{count}} tool",
+    "tools_other": "{{who}}, {{count}} tools",
+    "empty": "(empty)",
+    "row": "{{who}}: {{excerpt}}",
+    "branches": "Branches",
+    "title": "Conversation tree",
+    "close": "Close the tree",
+    "none": "No message yet."
+  },
+  "settings": {
+    "server_default": "server default",
+    "default_value": "default: {{value}}",
+    "temperature_range": "The temperature must be between 0 and 2.",
+    "saved": "Settings saved",
+    "temperature": "Temperature",
+    "temperature_hint": "From 0 (precise) to 2 (creative). Empty: default value.",
+    "system_prompt": "System prompt",
+    "system_prompt_none": "None (server default)",
+    "system_prompt_hint": "Instruction given to the model at the start of each conversation. Empty: the default one.",
+    "defaults_for_all": "Default values for everyone…",
+    "title": "Settings of {{model}}",
+    "description": "For your conversations with this model.",
+    "button": "Model settings",
+    "short": "Settings"
+  },
+  "page": {
+    "drop_hint": "Images, videos, audio, PDF, Word, PowerPoint, text or code — {{max}} MB at most",
+    "choose_model_first": "Choose a model first.",
+    "create_failed": "The conversation could not be created",
+    "keys_hint": "Enter to send · Shift + Enter for a new line",
+    "variant_failed": "Could not show this variant",
+    "copy_created": "Copy created",
+    "copy_failed": "The copy could not be created",
+    "not_found": "Conversation not found",
+    "not_found_text": "It may have been deleted.",
+    "start_new": "Start a new conversation",
+    "empty": "This conversation is empty.",
+    "model_gone": "The model “{{model}}” is no longer available. Choose another one to continue this conversation."
+  }
+}

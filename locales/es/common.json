@@ -1,0 +1,59 @@
+{
+  "errors": {
+    "unreachable": "No se puede contactar con el servidor.",
+    "status": "Error {{status}}",
+    "empty_response": "Respuesta vacía del servidor.",
+    "unexpected": "Se ha producido un error inesperado."
+  },
+  "files": {
+    "unreadable": "No se ha podido leer el archivo.",
+    "image_type": "Tipo de imagen no permitido: solo PNG, JPEG, WebP o GIF.",
+    "too_big": "El archivo supera el tamaño máximo ({{max}} MB).",
+    "empty": "El archivo está vacío.",
+    "generic": "Archivo"
+  },
+  "actions": {
+    "logout": "Cerrar sesión",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "rename": "Renombrar",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "send": "Enviar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "edit": "Editar"
+  },
+  "loading": "Cargando…",
+  "password": {
+    "label": "Contraseña",
+    "confirmation": "Confirmar contraseña",
+    "hint": "Al menos {{min}} caracteres.",
+    "too_short": "La contraseña debe tener al menos {{min}} caracteres.",
+    "different": "Las dos contraseñas no coinciden."
+  },
+  "account": {
+    "username": "Usuario",
+    "display_name": "Nombre visible"
+  },
+  "server": {
+    "loading": "Conectando con el servidor…",
+    "connected": "Servidor conectado",
+    "unreachable": "Servidor inaccesible"
+  },
+  "notifications": {
+    "label": "Notificación",
+    "close": "Cerrar la notificación"
+  },
+  "units": {
+    "tokens_one": "{{formatted}} token",
+    "tokens_other": "{{formatted}} tokens",
+    "seconds": "{{value}} s",
+    "minutes_seconds": "{{minutes}} min {{seconds}} s",
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB",
+    "tokens_per_second": "{{value}} t/s",
+    "read_speed": "{{value}} tokens/s"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "_comment": "Welcome lines, one picked at random. {{name}}: the user's first name (lines using it are skipped without one). Lists may have any length; dates (month-day) are free: put your country's own.",
+  "anytime": [
+    "Worüber möchtest du heute sprechen?",
+    "Das Lama ist ganz Ohr.",
+    "Stell deine Frage, das Lama kümmert sich um den Rest.",
+    "100 % lokal, 0 % Spucke.",
+    "Bei dieser Unterhaltung kam kein Lama zu Schaden.",
+    "Eine Idee? Ein Fehler? Ein Rezept?",
+    "Deine Daten bleiben zu Hause.",
+    "Bereit, eine gute Idee wiederzukäuen?",
+    "Eingabe zum Senden, Neugier zum Weitermachen.",
+    "Schön, dich wiederzusehen, {{name}}!",
+    "Wir machen weiter, wo du willst, {{name}}.",
+    "Also, {{name}}, was lernen wir heute?"
+  ],
+  "slots": {
+    "night": [
+      "Noch wach, {{name}}?",
+      "Das Lama wacht auch.",
+      "Die besten Ideen kommen nachts.",
+      "Eine letzte Frage vor dem Schlafen?",
+      "Psst… die anderen Lamas schlafen."
+    ],
+    "morning": [
+      "Guten Morgen, {{name}}!",
+      "Erst Kaffee, dann Fragen?",
+      "Das Lama ist wach und in Topform.",
+      "Ein schöner Tag steht bevor.",
+      "Ein neuer Tag, neue Fragen."
+    ],
+    "noon": [
+      "Guten Appetit, {{name}}!",
+      "Eine Frage zwischen zwei Bissen?",
+      "Mittagspause, Gehirn an.",
+      "Das Lama frisst übrigens Gras."
+    ],
+    "afternoon": [
+      "Schönen Nachmittag, {{name}}!",
+      "Ein kleines Tief? Das Lama übernimmt.",
+      "Der Nachmittag gehört dir.",
+      "Eine Aufgabe, die bis heute Abend fertig sein soll?"
+    ],
+    "evening": [
+      "Guten Abend, {{name}}!",
+      "Ein voller Abend?",
+      "Das Lama hat noch Energie.",
+      "Lassen wir den Tag Revue passieren?"
+    ]
+  },
+  "weekdays": {
+    "0": [
+      "Ein ruhiger Sonntag?",
+      "Schönen Sonntag, {{name}}!"
+    ],
+    "1": [
+      "Kopf hoch, es ist Montag!"
+    ],
+    "5": [
+      "Freitag! Das Wochenende naht."
+    ],
+    "6": [
+      "Schönes Wochenende, {{name}}!",
+      "Samstag: freie Zeit, freie Ideen."
+    ]
+  },
+  "dates": {
+    "1-1": [
+      "Frohes neues Jahr, {{name}}!",
+      "Neues Jahr, neue Fragen."
+    ],
+    "2-14": [
+      "Schönen Valentinstag!"
+    ],
+    "4-1": [
+      "Vorsicht vor Aprilscherzen!"
+    ],
+    "10-3": [
+      "Schönen Tag der Deutschen Einheit!"
+    ],
+    "10-31": [
+      "Fröhliches Halloween! Das Lama hat sich als Schaf verkleidet."
+    ],
+    "12-24": [
+      "Frohe Weihnachten, {{name}}!",
+      "Das Lama hat seine Weihnachtsmütze aufgesetzt."
+    ],
+    "12-25": [
+      "Frohe Weihnachten, {{name}}!"
+    ],
+    "12-31": [
+      "Letzter Tag des Jahres: nutzen wir ihn?"
+    ]
+  }
+}

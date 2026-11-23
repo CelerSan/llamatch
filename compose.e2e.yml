@@ -1,0 +1,73 @@
+# End-to-end tests (step 32): `make e2e`. A project of its own (llamatch-e2e), on dedicated
+# ports, beside development and production — never their data:
+# - app: the production image (built frontend + API) with its default settings — HTTPS with a
+#   self-signed certificate created at start — on https://localhost:3100, its data in memory
+#   (tmpfs): every run starts from a brand new installation;
+# - fake-llm: the fake LLM on http://localhost:9998/v1;
+# - e2e: Playwright and its Chromium (official image), run by `make e2e` (profile « test »).
+
+name: llamatch-e2e
+
+services:
+  app:
+    image: llamatch:e2e
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+      network: host
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+        WHISPER_MODEL: none  # not needed by the scenarios: faster to build
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: host
+    environment:
+      LLAMATCH_DATA_DIR: /data
+      LLAMATCH_PORT: "3100"
+      # Known setup code (test only, step 33b): normally a random one is written in the log.
+      LLAMATCH_SETUP_CODE: recette-e2e-code
+    tmpfs:
+      - "/data:uid=${UID:-1000},gid=${GID:-1000},mode=0700"
+
+  fake-llm:
+    image: llamatch-backend:dev
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: host
+    environment:
+      PYTHONPATH: /opt/fake_llm
+    working_dir: /opt/fake_llm
+    volumes:
+      - ./fake_llm:/opt/fake_llm/fake_llm:ro
+    command: ["uvicorn", "fake_llm.app:app", "--host", "127.0.0.1", "--port", "9998"]
+
+  # Mini MCP server (Streamable HTTP) for the « outil MCP » scenario (step 32c).
+  fake-mcp:
+    image: llamatch-backend:dev
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: host
+    environment:
+      PYTHONPATH: /opt/fake_llm
+    working_dir: /opt/fake_llm
+    volumes:
+      - ./fake_llm:/opt/fake_llm/fake_llm:ro
+    command: ["python", "-m", "fake_llm.mcp_server", "http", "9995"]
+
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    profiles: ["test"]
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: host
+    working_dir: /e2e
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/npm-cache
+      E2E_BASE_URL: https://localhost:3100
+      # The test browser and the start-up check accept the self-signed certificate (test only).
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      E2E_LLM_URL: http://localhost:9998/v1
+      E2E_MCP_URL: http://localhost:9995
+      E2E_SETUP_CODE: recette-e2e-code
+    volumes:
+      - ./e2e:/e2e
+    command: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && npx playwright test"]

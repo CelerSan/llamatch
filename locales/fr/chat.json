@@ -1,0 +1,203 @@
+{
+  "files": {
+    "uploading": "Envoi…",
+    "uploading_named": "Envoi de {{name}}…",
+    "drop_here": "Dépose tes fichiers ici",
+    "open": "Ouvrir {{name}}",
+    "remove": "Retirer {{name}}"
+  },
+  "edit": {
+    "field": "Modifier le message"
+  },
+  "model": {
+    "deleted_provider": "fournisseur supprimé"
+  },
+  "reasoning": {
+    "running": "Réflexion en cours… {{seconds}} s",
+    "done": "Réflexion ({{duration}})",
+    "title": "Réflexion",
+    "level": "Niveau de réflexion",
+    "levels": {
+      "auto": "Automatique (réglage du modèle)",
+      "off": "Désactivée",
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute"
+    },
+    "short": {
+      "auto": "Réflexion",
+      "off": "Désactivée",
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute"
+    },
+    "depends": "L'effet dépend du modèle : certains n'ont que « activée » ou « désactivée »."
+  },
+  "tools": {
+    "none": "Aucun outil disponible.",
+    "uncheck_all": "Tout décocher",
+    "check_all": "Tout cocher",
+    "group_action": "{{action}} : {{group}}",
+    "title": "Outils",
+    "description": "Ce que le modèle peut utiliser dans tes conversations.",
+    "save_failed": "Les outils n'ont pas été enregistrés",
+    "mcp": "Outils MCP",
+    "mcp_scope": "Dans cette conversation.",
+    "model_without_tools": "Ce modèle n'utilise pas d'outils (option « Outils » d'Administration > Modèles).",
+    "assigned": "Outils attribués",
+    "group_detail": "Détail : {{group}}",
+    "group_switch": "Outils du groupe {{group}}"
+  },
+  "variants": {
+    "label": "Variantes",
+    "previous": "Variante précédente",
+    "next": "Variante suivante",
+    "position": "Variante {{position}} sur {{count}}"
+  },
+  "stream": {
+    "cut": "La connexion avec le serveur a été coupée."
+  },
+  "code": {
+    "copy_failed": "Impossible de copier le code"
+  },
+  "markdown": {
+    "external_image": "Image externe",
+    "external_image_named": "Image externe « {{alt}} »",
+    "on_site": "{{image}} : {{site}}",
+    "task_done": "Tâche faite",
+    "task_todo": "Tâche à faire"
+  },
+  "budget": {
+    "files": "Les fichiers joints (≈ {{tokens}}) dépassent ce que le modèle peut lire (contexte de {{context}}) : ils seront tronqués.",
+    "video_unmeasured": "Le coût des vidéos n'a pas été mesuré pour « {{model}} » : impossible de prévenir si la vidéo dépasse son contexte (mesure dans Administration > Modèles).",
+    "video_too_long": "La vidéo (≈ {{tokens}}) risque de dépasser ce que « {{model}} » peut lire (contexte de {{context}}) : raccourcis-la ou réduis sa résolution."
+  },
+  "stats": {
+    "tokens_sent": "Tokens envoyés au modèle",
+    "first_word": "Délai avant le premier mot",
+    "read_speed": "Vitesse de lecture",
+    "tokens_written": "Tokens écrits",
+    "write_time": "Temps d'écriture",
+    "write_speed": "Vitesse d'écriture"
+  },
+  "speech": {
+    "nothing": "Il n'y a rien à lire dans cette réponse.",
+    "failed": "La lecture a échoué.",
+    "unreadable": "Le navigateur n'a pas pu lire le son reçu.",
+    "refused": "Le navigateur a refusé de jouer le son.",
+    "failed_title": "La lecture à voix haute a échoué"
+  },
+  "vision": {
+    "unsupported": "« {{model}} » n'est pas indiqué comme lisant les images (option « Supporte la vision » dans Administration > Modèles) : il risque de les ignorer ou de répondre par une erreur.",
+    "no_video": "« {{model}} » ne voit ni les vidéos ni les images : il ne recevra que la transcription du son de la vidéo."
+  },
+  "composer": {
+    "uploading_audio": "Envoi et transcription…",
+    "uploading_video": "Envoi, images et transcription…",
+    "placeholder": "Écris ton message…",
+    "files": "Fichiers joints",
+    "field": "Message",
+    "attach": "Joindre un fichier",
+    "stop": "Arrêter la réponse",
+    "send_hint": "Envoyer (Entrée)"
+  },
+  "message": {
+    "sent_files": "Fichiers envoyés",
+    "answer": "Réponse de l'assistant",
+    "trimmed_one": "Le plus ancien message n'a pas été envoyé au modèle",
+    "trimmed_other": "Les {{count}} plus anciens messages n'ont pas été envoyés au modèle",
+    "context_limit": " (contexte limité à {{tokens}}).",
+    "file_cut": "« {{name}} » a été tronqué pour tenir dans le contexte du modèle : environ {{kept}} lus sur {{total}}.",
+    "streaming": "Réponse en cours…",
+    "failed": "La réponse a échoué.",
+    "failed_reason": "La réponse a échoué : {{error}}",
+    "interrupted": "Réponse interrompue"
+  },
+  "actions": {
+    "copied_clipboard": "Copié dans le presse-papiers",
+    "retry": "Réessayer",
+    "regenerate": "Régénérer",
+    "duplicate": "Dupliquer à partir d'ici",
+    "read_aloud_off": "Lire à voix haute (non configurée)",
+    "read_aloud": "Lire à voix haute",
+    "stop_reading": "Arrêter la lecture",
+    "copy_failed": "Impossible de copier le texte"
+  },
+  "picker": {
+    "loading": "Chargement des modèles…",
+    "unavailable_all": "Modèles indisponibles",
+    "none": "Aucun modèle disponible",
+    "current": "Modèle : {{model}} ({{provider}})",
+    "unavailable": "Modèle indisponible : {{model}}",
+    "choose": "Choisir un modèle",
+    "dialog": "Choix du modèle",
+    "search": "Rechercher un modèle",
+    "search_placeholder": "Rechercher un modèle…",
+    "list": "Modèles",
+    "no_match": "Aucun modèle ne correspond."
+  },
+  "calls": {
+    "status": {
+      "pending": "en attente",
+      "running": "en cours",
+      "success": "réussi",
+      "error": "échoué",
+      "refused": "refusé",
+      "interrupted": "interrompu"
+    },
+    "decision_failed": "La décision n'a pas pu être envoyée.",
+    "ask": "Autoriser l'outil {{tool}} ?",
+    "ask_text": "Le modèle veut utiliser l'outil <code>{{tool}}</code>. Vérifie ses arguments ci-dessous.",
+    "allow": "Autoriser",
+    "deny": "Refuser",
+    "allow_conversation": "Toujours autoriser dans cette conversation",
+    "tool": "Outil <code>{{tool}}</code>",
+    "approval_asked": "autorisation demandée",
+    "arguments": "Arguments",
+    "result": "Résultat",
+    "list": "Actions du modèle"
+  },
+  "tree": {
+    "question": "Question",
+    "answer": "Réponse",
+    "answer_model": "Réponse ({{model}})",
+    "tools_one": "{{who}}, {{count}} outil",
+    "tools_other": "{{who}}, {{count}} outils",
+    "empty": "(vide)",
+    "row": "{{who}} : {{excerpt}}",
+    "branches": "Branches",
+    "title": "Arbre de la conversation",
+    "close": "Fermer l'arbre",
+    "none": "Aucun message pour l'instant."
+  },
+  "settings": {
+    "server_default": "défaut du serveur",
+    "default_value": "défaut : {{value}}",
+    "temperature_range": "La température doit être comprise entre 0 et 2.",
+    "saved": "Réglages enregistrés",
+    "temperature": "Température",
+    "temperature_hint": "De 0 (précis) à 2 (créatif). Vide : valeur par défaut.",
+    "system_prompt": "Prompt système",
+    "system_prompt_none": "Aucun (défaut du serveur)",
+    "system_prompt_hint": "Consigne donnée au modèle au début de chaque conversation. Vide : celle par défaut.",
+    "defaults_for_all": "Valeurs par défaut pour tous…",
+    "title": "Réglages de {{model}}",
+    "description": "Pour tes conversations avec ce modèle.",
+    "button": "Réglages du modèle",
+    "short": "Réglages"
+  },
+  "page": {
+    "drop_hint": "Images, vidéos, audio, PDF, Word, PowerPoint, texte ou code — {{max}} Mo au plus",
+    "choose_model_first": "Choisis d'abord un modèle.",
+    "create_failed": "La conversation n'a pas pu être créée",
+    "keys_hint": "Entrée pour envoyer · Maj + Entrée pour aller à la ligne",
+    "variant_failed": "Impossible d'afficher cette variante",
+    "copy_created": "Copie créée",
+    "copy_failed": "La copie n'a pas pu être créée",
+    "not_found": "Conversation introuvable",
+    "not_found_text": "Elle a peut-être été supprimée.",
+    "start_new": "Commencer une nouvelle conversation",
+    "empty": "Cette conversation est vide.",
+    "model_gone": "Le modèle « {{model}} » n'est plus disponible. Choisis-en un autre pour continuer cette conversation."
+  }
+}
