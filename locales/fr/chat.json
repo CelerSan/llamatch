@@ -46,7 +46,9 @@
     "model_without_tools": "Ce modèle n'utilise pas d'outils (option « Outils » d'Administration > Modèles).",
     "assigned": "Outils attribués",
     "group_detail": "Détail : {{group}}",
-    "group_switch": "Outils du groupe {{group}}"
+    "group_switch": "Outils du groupe {{group}}",
+    "artifacts": "Artefacts",
+    "artifacts_scope": "Pages, images, diagrammes… à côté de la conversation."
   },
   "variants": {
     "label": "Variantes",
@@ -112,6 +114,25 @@
     "failed": "La réponse a échoué.",
     "failed_reason": "La réponse a échoué : {{error}}",
     "interrupted": "Réponse interrompue"
+  },
+  "artifact": {
+    "label": "Artefact : {{title}}",
+    "title": "Artefact : {{title}}",
+    "unknown": "Artefact introuvable",
+    "writing": "Écriture en cours… {{chars}} caractères",
+    "incomplete": "Inachevé",
+    "version": "v{{version}}",
+    "types": {
+      "html": "Page HTML",
+      "svg": "Image SVG",
+      "mermaid": "Diagramme",
+      "chartjs": "Graphique",
+      "vegalite": "Graphique",
+      "react": "Composant React",
+      "table": "Tableau",
+      "markdown": "Document",
+      "code": "Code"
+    }
   },
   "actions": {
     "copied_clipboard": "Copié dans le presse-papiers",

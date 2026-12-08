@@ -36,6 +36,16 @@ def data_dir(tmp_path, monkeypatch) -> Path:
     get_settings.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def artifacts_switch(request, monkeypatch):
+    """Step 34 turns the « Artefacts » switch on for new conversations, which adds the
+    artifact instructions to the system prompt. The tests of earlier steps check exactly what
+    is sent to the model (history, system prompt, images…): they keep running as before, with
+    the switch off. Tests marked `artifacts_on` (step 34 and later) get the real default."""
+    if request.node.get_closest_marker("artifacts_on") is None:
+        monkeypatch.setattr("llamatch.api.conversations.ARTIFACTS_ON_BY_DEFAULT", False)
+
+
 @pytest.fixture
 async def app(data_dir):
     """A Llamatch app with its startup (migrations) run against the temporary database."""

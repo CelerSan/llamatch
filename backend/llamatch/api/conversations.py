@@ -101,6 +101,8 @@ class ConversationDetail(ConversationSummary):
     last_model: str | None
     # « Outils MCP » switch of the composer (step 32c).
     mcp_enabled: bool = False
+    # « Artefacts » switch of the composer (step 34).
+    artifacts_enabled: bool = True
     # Reasoning level of the composer (step 32d): off | low | medium | high; null = automatic.
     reasoning_level: str | None = None
     messages: list[MessageView]  # the active path, from the first message to the leaf
@@ -152,6 +154,7 @@ def detail(db: SessionDep, c: Conversation) -> ConversationDetail:
         **summary(c).model_dump(),
         current_leaf_id=c.current_leaf_id,
         mcp_enabled=c.mcp_enabled,
+        artifacts_enabled=c.artifacts_enabled,
         reasoning_level=c.reasoning_level,
         last_provider_id=c.last_provider_id,
         last_model=c.last_model,
@@ -185,6 +188,11 @@ def list_conversations(user: CurrentUser, db: SessionDep) -> list[ConversationSu
     return [summary(c) for c in rows]
 
 
+# « Artefacts » switch of a new conversation (step 34). The tests of earlier steps turn it off
+# (tests/conftest.py), so the artifact instructions do not change what they check.
+ARTIFACTS_ON_BY_DEFAULT = True
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_conversation(
     payload: ConversationCreate, user: CurrentUser, db: SessionDep
@@ -193,6 +201,7 @@ def create_conversation(
         user_id=user.id,
         title=payload.title or t("conversations.default_title"),
         title_is_auto=payload.auto_title or payload.title is None,
+        artifacts_enabled=ARTIFACTS_ON_BY_DEFAULT,
     )
     db.add(conversation)
     db.commit()

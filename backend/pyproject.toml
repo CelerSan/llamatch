@@ -43,6 +43,9 @@ package = false
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "artifacts_on: new conversations get the « Artefacts » switch on, as in production (step 34)",
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,7 +1,7 @@
 """Artifacts (step 33): versioned documents attached to a conversation.
 
-An artifact has a short readable id ("art_a1b2c3") that the model will use to refer to it
-(step 38), a type, a title, and versions numbered 1, 2, 3… without gaps. A version is never
+An artifact has a short readable id ("art_a1b2c3") that the model uses to refer to it
+(step 34), a type, a title, and versions numbered 1, 2, 3… without gaps. A version is never
 changed: every edit, by the model or the user, adds one. The owner is the conversation's
 owner (user_id is copied, so a query by user never needs a join).
 """
@@ -46,11 +46,14 @@ def create_artifact(
     content: str,
     author: ArtifactAuthor,
     message_id: int | None = None,
+    artifact_id: str | None = None,
+    incomplete: bool = False,
 ) -> tuple[Artifact, ArtifactVersion]:
-    """A new artifact and its version 1."""
+    """A new artifact and its version 1. `artifact_id`: one drawn beforehand with
+    new_artifact_id() (step 34: announced to the browser while the model writes it)."""
     now = utc_now()
     artifact = Artifact(
-        id=new_artifact_id(db),
+        id=artifact_id or new_artifact_id(db),
         user_id=conversation.user_id,
         conversation_id=conversation.id,
         type=type,
@@ -66,6 +69,7 @@ def create_artifact(
         content=content,
         author=author,
         message_id=message_id,
+        incomplete=incomplete,
         created_at=now,
     )
     db.add(version)
@@ -82,6 +86,7 @@ def add_version(
     author: ArtifactAuthor,
     message_id: int | None = None,
     title: str | None = None,
+    incomplete: bool = False,
 ) -> ArtifactVersion:
     """The next version (latest number + 1; the unique (artifact, number) pair guards gaps
     and duplicates). A new title, if given, applies to the artifact."""
@@ -92,6 +97,7 @@ def add_version(
         content=content,
         author=author,
         message_id=message_id,
+        incomplete=incomplete,
         created_at=now,
     )
     if title is not None:

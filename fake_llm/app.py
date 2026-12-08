@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from fake_llm.native import add_routes
-from fake_llm.scenarios import LATEX_ANSWER, MARKDOWN_ANSWER
+from fake_llm.scenarios import LATEX_ANSWER, MARKDOWN_ANSWER, artifact_answer
 
 # Start of Llamatch's title request (see llamatch/titles.py).
 TITLE_INSTRUCTION_START = "Donne un titre très court"
@@ -264,7 +264,11 @@ def build_answer(
     if model == "fake-slow":
         return Answer("", slow=True)
     if model == "fake-artifact":
-        return Answer("fake-artifact : comportement disponible à l'étape 34.")
+        system = next(
+            (text_of(m.get("content")) for m in messages if m.get("role") == "system"), ""
+        )
+        content, cut = artifact_answer(last_user, system)
+        return Answer(content, cut=cut)
     if model == "fake-tools":
         return tools_answer(messages, tools or [], last_user)
     return Answer(f"Écho : {last_user}")

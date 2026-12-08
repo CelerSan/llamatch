@@ -46,7 +46,9 @@
     "model_without_tools": "This model does not use tools (“Tools” option in Administration > Models).",
     "assigned": "Assigned tools",
     "group_detail": "Details: {{group}}",
-    "group_switch": "Tools of the {{group}} group"
+    "group_switch": "Tools of the {{group}} group",
+    "artifacts": "Artifacts",
+    "artifacts_scope": "Pages, images, diagrams… beside the conversation."
   },
   "variants": {
     "label": "Variants",
@@ -112,6 +114,25 @@
     "failed": "The answer failed.",
     "failed_reason": "The answer failed: {{error}}",
     "interrupted": "Answer interrupted"
+  },
+  "artifact": {
+    "label": "Artifact: {{title}}",
+    "title": "Artifact: {{title}}",
+    "unknown": "Artifact not found",
+    "writing": "Writing… {{chars}} characters",
+    "incomplete": "Incomplete",
+    "version": "v{{version}}",
+    "types": {
+      "html": "HTML page",
+      "svg": "SVG image",
+      "mermaid": "Diagram",
+      "chartjs": "Chart",
+      "vegalite": "Chart",
+      "react": "React component",
+      "table": "Table",
+      "markdown": "Document",
+      "code": "Code"
+    }
   },
   "actions": {
     "copied_clipboard": "Copied to the clipboard",

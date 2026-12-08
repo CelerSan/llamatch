@@ -41,6 +41,8 @@ export interface Conversation extends ConversationSummary {
   last_model: string | null;
   /** « Outils MCP » switch of the composer (step 32c; absent from older servers). */
   mcp_enabled?: boolean;
+  /** « Artefacts » switch of the composer (step 34; absent from older servers: on). */
+  artifacts_enabled?: boolean;
   /** Reasoning level of the composer (step 32d): null = automatic. */
   reasoning_level?: "off" | "low" | "medium" | "high" | null;
   /** The branch being shown, from the first message to the last. */

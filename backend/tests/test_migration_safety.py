@@ -306,3 +306,31 @@ def test_0027_gives_a_public_id_to_every_conversation_and_account(engine):
             assert all(len(p) == 12 and p.isalnum() for p in ids)
         with pytest.raises(Exception, match="UNIQUE"):
             c.execute(text("UPDATE conversations SET public_id = 'dejapris1234'"))
+
+
+def test_0029_adds_the_artifact_settings_without_losing_anything(engine):
+    """0029 (step 34): conversations.artifacts_enabled (on) and artifact_versions.incomplete
+    (off) are added to the existing rows, no table is rebuilt."""
+    run_migrations(engine, "0028")
+    fill_at_0007(engine)
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO artifacts (id, user_id, conversation_id, type, title, created_at,"
+                " updated_at) VALUES ('art_000001', 1, 1, 'html', 'Page', '2026-11-22',"
+                " '2026-11-22')"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO artifact_versions (artifact_id, number, content, author, message_id,"
+                " created_at) VALUES ('art_000001', 1, '<p/>', 'llm', 2, '2026-11-22')"
+            )
+        )
+    before = counts(engine)
+    run_migrations(engine)
+    assert counts(engine) == before
+    with engine.connect() as c:
+        assert c.execute(text("SELECT artifacts_enabled FROM conversations")).scalar() == 1
+        row = c.execute(text("SELECT content, message_id, incomplete FROM artifact_versions"))
+        assert row.one() == ("<p/>", 2, 0)

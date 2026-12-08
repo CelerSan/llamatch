@@ -12,6 +12,8 @@ from llamatch import model_library, video_cost
 from llamatch import tools as tool_engine
 from llamatch.api.conversations import OwnConversation
 from llamatch.app_settings import media_history
+from llamatch.artifact_guide import artifact_instructions
+from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
 from llamatch.attachments import attachments_of
 from llamatch.auth import CurrentUser, SessionDep
 from llamatch.chat import ChatStreamResponse, ToolSession, answer_stream, history
@@ -82,6 +84,8 @@ class ModelChoice(BaseModel):
     # Reasoning level of the composer (step 32d): saved with the conversation; omitted:
     # unchanged; "auto": the model's own settings.
     reasoning_level: ReasoningLevel | None = None
+    # « Artefacts » switch (step 34): saved with the conversation; omitted: unchanged.
+    artifacts: bool | None = None
 
     _model = field_validator("model")(check_model_id)
 
@@ -142,12 +146,16 @@ def answer(
     client_info: ClientInfo | None = None,
     mcp_tools: bool | None = None,
     reasoning_level: str | None = None,
+    artifacts: bool | None = None,
 ) -> ChatStreamResponse:
     """Creates the answer to `user_message` (a new branch if it already has one), makes it the
     branch shown, and streams it."""
     state = request.app.state
     if mcp_tools is not None and conversation.mcp_enabled != mcp_tools:
         conversation.mcp_enabled = mcp_tools
+        db.add(conversation)
+    if artifacts is not None and conversation.artifacts_enabled != artifacts:
+        conversation.artifacts_enabled = artifacts
         db.add(conversation)
     if reasoning_level is not None:
         level = None if reasoning_level == "auto" else reasoning_level
@@ -221,6 +229,12 @@ def answer(
         note = tool_engine.tool_note()
         prompt = f"{settings.system_prompt}\n\n{note}" if settings.system_prompt else note
         settings = dataclasses.replace(settings, system_prompt=prompt)
+    # Artifacts (step 34): the model is told how to write them, with the conversation's list.
+    known = known_artifacts(db, conversation.id)
+    if conversation.artifacts_enabled:
+        guide = artifact_instructions(known)
+        prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
+        settings = dataclasses.replace(settings, system_prompt=prompt)
     # The administrator's maximum context, else the one the server announces.
     if settings.max_context is None:
         announced = state.model_catalog.context_length(provider.id, model)
@@ -247,6 +261,7 @@ def answer(
         video_cost=video_cost.load(db, provider.id, model),
         adjustments=adjustments,
         tools_offered=tools is not None,
+        artifacts=known,
     )
     request_to_llm = prepare_request(past, settings, adjustments)
     if tools is not None and tools.registry.tools:
@@ -270,6 +285,11 @@ def answer(
             title_client=title_client,
             title_model=title_model,
             tools=tools,
+            artifacts=(
+                ArtifactRecorder(state.engine, conversation.id, assistant_message.id)
+                if conversation.artifacts_enabled
+                else None
+            ),
             client=client,
             client_error=client_error,
         )
@@ -351,6 +371,7 @@ def send_message(
         client_info=client_info(payload),
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
+        artifacts=payload.artifacts,
     )
 
 
@@ -391,4 +412,5 @@ def regenerate(
         client_info=client_info(payload),
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
+        artifacts=payload.artifacts,
     )

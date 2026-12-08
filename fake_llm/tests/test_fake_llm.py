@@ -210,3 +210,49 @@ async def test_embeddings_dimensions_and_validation(client):
     assert len(body["data"][0]["embedding"]) == 8
     response = await client.post("/embeddings", json={"input": 42})
     assert response.status_code == 400
+
+
+def with_artifact_guide(content: str, known: str = "") -> dict:
+    """A request carrying Llamatch's artifact instructions (step 34) in its system prompt."""
+    system = "# Artifacts\n\nRules…" + (
+        f"\n\nArtifacts of this conversation:\n{known}" if known else ""
+    )
+    return {
+        "model": "fake-artifact",
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ],
+    }
+
+
+async def test_artifact_model_creates_then_modifies_the_last_artifact(client):
+    events, _ = parse_sse(
+        (await client.post("/chat/completions", json=with_artifact_guide("crée"))).text
+    )
+    text = collect(events, "content")
+    assert '<artifact id="art_page" type="html" title="Page de bienvenue">' in text
+    assert text.count("</artifact>") == 1
+
+    known = '- <artifact id="art_a" type="svg" title="A" version="1" />\n' + (
+        '- <artifact id="art_b" type="html" title="B" version="3" />'
+    )
+    payload = with_artifact_guide("modifie", known)
+    events, _ = parse_sse((await client.post("/chat/completions", json=payload)).text)
+    assert '<artifact id="art_b" type="html"' in collect(events, "content")
+
+
+async def test_artifact_model_without_the_instructions_writes_no_artifact(client):
+    events, _ = parse_sse(
+        (await client.post("/chat/completions", json=chat("fake-artifact", "crée"))).text
+    )
+    text = collect(events, "content")
+    assert "<artifact" not in text and "aucune consigne" in text
+
+
+async def test_artifact_model_incomplete_stops_inside_the_artifact(client):
+    payload = with_artifact_guide("#incomplet")
+    events, done = parse_sse((await client.post("/chat/completions", json=payload)).text)
+    text = collect(events, "content")
+    assert not done and "<artifact" in text and "</artifact>" not in text

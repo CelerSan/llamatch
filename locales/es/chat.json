@@ -46,7 +46,9 @@
     "model_without_tools": "Este modelo no usa herramientas (opción «Herramientas» en Administración > Modelos).",
     "assigned": "Herramientas asignadas",
     "group_detail": "Detalle: {{group}}",
-    "group_switch": "Herramientas del grupo {{group}}"
+    "group_switch": "Herramientas del grupo {{group}}",
+    "artifacts": "Artefactos",
+    "artifacts_scope": "Páginas, imágenes, diagramas… junto a la conversación."
   },
   "variants": {
     "label": "Variantes",
@@ -112,6 +114,25 @@
     "failed": "La respuesta ha fallado.",
     "failed_reason": "La respuesta ha fallado: {{error}}",
     "interrupted": "Respuesta interrumpida"
+  },
+  "artifact": {
+    "label": "Artefacto: {{title}}",
+    "title": "Artefacto: {{title}}",
+    "unknown": "Artefacto no encontrado",
+    "writing": "Escribiendo… {{chars}} caracteres",
+    "incomplete": "Incompleto",
+    "version": "v{{version}}",
+    "types": {
+      "html": "Página HTML",
+      "svg": "Imagen SVG",
+      "mermaid": "Diagrama",
+      "chartjs": "Gráfico",
+      "vegalite": "Gráfico",
+      "react": "Componente React",
+      "table": "Tabla",
+      "markdown": "Documento",
+      "code": "Código"
+    }
   },
   "actions": {
     "copied_clipboard": "Copiado al portapapeles",

@@ -9,6 +9,7 @@ import {
   type ToolCallRecord,
   toolRounds,
 } from "../api/chat.ts";
+import { artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
 import { ApiError } from "../api/client.ts";
 import {
   type Conversation,
@@ -16,6 +17,7 @@ import {
   type ConversationSummary,
   type MessageStatus,
 } from "../api/conversations.ts";
+import { WRITING_KEY, writingArtifact } from "./writingArtifact.ts";
 
 /** The call record carried by a tool event (without the event's own fields). */
 function callOf(event: ToolCallRecord): ToolCallRecord {
@@ -67,6 +69,7 @@ export type StreamRequest =
       model: string;
       mcp_tools?: boolean;
       reasoning_level?: SendMessageInput["reasoning_level"];
+      artifacts?: boolean;
     };
 
 type Listener = () => void;
@@ -169,12 +172,65 @@ export class ChatStreams {
         };
         return this.set(conversationId, { metadata: { ...current.metadata, tool_rounds: rounds } });
       }
+      case "artifact_start":
+        return this.set(conversationId, {
+          metadata: {
+            ...current.metadata,
+            [WRITING_KEY]: {
+              id: event.id,
+              title: event.title,
+              artifact_type: event.artifact_type,
+              update: event.update,
+              chars: 0,
+            },
+          },
+        });
+      case "artifact_delta": {
+        const writing = writingArtifact(current.metadata);
+        if (!writing || writing.id !== event.id) return;
+        return this.set(conversationId, {
+          metadata: {
+            ...current.metadata,
+            [WRITING_KEY]: { ...writing, chars: writing.chars + event.text.length },
+          },
+        });
+      }
+      case "artifact_end": {
+        const metadata = { ...current.metadata };
+        delete metadata[WRITING_KEY];
+        this.saveArtifact(conversationId, event);
+        return this.set(conversationId, { metadata });
+      }
       case "assistant_end":
         return this.set(conversationId, {
           status: event.status,
           metadata: { ...current.metadata, ...event.metadata },
         });
     }
+  }
+
+  /** An artifact the model just wrote, known at once by the cards (its reference follows). */
+  private saveArtifact(
+    conversationId: string,
+    event: Extract<ChatEvent, { type: "artifact_end" }>,
+  ) {
+    this.queryClient.setQueryData<ArtifactSummary[]>(artifactKeys.list(conversationId), (list) => {
+      if (!list) return list;
+      const now = new Date().toISOString();
+      const old = list.find((a) => a.id === event.id);
+      const incomplete = (old?.incomplete_versions ?? []).filter((v) => v !== event.version);
+      const updated: ArtifactSummary = {
+        id: event.id,
+        conversation_id: conversationId,
+        type: event.artifact_type,
+        title: event.title,
+        latest_version: Math.max(event.version, old?.latest_version ?? 0),
+        incomplete_versions: event.incomplete ? [...incomplete, event.version] : incomplete,
+        created_at: old?.created_at ?? now,
+        updated_at: now,
+      };
+      return old ? list.map((a) => (a.id === event.id ? updated : a)) : [...list, updated];
+    });
   }
 
   /** The title written by the model, shown at once in the sidebar and the page. */
@@ -241,6 +297,7 @@ export class ChatStreams {
             model: request.model,
             ...(request.mcp_tools !== undefined ? { mcp_tools: request.mcp_tools } : {}),
             ...(request.reasoning_level ? { reasoning_level: request.reasoning_level } : {}),
+            ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
           },
           onEvent,
           controller.signal,
@@ -274,6 +331,7 @@ export class ChatStreams {
   private async reload(conversationId: string, interrupted: boolean) {
     const answer = this.live.get(conversationId);
     void this.queryClient.invalidateQueries({ queryKey: conversationKeys.list, exact: true });
+    void this.queryClient.invalidateQueries({ queryKey: artifactKeys.list(conversationId) });
     if (!answer?.assistantId) return; // refused before anything was saved: keep the error shown
     for (let attempt = 0; attempt < 5; attempt++) {
       if (interrupted || attempt > 0) await new Promise((r) => setTimeout(r, this.settleDelay));

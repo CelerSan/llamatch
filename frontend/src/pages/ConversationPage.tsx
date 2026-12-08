@@ -3,8 +3,9 @@ import { MAX_FILE_MB } from "../api/attachments.ts";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, TriangleAlert } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { artifactKeys, listArtifacts } from "../api/artifacts.ts";
 import { ApiError } from "../api/client.ts";
 import {
   conversationKeys,
@@ -13,6 +14,7 @@ import {
   type Message,
   selectBranch,
 } from "../api/conversations.ts";
+import { ArtifactsContext } from "../chat/artifactsContext.ts";
 import { useChatStreams, useLiveAnswer } from "../chat/chatStreamsContext.ts";
 import Composer, { type ComposerHandle } from "../chat/Composer.tsx";
 import DropZone from "../chat/DropZone.tsx";
@@ -57,12 +59,23 @@ function ConversationView({ id }: { id: string }) {
   const [mcpChoice, setMcpTools] = useState<boolean | null>(null);
   // Reasoning level (step 32d): the conversation's saved level until the user changes it.
   const [levelChoice, setLevel] = useState<ReasoningLevel | null>(null);
+  // « Artefacts » switch (step 34): the conversation's saved choice until the user changes it.
+  const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
   const followRef = useRef(true); // follow the end unless the user scrolled up
   const query = useQuery({
     queryKey: conversationKeys.detail(id),
     queryFn: () => getConversation(id),
     enabled: valid,
   });
+  const artifactList = useQuery({
+    queryKey: artifactKeys.list(id),
+    queryFn: () => listArtifacts(id),
+    enabled: valid,
+  });
+  const artifactsById = useMemo(
+    () => new Map((artifactList.data ?? []).map((a) => [a.id, a])),
+    [artifactList.data],
+  );
   const lastModel =
     query.data?.last_provider_id != null && query.data.last_model
       ? { provider_id: query.data.last_provider_id, model_id: query.data.last_model }
@@ -96,10 +109,16 @@ function ConversationView({ id }: { id: string }) {
 
   const mcpTools = mcpChoice ?? query.data?.mcp_enabled ?? false;
   const level: ReasoningLevel = levelChoice ?? query.data?.reasoning_level ?? "auto";
-  function mcpField(): { mcp_tools?: boolean; reasoning_level?: ReasoningLevel } {
+  const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
+  function mcpField(): {
+    mcp_tools?: boolean;
+    reasoning_level?: ReasoningLevel;
+    artifacts?: boolean;
+  } {
     return {
       ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
       ...(levelChoice !== null ? { reasoning_level: levelChoice } : {}),
+      ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
     };
   }
 
@@ -244,6 +263,7 @@ function ConversationView({ id }: { id: string }) {
           {query.isSuccess && messages.length === 0 && (
             <p className="py-10 text-center text-fg-muted">{t("page.empty")}</p>
           )}
+          <ArtifactsContext.Provider value={artifactsById}>
           {messages.map((message, index) => (
             <MessageView
               key={message.id}
@@ -256,6 +276,7 @@ function ConversationView({ id }: { id: string }) {
               busy={busy}
             />
           ))}
+          </ArtifactsContext.Provider>
         </div>
       </div>
       <div className="shrink-0 px-4 pb-4">
@@ -290,6 +311,8 @@ function ConversationView({ id }: { id: string }) {
                 mcpAvailable={mcpAvailable}
                 mcpOn={mcpTools}
                 onMcpChange={setMcpTools}
+                artifactsOn={artifactsOn}
+                onArtifactsChange={setArtifacts}
               />
             </>
           }

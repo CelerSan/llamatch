@@ -59,6 +59,8 @@ class ArtifactSummary(BaseModel):
     type: ArtifactType
     title: str
     latest_version: int
+    # Versions the model stopped writing before their end (step 34).
+    incomplete_versions: list[int] = []
     created_at: datetime
     updated_at: datetime
 
@@ -70,6 +72,7 @@ class ArtifactDetail(ArtifactSummary):
     content: str
     author: ArtifactAuthor
     message_id: int | None
+    incomplete: bool = False
     version_created_at: datetime
 
 
@@ -77,17 +80,24 @@ class VersionSummary(BaseModel):
     number: int
     author: ArtifactAuthor
     message_id: int | None
+    incomplete: bool = False
     size: int  # characters
     created_at: datetime
 
 
-def summary(artifact: Artifact, conversation: Conversation, latest: int) -> ArtifactSummary:
+def summary(
+    artifact: Artifact,
+    conversation: Conversation,
+    latest: int,
+    incomplete: list[int] | None = None,
+) -> ArtifactSummary:
     return ArtifactSummary(
         id=artifact.id,
         conversation_id=conversation.public_id,
         type=ArtifactType(artifact.type),
         title=artifact.title,
         latest_version=latest,
+        incomplete_versions=incomplete or [],
         created_at=artifact.created_at,
         updated_at=artifact.updated_at,
     )
@@ -102,6 +112,7 @@ def detail(
         content=version.content,
         author=ArtifactAuthor(version.author),
         message_id=version.message_id,
+        incomplete=version.incomplete,
         version_created_at=version.created_at,
     )
 
@@ -124,7 +135,13 @@ def list_artifacts(conversation: OwnConversation, db: SessionDep) -> list[Artifa
     found = artifacts_of(db, conversation.id)
     versions = versions_of(db, [a.id for a in found])
     return [
-        summary(a, conversation, versions[a.id][-1].number if versions[a.id] else 0) for a in found
+        summary(
+            a,
+            conversation,
+            versions[a.id][-1].number if versions[a.id] else 0,
+            [v.number for v in versions[a.id] if v.incomplete],
+        )
+        for a in found
     ]
 
 
@@ -132,7 +149,8 @@ def list_artifacts(conversation: OwnConversation, db: SessionDep) -> list[Artifa
 def create(
     payload: ArtifactCreate, conversation: OwnConversation, db: SessionDep
 ) -> ArtifactDetail:
-    """A new artifact written by the user (version 1). The model's come with step 34."""
+    """A new artifact written by the user (version 1). The model's are read in its answers
+    (step 34)."""
     artifact, version = create_artifact(
         db, conversation, payload.type, payload.title, payload.content, ArtifactAuthor.USER
     )
@@ -161,6 +179,7 @@ def list_versions(artifact: OwnArtifact, db: SessionDep) -> list[VersionSummary]
             number=v.number,
             author=ArtifactAuthor(v.author),
             message_id=v.message_id,
+            incomplete=v.incomplete,
             size=len(v.content),
             created_at=v.created_at,
         )

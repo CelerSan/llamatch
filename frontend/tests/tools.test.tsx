@@ -755,11 +755,15 @@ describe("quick settings: the user's own tools for a model", () => {
     await waitFor(() => expect(pill).not.toHaveClass("bg-accent-soft"));
   });
 
-  it("no « Outils » pill when the model has no tools and no MCP server is set up", async () => {
+  it("the model has no tools and no MCP server is set up: only the « Artefacts » switch", async () => {
+    // Until step 34 the « Outils » pill was hidden here; it now holds the « Artefacts » switch.
+    const user = userEvent.setup();
     renderAppAt("/");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await screen.findByRole("button", { name: "Réglages du modèle" });
-    expect(screen.queryByRole("button", { name: "Outils" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    expect(await screen.findByRole("switch", { name: "Artefacts" })).toBeChecked();
+    expect(screen.queryByRole("switch", { name: "Outils MCP" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Outils attribués" })).not.toBeInTheDocument();
   });
 });
 

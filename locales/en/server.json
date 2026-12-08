@@ -54,7 +54,8 @@
   "artifacts": {
     "not_found": "Artifact not found.",
     "content_too_long": "Content too long ({{max}} characters at most).",
-    "version_not_found": "Version not found."
+    "version_not_found": "Version not found.",
+    "untitled": "Untitled"
   },
   "attachments": {
     "no_image_no_sound": "The file holds neither images nor sound.",

@@ -252,8 +252,12 @@ describe("« Outils MCP » switch in the composer (step 32c)", () => {
     const bodies = capture();
     renderAppAt("/c/7");
     await screen.findByRole("button", { name: /^Modèle : / });
-    // No MCP server and a model without tools: no « Outils » pill at all.
-    expect(screen.queryByRole("button", { name: "Outils" })).not.toBeInTheDocument();
+    // No MCP server: the « Outils » panel (always there since step 34, for the « Artefacts »
+    // switch) has no « Outils MCP » switch.
+    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await screen.findByRole("switch", { name: "Artefacts" });
+    expect(screen.queryByRole("switch", { name: "Outils MCP" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
     await user.type(screen.getByRole("textbox", { name: "Message" }), "Bonjour{Enter}");
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).not.toHaveProperty("mcp_tools");

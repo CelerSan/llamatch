@@ -100,6 +100,7 @@ def _artifacts(db: Session, conversation: Conversation) -> list[dict[str, Any]]:
                     "content": v.content,
                     "author": v.author,
                     "message_id": v.message_id,
+                    **({"incomplete": True} if v.incomplete else {}),
                     "created_at": iso(v.created_at),
                 }
                 for v in versions[a.id]

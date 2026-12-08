@@ -2,11 +2,13 @@
 
 Events sent to the browser (`event: <name>` + JSON `data`), in this order:
     user_message → assistant_start → context_trimmed? → files_truncated?
-    → (reasoning_delta | content_delta)*
+    → (reasoning_delta | content_delta | artifact_start | artifact_delta | artifact_end)*
     → error? → assistant_end → conversation_title?
 (context_trimmed: old messages were left out to fit the model's maximum context;
 files_truncated: attached text files were cut down to fit it;
-conversation_title: after the first answer, the title written by the model.)
+conversation_title: after the first answer, the title written by the model;
+artifact_*: an artifact written by the model, see llamatch/artifact_stream.py — once saved,
+its reference "[[artifact:art_x:v2]]" follows as a content_delta.)
 The answer is saved while it arrives (status "streaming"), then "complete" or "error". If the
 browser goes away (stop button, tab closed), the LLM call is stopped and the text received so
 far is saved with the status "interrupted".
@@ -28,6 +30,7 @@ from starlette.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from llamatch import tools as tool_engine
+from llamatch.artifact_stream import ArtifactRecorder, Known, for_model
 from llamatch.attached_files import AttachedText, Truncation, files_budget, fit, with_files
 from llamatch.attachments import (
     audio_part,
@@ -87,6 +90,7 @@ def history(
     video_cost: VideoCost | None = None,
     adjustments: list[int] | None = None,
     tools_offered: bool = False,
+    artifacts: dict[str, Known] | None = None,
 ) -> tuple[list[ChatMessage], list[Truncation]]:
     """The conversation sent to the LLM, and the files cut down in its last message.
 
@@ -111,7 +115,10 @@ def history(
     Tool calls of an answer (step 32a, metadata "tool_rounds") are sent back in the OpenAI
     format (assistant with tool_calls, then one tool message per result, framed as data) when
     tools are offered; otherwise as a short text before the answer (a model without tools may
-    refuse tool messages)."""
+    refuse tool messages).
+
+    `artifacts` (step 34): the conversation's artifacts; the references of past answers
+    ("[[artifact:art_x:v2]]") are sent as self-closing tags (`<artifact id=… />`)."""
     messages: list[ChatMessage] = []
     cuts: list[Truncation] = []
     with_media = [m.id for m in path if any(is_media(a) for a in (attachments or {}).get(m.id, []))]
@@ -150,10 +157,12 @@ def history(
             if not m.content:
                 continue
         text: str = m.content
+        if m.role == MessageRole.ASSISTANT and artifacts is not None:
+            text = for_model(text, artifacts)
         if rounds and not tools_offered:
             text = "\n\n".join([tool_summary(rounds), text] if text else [tool_summary(rounds)])
         if include_reasoning and m.role == MessageRole.ASSISTANT and m.reasoning:
-            text = f"<think>\n{m.reasoning}\n</think>\n\n{m.content}"
+            text = f"<think>\n{m.reasoning}\n</think>\n\n{text}"
         joined = (attachments or {}).get(m.id, [])
         notes: list[str] = []
         if m.id not in keep_media:  # an older message: its media are only mentioned
@@ -395,6 +404,7 @@ async def answer_stream(
     title_client: LLMProvider | None = None,
     title_model: str | None = None,
     tools: ToolSession | None = None,
+    artifacts: ArtifactRecorder | None = None,
 ) -> AsyncIterator[str]:
     """`title_client` / `title_model`: the model chosen to write titles (Administration >
     Modèles); None: the conversation's own model writes it.
@@ -403,6 +413,9 @@ async def answer_stream(
     (arguments validated, time and size limited), its result is sent back framed as untrusted
     data, and the model is asked again — at most `tools.max_rounds` times. The calls of each
     round are kept with the answer (metadata "tool_rounds"), so they follow its branch.
+
+    `artifacts` (step 34): reads the artifacts in the answer and saves them; the answer keeps
+    a reference to each instead of its content.
 
     `title_question`: set for the first answer of a conversation whose title may still be
     replaced; once the answer is complete, the model is asked for a title."""
@@ -438,7 +451,11 @@ async def answer_stream(
         while True:
             calls: list[ToolCall] = []
             async for event in events:
-                if isinstance(event, ContentDelta | ReasoningDelta):
+                if isinstance(event, ContentDelta) and artifacts is not None:
+                    for shown in _shown(artifacts.feed(event.text), recorder):
+                        yield shown
+                    recorder.save_if_due()
+                elif isinstance(event, ContentDelta | ReasoningDelta):
                     recorder.add(event)
                     yield sse(event.type, {"text": event.text})
                     recorder.save_if_due()
@@ -450,6 +467,9 @@ async def answer_stream(
                     recorder.finish_reason = event.finish_reason
                 elif isinstance(event, Error):
                     recorder.error = event
+            if artifacts is not None:  # end of this round's text: an open artifact ends
+                for shown in _shown(artifacts.flush(), recorder):
+                    yield shown
             if recorder.error is not None or not calls or tools is None or client is None:
                 break
             if round_number >= tools.max_rounds:
@@ -578,6 +598,10 @@ async def answer_stream(
                 yield sse("conversation_title", {"id": public_id, "title": title})
     finally:
         if not finished:  # the browser went away: keep what was received
+            if artifacts is not None:  # the artifact being written is kept, incomplete
+                for output in artifacts.flush():
+                    if output[0] == "text":
+                        recorder.content.append(output[1])
             for tool_round in recorder.extra.get("tool_rounds", []):
                 for record in tool_round["calls"]:
                     if record.get("status") in ("running", "pending"):
@@ -593,6 +617,18 @@ async def answer_stream(
                 await client.aclose()
             if title_client is not None:
                 await title_client.aclose()
+
+
+def _shown(outputs: list, recorder: AnswerRecorder) -> list[str]:
+    """Events to send for what the artifact recorder returned; its text joins the answer."""
+    sent: list[str] = []
+    for output in outputs:
+        if output[0] == "text":
+            recorder.add(ContentDelta(output[1]))
+            sent.append(sse("content_delta", {"text": output[1]}))
+        else:
+            sent.append(sse(output[1], output[2]))
+    return sent
 
 
 def save_title(engine: Engine, conversation_id: int, title: str) -> str | None:

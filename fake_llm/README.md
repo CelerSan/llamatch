@@ -44,7 +44,7 @@ Les vidéos (`video_url`) sont comptées dans `prompt_tokens` comme le fait `lla
 | `fake-echo` | répond « Écho : » + le dernier message de l'utilisateur, en petits morceaux |
 | `fake-thinker` | une réflexion, puis une réponse. Par défaut la réflexion est dans `<think>…</think>` au début du contenu ; avec `"reasoning_format": "deepseek"` dans la requête (ou `FakeSettings(reasoning_format="deepseek")` dans les tests, comme un `llama-server` lancé avec `--reasoning-format deepseek`), elle arrive dans le champ `reasoning_content` ; suit le niveau de réflexion (étape 32d) : `chat_template_kwargs.enable_thinking: false` → pas de réflexion, `reasoning_effort` cité dans la réflexion |
 | `fake-slow` | un morceau toutes les 300 ms pendant 20 s (pour tester le bouton stop) |
-| `fake-artifact` | réponse fixe pour l'instant (complété à l'étape 34) |
+| `fake-artifact` | écrit des artefacts (étape 34) quand le prompt système contient les consignes d'artefacts de Llamatch (`# Artifacts`), sinon répond qu'il n'en a pas reçu : « crée » → page HTML (`id` inventé `art_page`), « modifie » → nouvelle version du dernier artefact listé dans le prompt système (même `id`), `#deux` → page + diagramme Mermaid dans la même réponse, `#incomplet` → réponse coupée au milieu d'un artefact, `#mention` → rappel du dernier artefact (`<artifact id="…" />`) ; autre texte → aide |
 | `fake-tools` | appelle les outils reçus (étape 32a) : « heure » → `get_current_time`, « environnement » ou « runtime » → `get_runtime_info`, un calcul → `calculator`, `#outils-multiples`, `#arguments-invalides`, `#outil-inconnu`, `#boucle`, `#outil <nom> <JSON>` ; après les résultats, les reprend dans sa réponse |
 
 ## Mots-clés (dans le dernier message de l'utilisateur, pour tous les modèles)

@@ -185,6 +185,9 @@ class Conversation(SQLModel, table=True):
     mcp_enabled: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     # Reasoning level chosen in the composer: off | low | medium | high; null = automatic.
     reasoning_level: str | None = Field(default=None, max_length=8)
+    # Artifacts (step 34): the model is told how to write them, and they are detected in its
+    # answers. On by default.
+    artifacts_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     created_at: datetime = Field(default_factory=utc_now)
     # Last activity (a new message); renaming does not change it.
     updated_at: datetime = Field(default_factory=utc_now, index=True)
@@ -402,4 +405,6 @@ class ArtifactVersion(SQLModel, table=True):
     message_id: int | None = Field(
         default=None, foreign_key="messages.id", index=True, ondelete="SET NULL"
     )
+    # The model stopped before the end of the artifact (answer stopped or cut, step 34).
+    incomplete: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     created_at: datetime = Field(default_factory=utc_now)

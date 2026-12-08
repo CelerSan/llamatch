@@ -9,7 +9,11 @@ import Spinner from "../components/ui/Spinner.tsx";
 import AttachmentCard from "./AttachmentCard.tsx";
 import EditBox from "./EditBox.tsx";
 import { formatTokens } from "./fileBudget.ts";
-import Markdown from "./markdown/Markdown.tsx";
+import { withoutReferences } from "../api/artifacts.ts";
+import AnswerText from "./AnswerText.tsx";
+import ArtifactCard from "./ArtifactCard.tsx";
+import { useArtifacts } from "./artifactsContext.ts";
+import { writingArtifact } from "./writingArtifact.ts";
 import MessageActions from "./MessageActions.tsx";
 import MessageStats from "./MessageStats.tsx";
 import { readingStats, writingStats } from "./messageStats.ts";
@@ -51,7 +55,13 @@ export default function MessageView({
   const duplicateHere =
     onDuplicate && !busy && message.id > 0 ? () => onDuplicate(message.id) : undefined;
   const [editing, setEditing] = useState(false);
-  const speech = useSpeech(`message-${message.id}`, message.content);
+  const artifacts = useArtifacts();
+  // Read aloud and copied without the artifact references (step 34): their title instead.
+  const plainText =
+    message.role === "assistant"
+      ? withoutReferences(message.content, (id) => artifacts.get(id)?.title)
+      : message.content;
+  const speech = useSpeech(`message-${message.id}`, plainText);
   const variants = onSelectVariant ? (
     <VariantNav
       position={message.sibling_position}
@@ -133,6 +143,7 @@ export default function MessageView({
     ? (message.metadata.truncated_files as TruncatedFile[])
     : [];
   const rounds = toolRounds(message.metadata);
+  const writing = message.status === "streaming" ? writingArtifact(message.metadata) : null;
   return (
     <article className="space-y-3" data-role="assistant" aria-label={t("message.answer")}>
       {trimmed > 0 && (
@@ -170,11 +181,17 @@ export default function MessageView({
       )}
       {rounds.map((round, index) => (
         <div key={index} className="space-y-3">
-          {round.content && <Markdown>{round.content}</Markdown>}
+          {round.content && <AnswerText content={round.content} />}
           <ToolCallsBlock calls={round.calls} />
         </div>
       ))}
-      {message.content && <Markdown>{message.content}</Markdown>}
+      {message.content && <AnswerText content={message.content} />}
+      {writing && (
+        <ArtifactCard
+          id={writing.id}
+          writing={{ title: writing.title, type: writing.artifact_type, chars: writing.chars }}
+        />
+      )}
       {message.status === "streaming" && (
         <div className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner size={20} label={null} />
@@ -195,14 +212,14 @@ export default function MessageView({
       <div className="-ml-1.5 flex flex-wrap items-center gap-1">
         {variants}
         <MessageActions
-          text={message.content}
+          text={plainText}
           role="assistant"
           onRegenerate={
             onRegenerate && !busy && message.id > 0 ? () => onRegenerate(message) : undefined
           }
           onDuplicate={duplicateHere}
           speech={
-            message.status !== "streaming" && message.content.trim() ? speech : undefined
+            message.status !== "streaming" && plainText.trim() ? speech : undefined
           }
         />
       </div>

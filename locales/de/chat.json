@@ -46,7 +46,9 @@
     "model_without_tools": "Dieses Modell nutzt keine Werkzeuge (Option „Werkzeuge“ unter Verwaltung > Modelle).",
     "assigned": "Zugewiesene Werkzeuge",
     "group_detail": "Details: {{group}}",
-    "group_switch": "Werkzeuge der Gruppe {{group}}"
+    "group_switch": "Werkzeuge der Gruppe {{group}}",
+    "artifacts": "Artefakte",
+    "artifacts_scope": "Seiten, Bilder, Diagramme… neben dem Gespräch."
   },
   "variants": {
     "label": "Varianten",
@@ -112,6 +114,25 @@
     "failed": "Die Antwort ist fehlgeschlagen.",
     "failed_reason": "Die Antwort ist fehlgeschlagen: {{error}}",
     "interrupted": "Antwort unterbrochen"
+  },
+  "artifact": {
+    "label": "Artefakt: {{title}}",
+    "title": "Artefakt: {{title}}",
+    "unknown": "Artefakt nicht gefunden",
+    "writing": "Wird geschrieben… {{chars}} Zeichen",
+    "incomplete": "Unvollständig",
+    "version": "v{{version}}",
+    "types": {
+      "html": "HTML-Seite",
+      "svg": "SVG-Bild",
+      "mermaid": "Diagramm",
+      "chartjs": "Diagramm",
+      "vegalite": "Diagramm",
+      "react": "React-Komponente",
+      "table": "Tabelle",
+      "markdown": "Dokument",
+      "code": "Code"
+    }
   },
   "actions": {
     "copied_clipboard": "In die Zwischenablage kopiert",

@@ -1,6 +1,7 @@
 import i18n from "../i18n/index.ts";
 import { ApiError, apiRequest, errorFromResponse, languageHeader, unreachable } from "./client.ts";
 import type { ConversationSummary, MessageStatus } from "./conversations.ts";
+import type { ArtifactType } from "./artifacts.ts";
 import { createSseParser } from "./sse.ts";
 
 export interface AvailableModel {
@@ -80,6 +81,16 @@ export interface SendMessageInput {
   mcp_tools?: boolean;
   /** Reasoning level (step 32d), saved with the conversation; omitted: unchanged. */
   reasoning_level?: "auto" | "off" | "low" | "medium" | "high";
+  /** « Artefacts » switch (step 34), saved with the conversation; omitted: unchanged. */
+  artifacts?: boolean;
+}
+
+/** An artifact the model is writing (step 34), from artifact_start to artifact_end. */
+export interface ArtifactEventInfo {
+  id: string;
+  /** null until the content shows what it is. */
+  artifact_type: ArtifactType | null;
+  title: string;
 }
 
 /** A text file cut down to fit the model's context (answer metadata `truncated_files`). */
@@ -129,6 +140,14 @@ export type ChatEvent =
   | ({ type: "tool_call_end"; round: number } & ToolCallRecord)
   | { type: "tool_approval_required"; round: number; id: string; approval_id: string; name: string }
   | { type: "tool_approval_decided"; round: number; id: string; decision: string }
+  | ({ type: "artifact_start"; update: boolean } & ArtifactEventInfo)
+  | { type: "artifact_delta"; id: string; text: string }
+  | ({
+      type: "artifact_end";
+      artifact_type: ArtifactType;
+      version: number;
+      incomplete: boolean;
+    } & Omit<ArtifactEventInfo, "artifact_type">)
   | {
       type: "assistant_end";
       id: number;
@@ -150,6 +169,9 @@ const KNOWN = new Set([
   "tool_call_end",
   "tool_approval_required",
   "tool_approval_decided",
+  "artifact_start",
+  "artifact_delta",
+  "artifact_end",
 ]);
 
 /**
@@ -175,6 +197,7 @@ export function regenerateMessage(
     model: string;
     mcp_tools?: boolean;
     reasoning_level?: SendMessageInput["reasoning_level"];
+    artifacts?: boolean;
   },
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,

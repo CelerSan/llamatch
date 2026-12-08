@@ -328,6 +328,10 @@
             "null"
           ]
         },
+        "incomplete": {
+          "description": "Present (true) only when the model stopped before the end of the artifact (step 34).",
+          "const": true
+        },
         "created_at": {
           "type": "string",
           "format": "date-time"

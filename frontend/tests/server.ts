@@ -61,6 +61,8 @@ export const handlers = [
   // No MCP server by default: the « Outils MCP » switch is hidden (step 32c).
   http.get("*/api/mcp/available", () => HttpResponse.json({ available: false })),
   http.get("*/api/tools", () => HttpResponse.json([])),
+  // No artifact by default (step 34).
+  http.get("*/api/conversations/:id/artifacts", () => HttpResponse.json([])),
   // The composer reads the chosen model's settings (pills « Réglages » and « Outils »).
   http.get("*/api/model-settings", () =>
     HttpResponse.json({
