@@ -137,7 +137,8 @@
     "approval_not_found": "Erlaubnisanfrage nicht gefunden.",
     "groups": {
       "browser": "Browser",
-      "demo": "Demonstration"
+      "demo": "Demonstration",
+      "artifacts": "Artefakte"
     },
     "result_cut": "[… Ergebnis gekürzt: {{kept}} von {{total}} Zeichen behalten]",
     "unknown": "Fehler: Das Werkzeug „{{name}}“ existiert nicht.",
@@ -177,6 +178,11 @@
       "runtime_info": "Beschreibt die Umgebung, in der du läufst: was du tun kannst und was nicht (Dateien, Befehle), und das System des Benutzers.",
       "calculator": "Berechnet einen exakten arithmetischen Ausdruck (+ - * / // % **, Klammern, sqrt, round, log…).",
       "expression": "Der Ausdruck, z. B. 1234 * 5678"
+    },
+    "artifact_guide": {
+      "description": "Gibt die genauen Regeln zum Schreiben eines Artefakts eines bestimmten Typs zurück (Mermaid-Diagramm, Grafik, Tabelle, SVG, HTML-Seite). Vor dem Schreiben eines solchen Artefakts aufrufen.",
+      "modules": "Zu lesende Module: mermaid, chart (Chart.js), vegalite, table, svg, html.",
+      "unknown": "Unbekanntes Modul: {{names}}. Verfügbare Module: {{known}}."
     }
   },
   "model_settings": {

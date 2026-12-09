@@ -63,6 +63,10 @@ export const handlers = [
   http.get("*/api/tools", () => HttpResponse.json([])),
   // No artifact by default (step 34).
   http.get("*/api/conversations/:id/artifacts", () => HttpResponse.json([])),
+  // Libraries and font written into artifact frames (step 36): stand-ins.
+  http.get("*/node_modules/*", ({ request }) =>
+    HttpResponse.text(`/* ${new URL(request.url).pathname.split("/").pop()} */`),
+  ),
   // The composer reads the chosen model's settings (pills « Réglages » and « Outils »).
   http.get("*/api/model-settings", () =>
     HttpResponse.json({

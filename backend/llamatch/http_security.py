@@ -37,12 +37,14 @@ CONTENT_SECURITY_POLICY = "; ".join(
 
 # The artifact frame page (step 35, frontend/public/artifact-frame.html): its own policy — the
 # artifact's inline scripts and styles run, nothing else is loaded and nothing goes out — and
-# framing by Llamatch only. Same text as frontend/src/artifacts/frameCsp.ts.
+# framing by Llamatch only. 'unsafe-eval' is for Vega-Lite charts (step 36): every other
+# document narrows this policy again (a policy at the top of the document, without it).
+# Same text as frontend/src/artifacts/frameCsp.ts (VEGA_CSP).
 ARTIFACT_FRAME_PATH = "artifact-frame.html"
 ARTIFACT_FRAME_CSP = "; ".join(
     [
         "default-src 'none'",
-        "script-src 'unsafe-inline'",
+        "script-src 'unsafe-inline' 'unsafe-eval'",
         "style-src 'unsafe-inline'",
         "img-src data: blob:",
         "font-src data:",

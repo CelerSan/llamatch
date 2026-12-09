@@ -1,0 +1,136 @@
+"""Instructions about artifacts given to the model (steps 34 and 36), in English.
+
+The permanent part (base.md) stays short: it says *when* to make an artifact and how to write
+the tags. The detailed rules of each type, each with one complete example, are *modules* added
+only when they are useful (step 36), because a long system prompt dilutes a local model's
+attention and spoils its ordinary answers too:
+- when the user's message asks for that kind of document (modules_for: keywords in fr, en, es,
+  de), or wants to change an artifact of that type;
+- when the model asks for them with the read_artifact_guide tool (guide_tool), if it has tools.
+"""
+
+import re
+from functools import cache
+from importlib.resources import files
+from typing import Any
+
+from llamatch.i18n import t
+from llamatch.tools import Tool, ToolError
+
+MARKER = "# Artifacts"
+
+MODULES = ("mermaid", "chart", "vegalite", "table", "svg", "html")
+
+# Artifact type → its module.
+TYPE_MODULE = {
+    "mermaid": "mermaid",
+    "chartjs": "chart",
+    "vegalite": "vegalite",
+    "table": "table",
+    "svg": "svg",
+    "html": "html",
+}
+
+# Words that ask for a kind of document (whole words, accents optional; fr, en, es, de).
+_KEYWORDS = {
+    "mermaid": r"mermaid|diagramm?e?s?|sch[ée]mas?|organigrammes?|flowcharts?|flux|diagrams?|"
+    r"s[ée]quences?|gantt|mind ?maps?|cartes? mentales?|frises?|timelines?|esquemas?|"
+    r"diagramas?|ablaufdiagramm\w*|schemas?",
+    "chart": r"graphiques?|graphes?|courbes?|histogrammes?|camemberts?|charts?|graphs?|plots?|"
+    r"gr[áa]ficos?|grafik\w*|diagrammes? (?:en|à) (?:barres?|secteurs?|bandes?)|bar chart|pie",
+    "vegalite": r"vega(?:-?lite)?|nuages? de points|scatter ?plots?|heat ?maps?|cartes? de chaleur",
+    "table": r"tableaux?|tableurs?|tables?|csv|tablas?|tabellen?",
+    "svg": r"svg|illustrations?|dessins?|dessine|logos?|ic[ôo]nes?|icons?|drawings?|draw|"
+    r"dibujos?|zeichnung\w*",
+    "html": r"html|pages? web|pages?|sites?|web ?pages?|websites?|p[áa]ginas?|webseiten?|"
+    r"calculatrices?|calculators?|simulateurs?|simulators?|quiz|jeux?|games?|formulaires?|"
+    r"forms?|applis?|apps?|applications?",
+}
+_PATTERNS = {
+    name: re.compile(rf"\b(?:{words})\b", re.IGNORECASE) for name, words in _KEYWORDS.items()
+}
+
+# Words that ask to change something already there (the module of the latest artifact).
+_CHANGE = re.compile(
+    r"\b(?:modifi\w*|chang\w*|ajout\w*|corrig\w*|am[ée]lior\w*|remplac\w*|enl[èe]v\w*|retir\w*|"
+    r"supprim\w*|mets?|refai\w*|refaire|recommenc\w*|update|edit|add|fix|improve|remove|"
+    r"replace|redo|remake|modific\w*|cambi\w*|a[ñn]ad\w*|rehac\w*|rehaz\w*|[äa]nder\w*|"
+    r"hinzuf[üu]g\w*|überarbeit\w*)\b",
+    re.IGNORECASE,
+)
+
+
+@cache
+def _text(name: str) -> str:
+    return files(__package__).joinpath(f"{name}.md").read_text(encoding="utf-8").strip()
+
+
+def base() -> str:
+    return _text("base")
+
+
+def module(name: str) -> str:
+    return _text(name)
+
+
+def modules_for(message: str, latest_type: str | None = None) -> list[str]:
+    """The modules a user's message calls for, in MODULES order. A change asked without
+    naming a kind brings the module of the conversation's latest artifact."""
+    found = {name for name, pattern in _PATTERNS.items() if pattern.search(message)}
+    if latest_type in TYPE_MODULE and _CHANGE.search(message):
+        found.add(TYPE_MODULE[latest_type])
+    return [name for name in MODULES if name in found]
+
+
+def instructions(modules: list[str], known_list: str = "", tools: bool = False) -> str:
+    """The base, the modules asked for, then the conversation's artifacts."""
+    parts = [base()]
+    if tools:
+        parts.append(
+            "Before writing an artifact of type mermaid, chartjs, vegalite, table, svg or html "
+            "whose rules are not below, call the read_artifact_guide tool with its module "
+            "(mermaid, chart, vegalite, table, svg, html)."
+        )
+    parts.extend(module(name) for name in modules)
+    if known_list:
+        parts.append(f"Artifacts of this conversation:\n{known_list}")
+    return "\n\n".join(parts)
+
+
+GUIDE_TOOL = "read_artifact_guide"
+
+
+async def _read_guide(arguments: dict[str, Any]) -> str:
+    names = arguments.get("modules") or []
+    unknown = [name for name in names if name not in MODULES]
+    if unknown:
+        raise ToolError(
+            t("tools.artifact_guide.unknown", names=", ".join(unknown), known=", ".join(MODULES))
+        )
+    return "\n\n".join(module(name) for name in dict.fromkeys(names))
+
+
+def guide_tool() -> Tool:
+    """read_artifact_guide: the detailed rules of one or more artifact types (step 36). Runs
+    without asking by default (it only reads Llamatch's own text); an administrator can
+    change that in Administration > Outils."""
+    return Tool(
+        name=GUIDE_TOOL,
+        description=t("tools.artifact_guide.description"),
+        parameters={
+            "type": "object",
+            "properties": {
+                "modules": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": list(MODULES)},
+                    "minItems": 1,
+                    "maxItems": len(MODULES),
+                    "description": t("tools.artifact_guide.modules"),
+                }
+            },
+            "required": ["modules"],
+            "additionalProperties": False,
+        },
+        run=_read_guide,
+        category="artifacts",
+    )

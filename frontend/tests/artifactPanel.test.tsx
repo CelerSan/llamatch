@@ -8,6 +8,7 @@ import {
   cleanSvg,
   FRAME_CSP,
   FRAME_URL,
+  VEGA_CSP,
   frameDocument,
   readFrameMessage,
 } from "../src/artifacts/frameDocument.ts";
@@ -34,7 +35,8 @@ describe("the document of an artifact (step 35)", () => {
     for (const rule of ["connect-src 'none'", "form-action 'none'", "frame-src 'none'", "base-uri 'none'"])
       expect(FRAME_CSP).toContain(rule);
     expect(FRAME_CSP).not.toMatch(/https?:|'self'|\*/);
-    expect(FRAME_HEADERS["Content-Security-Policy"]).toBe(`${FRAME_CSP}; frame-ancestors 'self'`);
+    // The frame page's header is the widest policy (Vega-Lite's); each document narrows it.
+    expect(FRAME_HEADERS["Content-Security-Policy"]).toBe(`${VEGA_CSP}; frame-ancestors 'self'`);
     expect(FRAME_HEADERS["X-Frame-Options"]).toBe("SAMEORIGIN");
   });
 
@@ -68,7 +70,8 @@ describe("the document of an artifact (step 35)", () => {
 describe("the artifact frame (step 35)", () => {
   it("is sandboxed without same origin, loads the frame page, gets the document by message", async () => {
     render(<ArtifactFrame type="html" content="<h1>Bonjour</h1>" title="Page" fitContent />);
-    const frame = screen.getByTitle("Aperçu : Page") as HTMLIFrameElement;
+    // Created once the font is read (step 36).
+    const frame = (await screen.findByTitle("Aperçu : Page")) as HTMLIFrameElement;
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.getAttribute("src")).toBe(FRAME_URL);
     expect(frame.hasAttribute("srcdoc")).toBe(false);
@@ -108,6 +111,7 @@ describe("the artifact frame (step 35)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       render(<ArtifactFrame type="html" content="<p>x</p>" title="Page" />);
+      await screen.findByTitle("Aperçu : Page");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       await vi.advanceTimersByTimeAsync(READY_TIMEOUT_MS + 10);
       expect(await screen.findByRole("alert")).toHaveTextContent("bloque le cadre isolé");

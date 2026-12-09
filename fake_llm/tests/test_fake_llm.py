@@ -256,3 +256,39 @@ async def test_artifact_model_incomplete_stops_inside_the_artifact(client):
     events, done = parse_sse((await client.post("/chat/completions", json=payload)).text)
     text = collect(events, "content")
     assert not done and "<artifact" in text and "</artifact>" not in text
+
+
+async def test_artifact_model_draws_diagrams_charts_and_tables(client):
+    """Step 36: one artifact per keyword, of the right type."""
+    for keyword, kind in [
+        ("#mermaid", "mermaid"),
+        ("#mermaid-casse", "mermaid"),
+        ("#chart", "chartjs"),
+        ("#vega", "vegalite"),
+        ("#table", "table"),
+    ]:
+        payload = with_artifact_guide(keyword)
+        text = collect(
+            parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+        )
+        assert f'type="{kind}"' in text and text.count("</artifact>") == 1, keyword
+    broken = with_artifact_guide("#mermaid-casse")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=broken)).text)[0], "content"
+    )
+    assert 'id="art_casse"' in text
+
+
+async def test_artifact_model_lists_the_detailed_rules_it_received(client):
+    payload = with_artifact_guide("#consignes")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert "règles détaillées reçues : aucune" in text
+    payload["messages"][0]["content"] += (
+        "\n\n## Rules for chartjs artifacts\n- …\n\n## Rules for table artifacts"
+    )
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert "règles détaillées reçues : chartjs, table" in text

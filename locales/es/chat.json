@@ -139,6 +139,20 @@
     "show_here": "Mostrar aquí",
     "hide_here": "Ocultar",
     "blocked": "La vista previa no se cargó: el navegador o una extensión (bloqueador de anuncios…) bloquea el marco aislado de los artefactos. Permite Llamatch en esa extensión o usa la pestaña « Código ».",
+    "invalid_diagram": "El diagrama no es válido:",
+    "invalid_chart": "El gráfico no es válido:",
+    "not_json": "no es JSON válido",
+    "chart_shape": "una configuración de Chart.js necesita « type » y « data »",
+    "libraries_failed": "No se pudieron cargar las bibliotecas de visualización: {{error}}",
+    "table_invalid": "La tabla no se puede leer: {{reason}}",
+    "table_errors": {
+      "empty": "está vacía.",
+      "json": "JSON no válido ({{detail}}).",
+      "json_shape": "se esperaba JSON: una lista de objetos, una lista de filas o {columns, rows}."
+    },
+    "table_column": "Columna {{number}}",
+    "table_sort": "Ordenar por « {{column}} »",
+    "table_empty": "Ninguna fila.",
     "types": {
       "html": "Página HTML",
       "svg": "Imagen SVG",

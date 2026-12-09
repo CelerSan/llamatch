@@ -79,5 +79,9 @@ async def test_names_are_checked(app, admin_client):
 async def test_users_list_the_tools_that_are_not_forbidden(admin_client, user_client):
     await admin_client.put("/api/admin/tools/calculator", json={"mode": "forbidden"})
     tools = (await user_client.get("/api/tools")).json()
-    assert [t["name"] for t in tools] == ["get_current_time", "get_runtime_info"]
+    assert [t["name"] for t in tools] == [
+        "get_current_time",
+        "get_runtime_info",
+        "read_artifact_guide",  # step 36: can be taken away from a model like the others
+    ]
     assert tools[0]["category"] == "browser" and tools[0]["description"]

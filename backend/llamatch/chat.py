@@ -365,7 +365,7 @@ class ToolSession:
     keep_alive: float = 15.0  # seconds between two SSE comments while waiting
 
     def needs_approval(self, name: str) -> bool:
-        mode = self.modes.get(name, approval.DEFAULT_MODE)
+        mode = self.modes.get(name, approval.default_mode(name))
         return mode == approval.ToolMode.CONFIRM and name not in self.allowed
 
 

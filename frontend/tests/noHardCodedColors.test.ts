@@ -8,8 +8,10 @@ import { describe, expect, it } from "vitest";
  */
 
 const SRC = join(__dirname, "../src");
-// The only places where colours are defined.
-const ALLOWED = new Set(["styles/tokens.css"]);
+// The only places where colours are defined: the interface's tokens, and the colours of the
+// artifacts' documents (step 36) — an isolated frame cannot read the interface's CSS
+// variables, so they are written there once; their contrast is checked in artifactCharts.test.
+const ALLOWED = new Set(["styles/tokens.css", "artifacts/frameTheme.ts"]);
 
 const PALETTE =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";

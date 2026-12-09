@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ArtifactType } from "../api/artifacts.ts";
 import { FRAME_URL, frameDocument, readFrameMessage } from "../artifacts/frameDocument.ts";
+import { fontData, librariesFor } from "../artifacts/libraries.ts";
+import Spinner from "../components/ui/Spinner.tsx";
+import { useEffectiveTheme } from "../theme/useEffectiveTheme.ts";
 import { cn } from "../components/ui/cn.ts";
 
 const MIN_HEIGHT = 40;
@@ -39,9 +42,41 @@ export default function ArtifactFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [frameReady, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const html = useMemo(() => frameDocument(type, content, i18n.language), [type, content, i18n.language]);
+  const mode = useEffectiveTheme();
+  // The libraries and the font are read once by the application, then written in the document.
+  const [parts, setParts] = useState<{ type: ArtifactType; libraries: string[]; font: string | null } | null>(null);
+  const [partsError, setPartsError] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    Promise.all([librariesFor(type), fontData()]).then(
+      ([libraries, font]) => current && setParts({ type, libraries, font }),
+      (failure: Error) => current && setPartsError(failure.message),
+    );
+    return () => {
+      current = false;
+    };
+  }, [type]);
+  const ready = parts?.type === type ? parts : null;
+  const html = useMemo(
+    () =>
+      ready
+        ? frameDocument(type, content, {
+            mode,
+            lang: i18n.language,
+            font: ready.font,
+            libraries: ready.libraries,
+            labels: {
+              invalidDiagram: t("artifact.invalid_diagram"),
+              invalidChart: t("artifact.invalid_chart"),
+              notJson: t("artifact.not_json"),
+              chartShape: t("artifact.chart_shape"),
+            },
+          })
+        : "",
+    [ready, type, content, mode, i18n.language, t],
+  );
   // A new frame for each document: nothing of the previous one is kept.
   const [generation, setGeneration] = useState(0);
   const [shownHtml, setShownHtml] = useState(html);
@@ -55,12 +90,13 @@ export default function ArtifactFrame({
   }
 
   useEffect(() => {
-    if (ready) return;
+    if (frameReady || !html) return;
     const timer = window.setTimeout(() => setBlocked(true), READY_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [ready, generation]);
+  }, [frameReady, generation, html]);
 
-  useEffect(() => {
+  // A layout effect: the listener knows the new document before the new frame can ask for it.
+  useLayoutEffect(() => {
     function onMessage(event: MessageEvent) {
       const frame = frameRef.current;
       if (!frame || event.source !== frame.contentWindow) return;
@@ -81,6 +117,20 @@ export default function ArtifactFrame({
   }, [shownHtml]);
 
   const style = fitContent ? { height: Math.min(height ?? 160, maxHeight) } : undefined;
+  if (partsError)
+    return (
+      <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+        <CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
+        <span>{t("artifact.libraries_failed", { error: partsError })}</span>
+      </p>
+    );
+  // The frame is created only once its document is ready (it asks for it as soon as it loads).
+  if (!html)
+    return (
+      <div className={cn("flex items-center justify-center py-10", !fitContent && "h-full")}>
+        <Spinner size={24} />
+      </div>
+    );
   return (
     <div className={cn("flex min-h-0 flex-col", !fitContent && "h-full", className)}>
       <iframe

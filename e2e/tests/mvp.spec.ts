@@ -361,6 +361,75 @@ test("artefacts : panneau, iframe isolée, SVG nettoyé (étape 35)", async ({ p
   expect(outside).toEqual([]);
 });
 
+test("diagrammes, graphiques et tableaux, sans internet (étape 36)", async ({ page }) => {
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (!new URL(request.url()).hostname.match(/^(localhost|127\.0\.0\.1)$/)) outside.push(request.url());
+  });
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  async function open(keyword: string, title: string) {
+    await send(page, keyword);
+    await page.getByRole("button", { name: `Ouvrir ${title}` }).click();
+    const panel = page.getByRole("complementary", { name: `Artefact : ${title}` });
+    await expect(panel).toBeVisible();
+    return { panel, frame: page.frameLocator(`iframe[title="Aperçu : ${title}"]`) };
+  }
+
+  // Mermaid: a drawn diagram (SVG with its boxes), in Llamatch's font.
+  const flow = await open("#mermaid", "Parcours d'une commande");
+  await expect(flow.frame.locator("#view svg")).toBeVisible();
+  await expect(flow.frame.locator("#view svg")).toContainText("Cuisine");
+  await expect(flow.frame.locator("#artifact-error")).toBeHidden();
+
+  // Chart.js: a canvas actually painted.
+  const chart = await open("#chart", "Ventes du trimestre");
+  const canvas = chart.frame.locator("#view canvas");
+  await expect(canvas).toBeVisible();
+  await expect
+    .poll(() =>
+      canvas.evaluate((c: HTMLCanvasElement) => {
+        const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        let painted = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) painted++;
+        return painted;
+      }),
+    )
+    .toBeGreaterThan(1000);
+
+  // Vega-Lite: an SVG with one point per dish.
+  const vega = await open("#vega", "Prix et ventes");
+  await expect(vega.frame.locator("#view svg")).toBeVisible();
+  await expect(vega.frame.locator("#view svg g.mark-symbol.role-mark path")).toHaveCount(3);
+
+  // An invalid diagram: a readable message instead of the drawing.
+  const broken = await open("#mermaid-casse", "Diagramme cassé");
+  await expect(broken.frame.locator("#artifact-error")).toBeVisible();
+  await expect(broken.frame.locator("#artifact-error")).toContainText("Le diagramme est invalide");
+
+  // A table: sortable by its headings (drawn by Llamatch, not in a frame).
+  await send(page, "#table");
+  await page.getByRole("button", { name: "Ouvrir Carte et prix" }).click();
+  const table = page.getByRole("complementary", { name: "Artefact : Carte et prix" }).getByRole("table");
+  await table.getByRole("button", { name: "Trier par « Prix (FCFA) »" }).click();
+  await expect(table.getByRole("row").nth(1)).toContainText("Garba");
+  await table.getByRole("button", { name: "Trier par « Prix (FCFA) »" }).click();
+  await expect(table.getByRole("row").nth(1)).toContainText("Poulet kedjenou");
+
+  // The theme reaches the drawings.
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await page.getByRole("button", { name: "Ouvrir Parcours d'une commande" }).click();
+  await expect(page.frameLocator(`iframe[title="Aperçu : Parcours d'une commande"]`).locator("html")).toHaveAttribute(
+    "data-mode",
+    "dark",
+  );
+  await page.evaluate(() => delete document.documentElement.dataset.theme);
+
+  expect(outside).toEqual([]);
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

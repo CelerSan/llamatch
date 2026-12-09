@@ -7,11 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 from sqlmodel import col, select
 
+from llamatch.artifact_guides import guide_tool
 from llamatch.auth import CurrentUser, SessionDep, require_admin
 from llamatch.i18n import t
 from llamatch.mcp_servers import tool_name, usable_tools
 from llamatch.models import McpServer
-from llamatch.tools.approval import DEFAULT_MODE, Decision, ToolMode, set_tool_mode, tool_modes
+from llamatch.tools.approval import Decision, ToolMode, default_mode, set_tool_mode, tool_modes
 from llamatch.tools.builtin import builtin_tools
 
 router = APIRouter(prefix="/tool-calls", tags=["tools"])
@@ -75,14 +76,14 @@ class ModeIn(BaseModel):
     mode: ToolMode
 
 
-GROUPS = ("browser", "demo")  # translated: tools.groups.<category>
+GROUPS = ("browser", "demo", "artifacts")  # translated: tools.groups.<category>
 
 
 @dataclass(frozen=True)
 class Found:
     name: str
     description: str
-    category: str  # browser | demo | mcp
+    category: str  # browser | demo | artifacts | mcp
     group: str  # shown as a heading in the lists: "Navigateur", "MCP · <serveur>"…
     label: str  # short name for people (an MCP tool without its mcp_<serveur>_ prefix)
 
@@ -98,7 +99,7 @@ def all_tools(db: SessionDep) -> list[Found]:
             t(f"tools.groups.{tool.category}") if tool.category in GROUPS else tool.category,
             tool.name,
         )
-        for tool in builtin_tools().tools.values()
+        for tool in [*builtin_tools().tools.values(), guide_tool()]
     ]
     for server in db.exec(select(McpServer).order_by(col(McpServer.name))).all():
         for tool in usable_tools(server):
@@ -123,7 +124,7 @@ def tool_views(db: SessionDep) -> list[ToolView]:
             category=tool.category,
             group=tool.group,
             label=tool.label,
-            mode=modes.get(tool.name, DEFAULT_MODE),
+            mode=modes.get(tool.name, default_mode(tool.name)),
         )
         for tool in all_tools(db)
     ]

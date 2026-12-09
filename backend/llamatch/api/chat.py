@@ -12,7 +12,8 @@ from llamatch import model_library, video_cost
 from llamatch import tools as tool_engine
 from llamatch.api.conversations import OwnConversation
 from llamatch.app_settings import media_history
-from llamatch.artifact_guide import artifact_instructions
+from llamatch.artifact_guide import artifact_instructions, latest_type, modules_for
+from llamatch.artifact_guides import guide_tool
 from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
 from llamatch.attachments import attachments_of
 from llamatch.auth import CurrentUser, SessionDep
@@ -204,6 +205,8 @@ def answer(
         config = get_settings()
         modes = approval.tool_modes(db)
         registry = builtin_tools(client_info)
+        if conversation.artifacts_enabled:  # detailed artifact rules on demand (step 36)
+            registry.add(guide_tool())
         if conversation.mcp_enabled:  # MCP tools (step 32c) only where the switch is on
             limits = McpLimits(config.mcp_timeout, config.mcp_max_response_chars)
             for tool in registry_tools(db, state.secret_box, state.engine, limits):
@@ -229,10 +232,13 @@ def answer(
         note = tool_engine.tool_note()
         prompt = f"{settings.system_prompt}\n\n{note}" if settings.system_prompt else note
         settings = dataclasses.replace(settings, system_prompt=prompt)
-    # Artifacts (step 34): the model is told how to write them, with the conversation's list.
+    # Artifacts (step 34): the model is told how to write them, with the conversation's list;
+    # the detailed rules of a type only when the message calls for them (step 36).
     known = known_artifacts(db, conversation.id)
     if conversation.artifacts_enabled:
-        guide = artifact_instructions(known)
+        modules = modules_for(user_message.content or "", latest_type(db, conversation.id))
+        offered = tools is not None and "read_artifact_guide" in tools.registry.tools
+        guide = artifact_instructions(known, modules, tools=offered)
         prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
         settings = dataclasses.replace(settings, system_prompt=prompt)
     # The administrator's maximum context, else the one the server announces.

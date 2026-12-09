@@ -139,6 +139,20 @@
     "show_here": "Show here",
     "hide_here": "Hide",
     "blocked": "The preview did not load: the browser or an extension (ad blocker…) blocks the artifacts' isolated frame. Allow Llamatch in that extension, or use the « Code » tab.",
+    "invalid_diagram": "The diagram is invalid:",
+    "invalid_chart": "The chart is invalid:",
+    "not_json": "this is not valid JSON",
+    "chart_shape": "a Chart.js configuration needs « type » and « data »",
+    "libraries_failed": "The display libraries could not be loaded: {{error}}",
+    "table_invalid": "The table cannot be read: {{reason}}",
+    "table_errors": {
+      "empty": "it is empty.",
+      "json": "invalid JSON ({{detail}}).",
+      "json_shape": "expected JSON: a list of objects, a list of rows or {columns, rows}."
+    },
+    "table_column": "Column {{number}}",
+    "table_sort": "Sort by « {{column}} »",
+    "table_empty": "No rows.",
     "types": {
       "html": "HTML page",
       "svg": "SVG image",

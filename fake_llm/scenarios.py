@@ -121,11 +121,59 @@ DIAGRAM = """flowchart TD
   A[Question] --> B[Réponse]
   B --> C[Artefact]"""
 
+# Step 36: diagrams, charts and tables (each library draws it in the preview).
+MERMAID = """flowchart LR
+  client[Client] -->|commande| salle[Serveur]
+  salle --> cuisine[Cuisine]
+  cuisine -->|plat prêt| salle
+  salle -->|addition| caisse{Paiement}
+  caisse --> fin[Fin]"""
+
+BROKEN_MERMAID = """flowchart LR
+  client[Client] -->|commande salle[Serveur]
+  salle ==>> cuisine((("""
+
+CHART = """{"type": "bar",
+ "data": {"labels": ["Janvier", "Février", "Mars"],
+          "datasets": [{"label": "Plats", "data": [320, 410, 385]},
+                       {"label": "Boissons", "data": [150, 180, 210]}]},
+ "options": {"plugins": {"title": {"display": true, "text": "Ventes du trimestre"}}}}"""
+
+VEGA = """{"$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+ "title": "Prix et ventes",
+ "data": {"values": [{"plat": "Attiéké", "prix": 4500, "ventes": 120},
+                     {"plat": "Kedjenou", "prix": 5000, "ventes": 80},
+                     {"plat": "Alloco", "prix": 1500, "ventes": 200}]},
+ "mark": {"type": "point", "filled": true, "size": 120},
+ "encoding": {"x": {"field": "prix", "type": "quantitative", "title": "Prix (FCFA)"},
+              "y": {"field": "ventes", "type": "quantitative", "title": "Ventes"},
+              "color": {"field": "plat", "type": "nominal"}}}"""
+
+TABLE = """Plat,Catégorie,Prix (FCFA)
+Poisson braisé,Grillades,4500
+Poulet kedjenou,Plats mijotés,5000
+Alloco,Accompagnements,1500
+Garba,Plats populaires,1000
+Brochettes,Grillades,2500"""
+
+_DRAWINGS = {
+    "#mermaid-casse": ("art_casse", "mermaid", "Diagramme cassé", BROKEN_MERMAID),
+    "#mermaid": ("art_flux", "mermaid", "Parcours d'une commande", MERMAID),
+    "#chart": ("art_ventes", "chartjs", "Ventes du trimestre", CHART),
+    "#vega": ("art_prix", "vegalite", "Prix et ventes", VEGA),
+    "#table": ("art_carte", "table", "Carte et prix", TABLE),
+}
+
+# Step 36: the detailed rules received with the instructions (« ## Rules for <type> »).
+_RULES = re.compile(r"^## Rules for (\w+) artifacts", re.MULTILINE)
+
 ARTIFACT_HELP = (
     "fake-artifact : écris « crée » (nouvelle page HTML), « modifie » (nouvelle version du "
     "dernier artefact), « #deux » (deux artefacts dans la même réponse), « #incomplet » "
     "(réponse coupée au milieu d'un artefact), « #mention » (rappel du dernier artefact), "
-    "« #piege » (page qui tente de sortir de son cadre) ou « #svg » (image avec un script)."
+    "« #piege » (page qui tente de sortir de son cadre), « #svg » (image avec un script), "
+    "« #mermaid », « #mermaid-casse », « #chart », « #vega », « #table » (diagramme, graphique, "
+    "tableau) ou « #consignes » (règles détaillées reçues)."
 )
 
 
@@ -143,6 +191,14 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
             "<h1>Cette page ne sera jamais",
             True,
         )
+    if "#consignes" in lower:
+        rules = _RULES.findall(system)
+        listed = ", ".join(rules) if rules else "aucune"
+        return f"fake-artifact : règles détaillées reçues : {listed}.", False
+    for keyword, (art_id, art_type, title, content) in _DRAWINGS.items():
+        if keyword in lower:
+            tag = f'<artifact id="{art_id}" type="{art_type}" title="{title}">'
+            return f"Voici : {title.lower()}.\n\n{tag}\n{content}\n</artifact>", False
     if "#piege" in lower or "#piège" in lower:
         return (
             "Voici une page qui essaie de sortir de son cadre.\n\n"

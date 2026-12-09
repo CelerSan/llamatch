@@ -137,7 +137,8 @@
     "approval_not_found": "Approval request not found.",
     "groups": {
       "browser": "Browser",
-      "demo": "Demonstration"
+      "demo": "Demonstration",
+      "artifacts": "Artifacts"
     },
     "result_cut": "[… result cut: {{kept}} characters kept out of {{total}}]",
     "unknown": "Error: the tool “{{name}}” does not exist.",
@@ -177,6 +178,11 @@
       "runtime_info": "Describes the environment you run in: what you can and cannot do (files, commands) and the user's system.",
       "calculator": "Computes an exact arithmetic expression (+ - * / // % **, parentheses, sqrt, round, log…).",
       "expression": "The expression, e.g. 1234 * 5678"
+    },
+    "artifact_guide": {
+      "description": "Returns the detailed rules for writing an artifact of a given type (Mermaid diagram, chart, table, SVG, HTML page). Call it before writing such an artifact.",
+      "modules": "Modules to read: mermaid, chart (Chart.js), vegalite, table, svg, html.",
+      "unknown": "Unknown module: {{names}}. Available modules: {{known}}."
     }
   },
   "model_settings": {

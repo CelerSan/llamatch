@@ -139,6 +139,20 @@
     "show_here": "Hier anzeigen",
     "hide_here": "Ausblenden",
     "blocked": "Die Vorschau wurde nicht geladen: Der Browser oder eine Erweiterung (Werbeblocker…) blockiert den isolierten Rahmen der Artefakte. Erlaube Llamatch in dieser Erweiterung oder nutze den Reiter « Code ».",
+    "invalid_diagram": "Das Diagramm ist ungültig:",
+    "invalid_chart": "Die Grafik ist ungültig:",
+    "not_json": "das ist kein gültiges JSON",
+    "chart_shape": "eine Chart.js-Konfiguration braucht « type » und « data »",
+    "libraries_failed": "Die Anzeige-Bibliotheken konnten nicht geladen werden: {{error}}",
+    "table_invalid": "Die Tabelle ist nicht lesbar: {{reason}}",
+    "table_errors": {
+      "empty": "sie ist leer.",
+      "json": "ungültiges JSON ({{detail}}).",
+      "json_shape": "erwartet wird JSON: eine Liste von Objekten, eine Liste von Zeilen oder {columns, rows}."
+    },
+    "table_column": "Spalte {{number}}",
+    "table_sort": "Nach « {{column}} » sortieren",
+    "table_empty": "Keine Zeilen.",
     "types": {
       "html": "HTML-Seite",
       "svg": "SVG-Bild",

@@ -60,5 +60,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Long interface scenarios run beside the backend tests (make test): 5 s was too short
+    // under that load (a timeout, not a failed check).
+    testTimeout: 15000,
   },
 });

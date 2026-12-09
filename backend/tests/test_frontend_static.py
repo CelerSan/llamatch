@@ -79,7 +79,7 @@ async def test_the_artifact_frame_has_its_own_policy(built):
         frame = await client.get("/artifact-frame.html")
         assert frame.status_code == 200 and "frame" in frame.text
         policy = frame.headers["content-security-policy"]
-        assert policy.startswith("default-src 'none'; script-src 'unsafe-inline';")
+        assert policy.startswith("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval';")
         assert "connect-src 'none'" in policy and "form-action 'none'" in policy
         assert policy.endswith("frame-ancestors 'self'")
         assert "'self'" not in policy.removesuffix("frame-ancestors 'self'")

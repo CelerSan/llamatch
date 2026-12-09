@@ -180,6 +180,7 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
         ("get_current_time", "confirm", "browser"),
         ("get_runtime_info", "confirm", "browser"),
         ("calculator", "confirm", "demo"),
+        ("read_artifact_guide", "auto", "artifacts"),  # reads Llamatch's own text (step 36)
     ]
     changed = await admin_client.put(f"{TOOLS}/get_current_time", json={"mode": "auto"})
     assert changed.json()["mode"] == "auto"
@@ -191,7 +192,9 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
     assert (await user_client.put(f"{TOOLS}/calculator", json={"mode": "auto"})).status_code == 403
     # Back to the default: nothing kept.
     await admin_client.put(f"{TOOLS}/get_current_time", json={"mode": "confirm"})
-    assert {t["mode"] for t in (await admin_client.get(TOOLS)).json()} == {"confirm"}
+    modes = {t["name"]: t["mode"] for t in (await admin_client.get(TOOLS)).json()}
+    assert modes.pop("read_artifact_guide") == "auto"
+    assert set(modes.values()) == {"confirm"}
 
 
 async def test_refused_calls_in_the_export(app, admin_client):

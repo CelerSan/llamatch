@@ -2,7 +2,8 @@
 
 Each tool has a mode, chosen in Administration > Outils (app_settings "tool_modes"):
 - "auto": runs without asking;
-- "confirm" (default, for every tool): the answer waits until the user allows or refuses;
+- "confirm" (default, for every tool but those of AUTO_BY_DEFAULT): the answer waits until
+  the user allows or refuses;
 - "forbidden": never offered to the model.
 In a conversation, « Toujours autoriser dans cette conversation » skips the question for that
 tool (conversations.allowed_tools).
@@ -29,6 +30,14 @@ class ToolMode(StrEnum):
 
 DEFAULT_MODE = ToolMode.CONFIRM
 
+# Tools that run without asking unless an administrator says otherwise: they only read
+# Llamatch's own text (step 36, the artifact guides).
+AUTO_BY_DEFAULT = frozenset({"read_artifact_guide"})
+
+
+def default_mode(name: str) -> ToolMode:
+    return ToolMode.AUTO if name in AUTO_BY_DEFAULT else DEFAULT_MODE
+
 
 class Decision(StrEnum):
     ALLOW = "allow"
@@ -49,7 +58,7 @@ def tool_modes(session: Session) -> dict[str, ToolMode]:
 
 def set_tool_mode(session: Session, name: str, mode: ToolMode) -> None:
     modes = {k: v.value for k, v in tool_modes(session).items()}
-    if mode == DEFAULT_MODE:
+    if mode == default_mode(name):
         modes.pop(name, None)
     else:
         modes[name] = mode.value
