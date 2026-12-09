@@ -48,7 +48,9 @@
     "group_detail": "Details: {{group}}",
     "group_switch": "Werkzeuge der Gruppe {{group}}",
     "artifacts": "Artefakte",
-    "artifacts_scope": "Seiten, Bilder, Diagramme… neben dem Gespräch."
+    "artifacts_scope": "Seiten, Bilder, Diagramme… neben dem Gespräch.",
+    "visuals": "Visuals",
+    "visuals_scope": "Schemata und kleine interaktive Werkzeuge in der Antwort."
   },
   "variants": {
     "label": "Varianten",
@@ -250,6 +252,14 @@
     "not_found_text": "Sie wurde vielleicht gelöscht.",
     "start_new": "Neue Unterhaltung beginnen",
     "empty": "Diese Unterhaltung ist leer.",
-    "model_gone": "Das Modell „{{model}}“ ist nicht mehr verfügbar. Wähle ein anderes, um diese Unterhaltung fortzusetzen."
+    "model_gone": "Das Modell „{{model}}“ ist nicht mehr verfügbar. Wähle ein anderes, um diese Unterhaltung fortzusetzen.",
+    "visual_prompt_busy": "Eine Antwort wird gerade geschrieben: Versuche es erneut, wenn sie fertig ist."
+  },
+  "visual": {
+    "preparing": "Visual „{{title}}“ wird vorbereitet …",
+    "label": "Visual: {{title}}",
+    "incomplete": "Unvollständiges Visual: Die Antwort hat vor seinem Ende aufgehört.",
+    "open_as_artifact": "Als Artefakt öffnen",
+    "keep_failed": "Das Visual konnte nicht behalten werden: {{error}}"
   }
 }

@@ -21,7 +21,12 @@ type ArtifactFrameProps = {
   fitContent?: boolean;
   maxHeight?: number;
   className?: string;
+  /** Visuals (step 36a): sendPrompt() exists in the frame and its questions arrive here. */
+  onPrompt?: (text: string) => void;
 };
+
+/** At most one question from a frame in this time (step 36a). */
+export const PROMPT_INTERVAL_MS = 1500;
 
 /**
  * An artifact drawn in an isolated frame (step 35): sandbox="allow-scripts" without
@@ -37,6 +42,7 @@ export default function ArtifactFrame({
   fitContent = false,
   maxHeight = 600,
   className,
+  onPrompt,
 }: ArtifactFrameProps) {
   const { t, i18n } = useTranslation("chat");
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -45,6 +51,14 @@ export default function ArtifactFrame({
   const [frameReady, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const mode = useEffectiveTheme();
+  const bridge = !!onPrompt;
+  const promptRef = useRef(onPrompt);
+  useEffect(() => {
+    promptRef.current = onPrompt;
+  }, [onPrompt]);
+  const lastPrompt = useRef(0);
+  // Set by a question, cleared once the focus has left the frame: one question per click.
+  const used = useRef(false);
   // The libraries and the font are read once by the application, then written in the document.
   const [parts, setParts] = useState<{ type: ArtifactType; libraries: string[]; font: string | null } | null>(null);
   const [partsError, setPartsError] = useState<string | null>(null);
@@ -73,9 +87,10 @@ export default function ArtifactFrame({
               notJson: t("artifact.not_json"),
               chartShape: t("artifact.chart_shape"),
             },
+            bridge,
           })
         : "",
-    [ready, type, content, mode, i18n.language, t],
+    [ready, type, content, mode, i18n.language, t, bridge],
   );
   // A new frame for each document: nothing of the previous one is kept.
   const [generation, setGeneration] = useState(0);
@@ -106,14 +121,32 @@ export default function ArtifactFrame({
         setReady(true);
         setBlocked(false);
         frame.contentWindow?.postMessage({ type: "artifact:render", html: shownHtml }, "*");
+      } else if (message.type === "artifact:prompt") {
+        // Only after a real click in this frame (it then gets the focus), once per click, and
+        // not too often: a visual can never send questions on its own.
+        const now = Date.now();
+        if (!promptRef.current || used.current || document.activeElement !== frame) return;
+        if (now - lastPrompt.current < PROMPT_INTERVAL_MS) return;
+        lastPrompt.current = now;
+        frame.blur(); // a new click is needed for the next one
+        used.current = document.activeElement === frame;
+        promptRef.current(message.text);
       } else if (message.type === "artifact:height") {
         setHeight(Math.max(MIN_HEIGHT, message.height));
       } else {
         setError(message.message);
       }
     }
+    // Where blur() could not take the focus away, it must go elsewhere first.
+    const onFocusElsewhere = (event: FocusEvent) => {
+      if (event.target !== frameRef.current) used.current = false;
+    };
+    document.addEventListener("focusin", onFocusElsewhere);
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      document.removeEventListener("focusin", onFocusElsewhere);
+      window.removeEventListener("message", onMessage);
+    };
   }, [shownHtml]);
 
   const style = fitContent ? { height: Math.min(height ?? 160, maxHeight) } : undefined;

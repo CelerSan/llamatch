@@ -188,6 +188,8 @@ class Conversation(SQLModel, table=True):
     # Artifacts (step 34): the model is told how to write them, and they are detected in its
     # answers. On by default.
     artifacts_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
+    # Visuals (step 36a): diagrams and widgets drawn in the answer. On by default.
+    visuals_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     created_at: datetime = Field(default_factory=utc_now)
     # Last activity (a new message); renaming does not change it.
     updated_at: datetime = Field(default_factory=utc_now, index=True)

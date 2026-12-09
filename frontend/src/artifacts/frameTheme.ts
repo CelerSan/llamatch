@@ -111,6 +111,7 @@ export function themeCss(mode: FrameMode, font: string | null): string {
 }
 html { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-sans); }
 body { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
 svg .t { font: 400 14px var(--font-sans); fill: var(--fg); }
 svg .ts { font: 400 12px var(--font-sans); fill: var(--fg-muted); }
 svg .th { font: 500 14px var(--font-sans); fill: var(--fg); }

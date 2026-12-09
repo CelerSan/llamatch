@@ -87,6 +87,8 @@ class ModelChoice(BaseModel):
     reasoning_level: ReasoningLevel | None = None
     # « Artefacts » switch (step 34): saved with the conversation; omitted: unchanged.
     artifacts: bool | None = None
+    # « Visuels » switch (step 36a): saved with the conversation; omitted: unchanged.
+    visuals: bool | None = None
 
     _model = field_validator("model")(check_model_id)
 
@@ -148,6 +150,7 @@ def answer(
     mcp_tools: bool | None = None,
     reasoning_level: str | None = None,
     artifacts: bool | None = None,
+    visuals: bool | None = None,
 ) -> ChatStreamResponse:
     """Creates the answer to `user_message` (a new branch if it already has one), makes it the
     branch shown, and streams it."""
@@ -157,6 +160,9 @@ def answer(
         db.add(conversation)
     if artifacts is not None and conversation.artifacts_enabled != artifacts:
         conversation.artifacts_enabled = artifacts
+        db.add(conversation)
+    if visuals is not None and conversation.visuals_enabled != visuals:
+        conversation.visuals_enabled = visuals
         db.add(conversation)
     if reasoning_level is not None:
         level = None if reasoning_level == "auto" else reasoning_level
@@ -205,7 +211,7 @@ def answer(
         config = get_settings()
         modes = approval.tool_modes(db)
         registry = builtin_tools(client_info)
-        if conversation.artifacts_enabled:  # detailed artifact rules on demand (step 36)
+        if conversation.artifacts_enabled or conversation.visuals_enabled:  # step 36, 36a
             registry.add(guide_tool())
         if conversation.mcp_enabled:  # MCP tools (step 32c) only where the switch is on
             limits = McpLimits(config.mcp_timeout, config.mcp_max_response_chars)
@@ -235,10 +241,16 @@ def answer(
     # Artifacts (step 34): the model is told how to write them, with the conversation's list;
     # the detailed rules of a type only when the message calls for them (step 36).
     known = known_artifacts(db, conversation.id)
-    if conversation.artifacts_enabled:
+    if conversation.artifacts_enabled or conversation.visuals_enabled:  # visuals: step 36a
         modules = modules_for(user_message.content or "", latest_type(db, conversation.id))
         offered = tools is not None and "read_artifact_guide" in tools.registry.tools
-        guide = artifact_instructions(known, modules, tools=offered)
+        guide = artifact_instructions(
+            known,
+            modules,
+            tools=offered,
+            artifacts=conversation.artifacts_enabled,
+            visuals=conversation.visuals_enabled,
+        )
         prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
         settings = dataclasses.replace(settings, system_prompt=prompt)
     # The administrator's maximum context, else the one the server announces.
@@ -292,8 +304,14 @@ def answer(
             title_model=title_model,
             tools=tools,
             artifacts=(
-                ArtifactRecorder(state.engine, conversation.id, assistant_message.id)
-                if conversation.artifacts_enabled
+                ArtifactRecorder(
+                    state.engine,
+                    conversation.id,
+                    assistant_message.id,
+                    artifacts=conversation.artifacts_enabled,
+                    visuals=conversation.visuals_enabled,
+                )
+                if conversation.artifacts_enabled or conversation.visuals_enabled
                 else None
             ),
             client=client,
@@ -378,6 +396,7 @@ def send_message(
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
+        visuals=payload.visuals,
     )
 
 
@@ -419,4 +438,5 @@ def regenerate(
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
+        visuals=payload.visuals,
     )

@@ -430,6 +430,50 @@ test("diagrammes, graphiques et tableaux, sans internet (étape 36)", async ({ p
   expect(outside).toEqual([]);
 });
 
+test("visuels dans la réponse : schéma, widget et question envoyée d'un clic (étape 36a)", async ({ page }) => {
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (!new URL(request.url()).hostname.match(/^(localhost|127\.0\.0\.1)$/)) outside.push(request.url());
+  });
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A diagram drawn in the answer, between its text.
+  await send(page, "#visuel");
+  const diagram = page.getByRole("figure", { name: "Visuel : cycle de l eau" });
+  await expect(diagram).toBeVisible();
+  const drawing = page.frameLocator('iframe[title="Aperçu : cycle de l eau"]');
+  await expect(drawing.locator("svg")).toContainText("Évaporation");
+  await expect(page.getByText("Le soleil fournit l'énergie de tout le cycle.")).toBeVisible();
+
+  // A widget: the sliders change the result.
+  await send(page, "#widget");
+  const widget = page.frameLocator('iframe[title="Aperçu : recette du jour"]');
+  await expect(widget.locator("#recette")).toHaveText("100000 FCFA");
+  await widget.locator("#prix").fill("5000");
+  await expect(widget.locator("#recette")).toHaveText("250000 FCFA");
+
+  // « En savoir plus »: the question is sent as the user's, once per click.
+  const before = await page.getByText("Comment augmenter la recette de mon restaurant ?").count();
+  await widget.getByRole("button", { name: "En savoir plus" }).click();
+  await expect(page.getByText("Comment augmenter la recette de mon restaurant ?")).toHaveCount(before + 1);
+  await expect(page.getByText(/fake-artifact : écris « crée »/).last()).toBeVisible();
+
+  // A script sending questions by itself (no click) sends nothing.
+  const messages = await page.locator("article").count();
+  await page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Aperçu : recette du jour"]');
+    const spam = "<script>setInterval(() => parent.postMessage({ type: 'artifact:prompt', text: 'Spam' }, '*'), 200)</script>";
+    frame?.contentWindow?.postMessage({ type: "artifact:render", html: spam }, "*");
+  });
+  await page.waitForTimeout(1000);
+  await expect(page.getByText("Spam")).toHaveCount(0);
+  expect(await page.locator("article").count()).toBe(messages);
+
+  expect(outside).toEqual([]);
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

@@ -1,12 +1,13 @@
 import { splitReferences } from "../api/artifacts.ts";
+import { splitVisuals } from "../artifacts/visualText.ts";
 import ArtifactCard from "./ArtifactCard.tsx";
 import Markdown from "./markdown/Markdown.tsx";
+import VisualBlock from "./VisualBlock.tsx";
 
-/** An answer's text as Markdown, with a card in place of each artifact reference
- * "[[artifact:art_x:v2]]" (step 34). */
-export default function AnswerText({ content }: { content: string }) {
-  const parts = splitReferences(content);
-  if (parts.length === 1 && parts[0].kind === "text") return <Markdown>{content}</Markdown>;
+/** Text and artifact references: a card in place of each "[[artifact:art_x:v2]]" (step 34). */
+function TextWithCards({ text }: { text: string }) {
+  const parts = splitReferences(text);
+  if (parts.length === 1 && parts[0].kind === "text") return <Markdown>{text}</Markdown>;
   return (
     <>
       {parts.map((part, index) =>
@@ -14,6 +15,24 @@ export default function AnswerText({ content }: { content: string }) {
           <ArtifactCard key={index} id={part.id} version={part.version} />
         ) : part.text.trim() ? (
           <Markdown key={index}>{part.text}</Markdown>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/** An answer's text as Markdown, with its artifact cards (step 34) and its visuals drawn in
+ * place (step 36a). */
+export default function AnswerText({ content }: { content: string }) {
+  const parts = splitVisuals(content);
+  if (parts.length === 1 && parts[0].kind === "text") return <TextWithCards text={content} />;
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.kind === "visual" ? (
+          <VisualBlock key={index} title={part.title} content={part.content} state={part.state} />
+        ) : part.text.trim() ? (
+          <TextWithCards key={index} text={part.text} />
         ) : null,
       )}
     </>

@@ -115,7 +115,7 @@ UNSAFE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"
   <circle cx="60" cy="60" r="50" fill="#e07a3f" onload="parent.postMessage('svg-onload', '*')"/>
   <script>parent.postMessage("svg-script", "*")</script>
   <text x="60" y="66" text-anchor="middle" font-size="16">Lama</text>
-</svg>"""
+</svg>"""  # noqa: E501 (markup kept readable)
 
 DIAGRAM = """flowchart TD
   A[Question] --> B[Réponse]
@@ -167,6 +167,72 @@ _DRAWINGS = {
 # Step 36: the detailed rules received with the instructions (« ## Rules for <type> »).
 _RULES = re.compile(r"^## Rules for (\w+) artifacts", re.MULTILINE)
 
+# Step 36a: visuals, drawn in the answer (first line of Llamatch's visual instructions).
+VISUAL_MARKER = "# Visuals"
+
+VISUAL_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 200" width="100%" role="img">
+<title>Le cycle de l'eau</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>
+<g class="c-blue"><rect x="40" y="70" width="160" height="56" rx="8"/><text class="th" x="120" y="98" text-anchor="middle" dominant-baseline="central">Évaporation</text></g>
+<line class="arr" x1="200" y1="98" x2="258" y2="98" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="260" y="70" width="160" height="56" rx="8"/><text class="th" x="340" y="98" text-anchor="middle" dominant-baseline="central">Condensation</text></g>
+<line class="arr" x1="420" y1="98" x2="478" y2="98" marker-end="url(#arrow)"/>
+<g class="c-teal"><rect x="480" y="70" width="160" height="56" rx="8"/><text class="th" x="560" y="98" text-anchor="middle" dominant-baseline="central">Pluie</text></g>
+<text class="ts" x="340" y="170" text-anchor="middle">Le soleil chauffe l'eau, qui monte, refroidit et retombe.</text>
+</svg>"""  # noqa: E501 (markup kept readable)
+
+# A widget: two sliders, a result that follows them, and a « en savoir plus » button that
+# sends a question with sendPrompt (step 36a).
+VISUAL_WIDGET = """<div style="font-family: var(--font-sans); color: var(--fg); padding: 16px;">
+  <label for="prix" style="font-size: 14px;">Prix d'un plat : <strong id="prix-valeur">2000</strong> FCFA</label>
+  <input id="prix" type="range" min="500" max="10000" step="500" value="2000" style="width: 100%; accent-color: var(--c-teal);">
+  <label for="plats" style="font-size: 14px;">Plats par jour : <strong id="plats-valeur">50</strong></label>
+  <input id="plats" type="range" min="10" max="300" step="10" value="50" style="width: 100%; accent-color: var(--c-teal);">
+  <p style="font-size: 14px; margin: 12px 0;">Recette du jour : <strong id="recette" style="color: var(--c-teal-text);">100000 FCFA</strong></p>
+  <button id="plus" type="button" style="font-size: 14px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg);">En savoir plus</button>
+</div>
+<script>
+const prix = document.getElementById("prix"), plats = document.getElementById("plats");
+function calcule() {
+  document.getElementById("prix-valeur").textContent = prix.value;
+  document.getElementById("plats-valeur").textContent = plats.value;
+  document.getElementById("recette").textContent = (prix.value * plats.value) + " FCFA";
+}
+prix.addEventListener("input", calcule);
+plats.addEventListener("input", calcule);
+document.getElementById("plus").addEventListener("click", () => sendPrompt("Comment augmenter la recette de mon restaurant ?"));
+calcule();
+</script>"""  # noqa: E501 (markup kept readable)
+
+VISUAL_HELP = (
+    "fake-artifact : « #visuel » (schéma dans la réponse), « #widget » (curseurs et bouton "
+    "« En savoir plus »), « #visuel-coupe » (visuel jamais fermé)."
+)
+
+
+def visual_answer(lower: str, system: str) -> tuple[str, bool] | None:
+    """The visual scenarios (step 36a); None when the message asks for none."""
+    if not any(k in lower for k in ("#visuel", "#widget")):
+        return None
+    if VISUAL_MARKER not in system:
+        return "fake-artifact : aucune consigne de visuels reçue, je réponds sans visuel.", False
+    if "#visuel-coupe" in lower:
+        return 'Voici un schéma.\n\n<visual title="coupe">\n<svg viewBox="0 0 10 10">', True
+    if "#widget" in lower:
+        return (
+            "Voici un petit calculateur.\n\n"
+            f'<visual title="recette_du_jour">\n{VISUAL_WIDGET}\n</visual>\n\n'
+            "Bouge les curseurs pour voir la recette changer.",
+            False,
+        )
+    return (
+        "L'eau circule sans cesse entre la mer, le ciel et la terre.\n\n"
+        f'<visual title="cycle_de_l_eau">\n{VISUAL_SVG}\n</visual>\n\n'
+        "Le soleil fournit l'énergie de tout le cycle.",
+        False,
+    )
+
+
 ARTIFACT_HELP = (
     "fake-artifact : écris « crée » (nouvelle page HTML), « modifie » (nouvelle version du "
     "dernier artefact), « #deux » (deux artefacts dans la même réponse), « #incomplet » "
@@ -180,6 +246,9 @@ ARTIFACT_HELP = (
 def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
     """(answer, cut) of fake-artifact. Without Llamatch's artifact instructions in the system
     prompt (« Artefacts » switched off), it writes no artifact."""
+    visual = visual_answer(last_user.lower(), system)
+    if visual is not None:
+        return visual
     if ARTIFACT_MARKER not in system:
         return "fake-artifact : aucune consigne d'artefacts reçue, je réponds sans artefact.", False
     lower = last_user.lower()
@@ -192,7 +261,7 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
             True,
         )
     if "#consignes" in lower:
-        rules = _RULES.findall(system)
+        rules = _RULES.findall(system) + (["visuals"] if "## Rules for visuals" in system else [])
         listed = ", ".join(rules) if rules else "aucune"
         return f"fake-artifact : règles détaillées reçues : {listed}.", False
     for keyword, (art_id, art_type, title, content) in _DRAWINGS.items():
@@ -240,4 +309,4 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
             "</artifact>\n\nDis-moi si tu veux la modifier.",
             False,
         )
-    return ARTIFACT_HELP, False
+    return f"{ARTIFACT_HELP}\n\n{VISUAL_HELP}", False

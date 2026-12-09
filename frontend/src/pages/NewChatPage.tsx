@@ -48,6 +48,8 @@ export default function NewChatPage() {
   const [level, setLevel] = useState<ReasoningLevel>("auto");
   // « Artefacts » (step 34): on by default, saved with the conversation at its first message.
   const [artifacts, setArtifacts] = useState(true);
+  // « Visuels » (step 36a): the same.
+  const [visuals, setVisuals] = useState(true);
 
   function onSend(text: string, attachments: Attachment[]) {
     const model = choice.selected;
@@ -68,6 +70,7 @@ export default function NewChatPage() {
             ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
             ...(level !== "auto" ? { reasoning_level: level } : {}),
             artifacts,
+            visuals,
           },
           model.provider_name,
           attachments,
@@ -116,6 +119,8 @@ export default function NewChatPage() {
                 onMcpChange={setMcpTools}
                 artifactsOn={artifacts}
                 onArtifactsChange={setArtifacts}
+                visualsOn={visuals}
+                onVisualsChange={setVisuals}
               />
             </>
           }

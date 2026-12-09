@@ -83,6 +83,8 @@ export interface SendMessageInput {
   reasoning_level?: "auto" | "off" | "low" | "medium" | "high";
   /** « Artefacts » switch (step 34), saved with the conversation; omitted: unchanged. */
   artifacts?: boolean;
+  /** « Visuels » switch (step 36a), saved with the conversation; omitted: unchanged. */
+  visuals?: boolean;
 }
 
 /** An artifact the model is writing (step 34), from artifact_start to artifact_end. */
@@ -198,6 +200,7 @@ export function regenerateMessage(
     mcp_tools?: boolean;
     reasoning_level?: SendMessageInput["reasoning_level"];
     artifacts?: boolean;
+    visuals?: boolean;
   },
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,

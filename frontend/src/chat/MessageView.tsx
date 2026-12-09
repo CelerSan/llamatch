@@ -10,6 +10,7 @@ import AttachmentCard from "./AttachmentCard.tsx";
 import EditBox from "./EditBox.tsx";
 import { formatTokens } from "./fileBudget.ts";
 import { withoutReferences } from "../api/artifacts.ts";
+import { withoutVisuals } from "../artifacts/visualText.ts";
 import AnswerText from "./AnswerText.tsx";
 import ArtifactCard from "./ArtifactCard.tsx";
 import { useArtifacts } from "./artifactsContext.ts";
@@ -59,7 +60,7 @@ export default function MessageView({
   // Read aloud and copied without the artifact references (step 34): their title instead.
   const plainText =
     message.role === "assistant"
-      ? withoutReferences(message.content, (id) => artifacts.get(id)?.title)
+      ? withoutReferences(withoutVisuals(message.content), (id) => artifacts.get(id)?.title)
       : message.content;
   const speech = useSpeech(`message-${message.id}`, plainText);
   const variants = onSelectVariant ? (

@@ -48,7 +48,9 @@ async def conversation_id(alice) -> str:
         ("Bonjour, comment vas-tu ?", None, []),
         ("Fais-moi un graphique des ventes", None, ["chart"]),
         ("Un diagramme Mermaid du processus de commande", None, ["mermaid"]),
-        ("Dessine un schéma du circuit", None, ["mermaid", "svg"]),
+        ("Dessine un schéma du circuit", None, ["mermaid", "svg", "visual"]),  # 36a
+        ("Explique-moi le cycle de l'eau avec un schéma", None, ["mermaid", "visual"]),
+        ("Un widget interactif pour les intérêts", None, ["visual"]),
         ("Make a bar chart of the sales", None, ["chart"]),
         ("Un nuage de points prix / ventes", None, ["vegalite"]),
         ("Une tabla de precios", None, ["table"]),
@@ -70,6 +72,11 @@ def test_the_base_is_short_and_every_module_has_a_complete_example():
     assert len(base()) < 4000
     for name in MODULES:
         text = module(name)
+        if name == "visual":  # step 36a: a visual, not an artifact
+            assert text.startswith("## Rules for visuals") and "Complete example" in text
+            assert re.search(r'<visual title="\w+">', text) and "sendPrompt(" in text
+            assert text.rstrip().endswith("</visual>")
+            continue
         assert text.startswith("## Rules for ")
         assert "Complete example" in text
         artifact_type = next(t for t, m in TYPE_MODULE.items() if m == name)
@@ -156,7 +163,7 @@ async def test_a_change_gets_the_rules_of_the_latest_artifact(
     assert "règles détaillées reçues : mermaid" in text_of(events)
 
 
-async def test_the_tool_is_offered_only_with_artifacts_on(app, admin_client):
+async def test_the_tool_is_offered_only_with_artifacts_or_visuals_on(app, admin_client):
     pid = add_provider(app)
     await enable_tools(admin_client, pid)
     cid = (await admin_client.post("/api/conversations", json={"title": "Essai"})).json()["id"]
@@ -166,6 +173,8 @@ async def test_the_tool_is_offered_only_with_artifacts_on(app, admin_client):
     assert "call the read_artifact_guide tool" in system_prompt(request)
 
     cid = (await admin_client.post("/api/conversations", json={"title": "Sans"})).json()["id"]
-    await send(admin_client, cid, "Bonjour", pid, model="fake-tools", artifacts=False)
+    await send(
+        admin_client, cid, "Bonjour", pid, model="fake-tools", artifacts=False, visuals=False
+    )
     request = chat_requests(app)[-1]
     assert "read_artifact_guide" not in [t["function"]["name"] for t in request["tools"]]

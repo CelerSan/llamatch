@@ -30,6 +30,7 @@ from starlette.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from llamatch import tools as tool_engine
+from llamatch import visuals
 from llamatch.artifact_stream import ArtifactRecorder, Known, for_model
 from llamatch.attached_files import AttachedText, Truncation, files_budget, fit, with_files
 from llamatch.attachments import (
@@ -157,6 +158,8 @@ def history(
             if not m.content:
                 continue
         text: str = m.content
+        if m.role == MessageRole.ASSISTANT:  # past visuals, without their content (step 36a)
+            text = visuals.for_model(text)
         if m.role == MessageRole.ASSISTANT and artifacts is not None:
             text = for_model(text, artifacts)
         if rounds and not tools_offered:

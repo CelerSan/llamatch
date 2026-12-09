@@ -127,6 +127,7 @@ def duplicate_path(db: Session, conversation: Conversation, message_id: int) -> 
         last_provider_id=conversation.last_provider_id,
         last_model=conversation.last_model,
         artifacts_enabled=conversation.artifacts_enabled,
+        visuals_enabled=conversation.visuals_enabled,
     )
     db.add(copy)
     db.flush()

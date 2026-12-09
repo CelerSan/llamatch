@@ -292,3 +292,24 @@ async def test_artifact_model_lists_the_detailed_rules_it_received(client):
         parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
     )
     assert "règles détaillées reçues : chartjs, table" in text
+
+
+async def test_artifact_model_draws_visuals_only_when_told_how(client):
+    """Step 36a: #visuel and #widget answer with a <visual>, if the instructions are there."""
+    payload = with_artifact_guide("#widget")
+    payload["messages"][0]["content"] = "# Visuals\n\nRules…"
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '<visual title="recette_du_jour">' in text and "sendPrompt(" in text
+    assert text.count("</visual>") == 1
+    payload["messages"][1]["content"] = "#visuel"
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '<visual title="cycle_de_l_eau">\n<svg' in text
+    without = with_artifact_guide("#visuel")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=without)).text)[0], "content"
+    )
+    assert "aucune consigne de visuels" in text

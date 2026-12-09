@@ -43,6 +43,8 @@ export interface Conversation extends ConversationSummary {
   mcp_enabled?: boolean;
   /** « Artefacts » switch of the composer (step 34; absent from older servers: on). */
   artifacts_enabled?: boolean;
+  /** « Visuels » switch of the composer (step 36a; absent from older servers: on). */
+  visuals_enabled?: boolean;
   /** Reasoning level of the composer (step 32d): null = automatic. */
   reasoning_level?: "off" | "low" | "medium" | "high" | null;
   /** The branch being shown, from the first message to the last. */

@@ -7,6 +7,9 @@ attention and spoils its ordinary answers too:
 - when the user's message asks for that kind of document (modules_for: keywords in fr, en, es,
   de), or wants to change an artifact of that type;
 - when the model asks for them with the read_artifact_guide tool (guide_tool), if it has tools.
+
+Step 36a: visuals (drawn in the answer) have their own short base (visual_base.md) and module
+(visual.md), given only when the « Visuels » switch is on.
 """
 
 import re
@@ -19,7 +22,8 @@ from llamatch.tools import Tool, ToolError
 
 MARKER = "# Artifacts"
 
-MODULES = ("mermaid", "chart", "vegalite", "table", "svg", "html")
+MODULES = ("mermaid", "chart", "vegalite", "table", "svg", "html", "visual")
+VISUAL_MARKER = "# Visuals"
 
 # Artifact type → its module.
 TYPE_MODULE = {
@@ -45,6 +49,9 @@ _KEYWORDS = {
     "html": r"html|pages? web|pages?|sites?|web ?pages?|websites?|p[áa]ginas?|webseiten?|"
     r"calculatrices?|calculators?|simulateurs?|simulators?|quiz|jeux?|games?|formulaires?|"
     r"forms?|applis?|apps?|applications?",
+    "visual": r"visuels?|visuals?|visuali[sz]\w*|widgets?|interacti\w*|simul\w*|illustr\w*|"
+    r"sch[ée]mas?|esquemas?|schemas?|explique\w* avec|explain\w* with|explica\w* con|"
+    r"erkl[äa]r\w* mit",
 }
 _PATTERNS = {
     name: re.compile(rf"\b(?:{words})\b", re.IGNORECASE) for name, words in _KEYWORDS.items()
@@ -69,6 +76,10 @@ def base() -> str:
     return _text("base")
 
 
+def visual_base() -> str:
+    return _text("visual_base")
+
+
 def module(name: str) -> str:
     return _text(name)
 
@@ -82,17 +93,28 @@ def modules_for(message: str, latest_type: str | None = None) -> list[str]:
     return [name for name in MODULES if name in found]
 
 
-def instructions(modules: list[str], known_list: str = "", tools: bool = False) -> str:
-    """The base, the modules asked for, then the conversation's artifacts."""
-    parts = [base()]
+def instructions(
+    modules: list[str],
+    known_list: str = "",
+    tools: bool = False,
+    artifacts: bool = True,
+    visuals: bool = False,
+) -> str:
+    """The bases (artifacts, visuals: the switches that are on), the modules asked for, then
+    the conversation's artifacts."""
+    parts = [base()] if artifacts else []
+    if visuals:
+        parts.append(visual_base())
     if tools:
+        offered = [
+            m for m in MODULES if (m == "visual" and visuals) or (m != "visual" and artifacts)
+        ]
         parts.append(
-            "Before writing an artifact of type mermaid, chartjs, vegalite, table, svg or html "
-            "whose rules are not below, call the read_artifact_guide tool with its module "
-            "(mermaid, chart, vegalite, table, svg, html)."
+            "Before writing an artifact or a visual whose rules are not below, call the "
+            f"read_artifact_guide tool with its module ({', '.join(offered)})."
         )
     parts.extend(module(name) for name in modules)
-    if known_list:
+    if known_list and artifacts:
         parts.append(f"Artifacts of this conversation:\n{known_list}")
     return "\n\n".join(parts)
 

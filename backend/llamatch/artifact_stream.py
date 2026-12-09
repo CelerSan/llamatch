@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import Engine
 from sqlmodel import Session
 
+from llamatch import visuals
 from llamatch.artifact_parser import ArtifactParser, Event, Opening
 from llamatch.artifacts import (
     MAX_CONTENT_CHARS,
@@ -136,15 +137,34 @@ class _Writing:
 Output = tuple[str, str] | tuple[str, str, dict[str, Any]]
 
 
-class ArtifactRecorder:
-    """Reads the answer's text, saves the artifacts in it, and returns what to show."""
+@dataclass
+class _Visual:
+    """The visual being written (step 36a): it goes into the answer's text as it comes."""
 
-    def __init__(self, engine: Engine, conversation_id: int, message_id: int) -> None:
+    size: int = 0
+    too_long: bool = False
+
+
+class ArtifactRecorder:
+    """Reads the answer's text, saves the artifacts in it, and returns what to show. With
+    `visuals` (step 36a), it also reads `<visual>` and writes it in Llamatch's own form (see
+    llamatch/visuals.py)."""
+
+    def __init__(
+        self,
+        engine: Engine,
+        conversation_id: int,
+        message_id: int,
+        artifacts: bool = True,
+        visuals: bool = False,
+    ) -> None:
         self.engine = engine
         self.conversation_id = conversation_id
         self.message_id = message_id
-        self.parser = ArtifactParser()
+        tags = (("artifact",) if artifacts else ()) + (("visual",) if visuals else ())
+        self.parser = ArtifactParser(tags)
         self.writing: _Writing | None = None
+        self.visual: _Visual | None = None
         self.aliases: dict[str, str] = {}  # id written by the model → real id (this answer)
         with Session(engine) as db:
             self.known = known_artifacts(db, conversation_id)
@@ -162,12 +182,22 @@ class ArtifactRecorder:
         for kind, value in events:
             if kind == "text":
                 out.append(("text", value))  # type: ignore[arg-type]
+            elif kind == "start" and value.tag == "visual":  # type: ignore[union-attr]
+                self.visual = _Visual()
+                out.append(("text", visuals.start(visuals.clean_title(value.get("title")))))  # type: ignore[union-attr]
             elif kind == "start":
                 out.extend(self._start(value))  # type: ignore[arg-type]
+            elif kind == "delta" and self.visual is not None:
+                out.extend(self._visual_delta(value))  # type: ignore[arg-type]
             elif kind == "delta":
                 out.extend(self._delta(value))  # type: ignore[arg-type]
+            elif kind == "end" and self.visual is not None:
+                out.append(("text", visuals.end(bool(value) or self.visual.too_long)))
+                self.visual = None
             elif kind == "end":
                 out.extend(self._end(bool(value)))
+            elif kind == "mention" and value.tag == "visual":  # type: ignore[union-attr]
+                pass  # a past visual copied by the model: nothing to show
             elif kind == "mention":
                 out.extend(self._mention(value))  # type: ignore[arg-type]
         return out
@@ -210,6 +240,17 @@ class ArtifactRecorder:
                 {"id": w.id, "artifact_type": w.type, "title": w.title, "update": w.update},
             )
         ]
+
+    def _visual_delta(self, text: str) -> list[Output]:
+        v = self.visual
+        assert v is not None
+        room = visuals.MAX_VISUAL_CHARS - v.size
+        if len(text) > room:
+            text, v.too_long = text[: max(room, 0)], True
+        if not text:
+            return []
+        v.size += len(text)
+        return [("text", visuals.safe_content(text))]
 
     def _delta(self, text: str) -> list[Output]:
         w = self.writing

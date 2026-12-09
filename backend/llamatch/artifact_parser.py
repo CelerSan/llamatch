@@ -13,6 +13,9 @@ The convention (explained to the model by llamatch/artifact_guide.py):
 
 Events, in order: ("text", str) for the answer itself, ("start", Opening), ("delta", str) for
 the content, ("end", bool incomplete), ("mention", Opening).
+
+Step 36a: the same reading serves `<visual title="…">…</visual>` (a visual shown in the
+answer); `Opening.tag` says which tag was found. The parser looks only for the tags it is given.
 """
 
 import re
@@ -21,6 +24,7 @@ from typing import Literal
 
 OPEN = "<artifact"
 CLOSE = "</artifact>"
+TAGS = ("artifact",)
 MAX_TAG = 2000  # characters of an opening tag; longer: it was not one
 _ATTRIBUTE = re.compile(r"""([A-Za-z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 
@@ -30,6 +34,7 @@ class Opening:
     """The attributes of an opening (or self-closing) tag, as the model wrote them."""
 
     attributes: dict[str, str]
+    tag: str = "artifact"
 
     def get(self, name: str) -> str | None:
         value = self.attributes.get(name)
@@ -78,9 +83,11 @@ def parse_attributes(tag: str) -> dict[str, str]:
 
 
 class ArtifactParser:
-    def __init__(self) -> None:
+    def __init__(self, tags: tuple[str, ...] = TAGS) -> None:
         self._state: Literal["text", "inside"] = "text"
         self._buffer = ""
+        self._opens = [(f"<{tag}", tag) for tag in tags]
+        self._close = CLOSE  # of the tag being read
 
     @property
     def inside(self) -> bool:
@@ -111,42 +118,45 @@ class ArtifactParser:
 
     def _feed_text(self, out: list[Event]) -> bool:
         """Returns False when it must wait for more text."""
-        index = self._buffer.find(OPEN)
-        if index < 0:
-            keep = _partial_suffix(self._buffer, OPEN)
+        found = [(self._buffer.find(o), o, tag) for o, tag in self._opens]
+        found = [f for f in found if f[0] >= 0]
+        if not found:
+            keep = max(_partial_suffix(self._buffer, o) for o, _ in self._opens)
             self._emit_text(out, self._buffer[: len(self._buffer) - keep])
             self._buffer = self._buffer[len(self._buffer) - keep :]
             return False
+        index, opener, tag_name = min(found)
         self._emit_text(out, self._buffer[:index])
         self._buffer = self._buffer[index:]
-        after = self._buffer[len(OPEN) : len(OPEN) + 1]
+        after = self._buffer[len(opener) : len(opener) + 1]
         if not after:
             return False  # "<artifact" alone: wait for the next character
         if not (after.isspace() or after in ">/"):  # "<artifacts", "<artifact_x"…
-            self._emit_text(out, OPEN)
-            self._buffer = self._buffer[len(OPEN) :]
+            self._emit_text(out, opener)
+            self._buffer = self._buffer[len(opener) :]
             return True
         end = _tag_end(self._buffer)
         if end < 0:
             if len(self._buffer) > MAX_TAG:  # never closed: it was text after all
-                self._emit_text(out, OPEN)
-                self._buffer = self._buffer[len(OPEN) :]
+                self._emit_text(out, opener)
+                self._buffer = self._buffer[len(opener) :]
                 return True
             return False
         tag = self._buffer[: end + 1]
         self._buffer = self._buffer[end + 1 :]
-        opening = Opening(parse_attributes(tag[len(OPEN) : -1]))
+        opening = Opening(parse_attributes(tag[len(opener) : -1]), tag_name)
         if tag[:-1].rstrip().endswith("/"):
             out.append(("mention", opening))
         else:
             out.append(("start", opening))
             self._state = "inside"
+            self._close = f"</{tag_name}>"
         return True
 
     def _feed_inside(self, out: list[Event]) -> bool:
-        index = self._buffer.find(CLOSE)
+        index = self._buffer.find(self._close)
         if index < 0:
-            keep = _partial_suffix(self._buffer, CLOSE)
+            keep = _partial_suffix(self._buffer, self._close)
             ready = self._buffer[: len(self._buffer) - keep]
             if ready:
                 out.append(("delta", ready))
@@ -155,7 +165,7 @@ class ArtifactParser:
         if index:
             out.append(("delta", self._buffer[:index]))
         out.append(("end", False))
-        self._buffer = self._buffer[index + len(CLOSE) :]
+        self._buffer = self._buffer[index + len(self._close) :]
         self._state = "text"
         return True
 

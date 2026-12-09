@@ -30,9 +30,17 @@ def latest_type(db: Session, conversation_id: int) -> str | None:
 
 
 def artifact_instructions(
-    known: dict[str, Known], modules: list[str] | None = None, tools: bool = False
+    known: dict[str, Known],
+    modules: list[str] | None = None,
+    tools: bool = False,
+    artifacts: bool = True,
+    visuals: bool = False,
 ) -> str:
-    """The short guide, the detailed modules asked for, then the conversation's artifacts
-    (id, type, title, latest version)."""
+    """The short guides (artifacts, visuals: step 36a), the detailed modules asked for, then
+    the conversation's artifacts (id, type, title, latest version). Modules of a switched off
+    kind are left out."""
     listed = artifacts_list(known) if known else ""
-    return artifact_guides.instructions(modules or [], listed, tools)
+    kept = [
+        m for m in modules or [] if (m == "visual" and visuals) or (m != "visual" and artifacts)
+    ]
+    return artifact_guides.instructions(kept, listed, tools, artifacts, visuals)

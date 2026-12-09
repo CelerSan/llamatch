@@ -44,6 +44,7 @@ def artifacts_switch(request, monkeypatch):
     the switch off. Tests marked `artifacts_on` (step 34 and later) get the real default."""
     if request.node.get_closest_marker("artifacts_on") is None:
         monkeypatch.setattr("llamatch.api.conversations.ARTIFACTS_ON_BY_DEFAULT", False)
+        monkeypatch.setattr("llamatch.api.conversations.VISUALS_ON_BY_DEFAULT", False)
 
 
 @pytest.fixture

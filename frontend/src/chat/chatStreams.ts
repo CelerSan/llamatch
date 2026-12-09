@@ -70,6 +70,7 @@ export type StreamRequest =
       mcp_tools?: boolean;
       reasoning_level?: SendMessageInput["reasoning_level"];
       artifacts?: boolean;
+      visuals?: boolean;
     };
 
 type Listener = () => void;
@@ -298,6 +299,7 @@ export class ChatStreams {
             ...(request.mcp_tools !== undefined ? { mcp_tools: request.mcp_tools } : {}),
             ...(request.reasoning_level ? { reasoning_level: request.reasoning_level } : {}),
             ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
+            ...(request.visuals !== undefined ? { visuals: request.visuals } : {}),
           },
           onEvent,
           controller.signal,

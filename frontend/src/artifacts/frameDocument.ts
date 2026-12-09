@@ -17,7 +17,12 @@ export function hasPreview(type: ArtifactType) {
 export type FrameMessage =
   | { type: "artifact:ready" }
   | { type: "artifact:height"; height: number }
-  | { type: "artifact:error"; message: string };
+  | { type: "artifact:error"; message: string }
+  /** A question a visual sends to the chat (step 36a, sendPrompt). */
+  | { type: "artifact:prompt"; text: string };
+
+/** Longest question a visual may send (step 36a). */
+export const MAX_PROMPT_CHARS = 500;
 
 export function readFrameMessage(data: unknown): FrameMessage | null {
   if (!data || typeof data !== "object") return null;
@@ -33,10 +38,23 @@ export function readFrameMessage(data: unknown): FrameMessage | null {
       return typeof message.message === "string"
         ? { type: "artifact:error", message: message.message.slice(0, 500) }
         : null;
+    case "artifact:prompt": {
+      if (typeof message.text !== "string") return null;
+      const text = message.text.trim();
+      return text && text.length <= MAX_PROMPT_CHARS ? { type: "artifact:prompt", text } : null;
+    }
     default:
       return null;
   }
 }
+
+// sendPrompt(text) of the visuals (step 36a): only asks; the application decides (see
+// ArtifactFrame: a real click in this frame, not too often, not while an answer is written).
+const BRIDGE = `window.sendPrompt = function (text) {
+  if (typeof text !== "string") return false;
+  try { parent.postMessage({ type: "artifact:prompt", text: text }, "*"); } catch (e) { return false; }
+  return true;
+};`;
 
 // Reports the document's height (inline previews fit their content) and its errors.
 const REPORTER = `(function () {
@@ -198,6 +216,8 @@ export interface FrameOptions {
   /** Code of the libraries the type needs, in order (see libraries.ts). */
   libraries?: string[];
   labels?: FrameLabels;
+  /** Visuals (step 36a): sendPrompt() is defined. */
+  bridge?: boolean;
 }
 
 const NO_LABELS: FrameLabels = {
@@ -213,7 +233,7 @@ const NO_LABELS: FrameLabels = {
  * the browser): nothing of the artifact can run before the policy applies.
  */
 export function frameDocument(type: ArtifactType, content: string, options: FrameOptions = {}): string {
-  const { mode = "light", lang = "fr", font = null, libraries = [], labels = NO_LABELS } = options;
+  const { mode = "light", lang = "fr", font = null, libraries = [], labels = NO_LABELS, bridge = false } = options;
   const csp = type === "vegalite" ? VEGA_CSP : FRAME_CSP;
   const runner = RUNNERS[type];
   const extraStyle = type === "svg" ? SVG_STYLE : runner ? DRAWING_STYLE : "";
@@ -226,6 +246,7 @@ export function frameDocument(type: ArtifactType, content: string, options: Fram
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<style>${themeCss(mode, font)}${extraStyle ? `\n${extraStyle}` : ""}</style>`,
     `<script>${REPORTER}</script>`,
+    ...(bridge ? [`<script>${BRIDGE}</script>`] : []),
     "</head>",
   ].join("\n");
   if (type === "svg") return `${head}\n<body>\n${cleanSvg(content)}\n</body>\n</html>`;

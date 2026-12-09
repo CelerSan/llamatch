@@ -334,3 +334,14 @@ def test_0029_adds_the_artifact_settings_without_losing_anything(engine):
         assert c.execute(text("SELECT artifacts_enabled FROM conversations")).scalar() == 1
         row = c.execute(text("SELECT content, message_id, incomplete FROM artifact_versions"))
         assert row.one() == ("<p/>", 2, 0)
+
+
+def test_0030_adds_the_visuals_switch_without_losing_anything(engine):
+    """0030 (step 36a): conversations.visuals_enabled (on) is added to the existing rows."""
+    run_migrations(engine, "0029")
+    fill_at_0007(engine)
+    before = counts(engine)
+    run_migrations(engine)
+    assert counts(engine) == before
+    with engine.connect() as c:
+        assert c.execute(text("SELECT visuals_enabled FROM conversations")).scalar() == 1

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, ChevronRight, Globe, Plug, Shapes, Wrench } from "lucide-react";
+import { Calculator, ChevronRight, Globe, Plug, Shapes, Sparkles, Wrench } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { AvailableModel } from "../api/chat.ts";
 import { modelSettingsKey, saveMySettings, type SettingsForModel } from "../api/modelSettings.ts";
@@ -120,7 +120,8 @@ function GroupRow({
 }
 
 /**
- * « Outils » pill of the composer: the « Artefacts » switch (step 34) and the « Outils MCP »
+ * « Outils » pill of the composer: the « Artefacts » switch (step 34), the « Visuels »
+ * switch (step 36a) and the « Outils MCP »
  * switch (step 32c) of the conversation, and the tools the user gives this model (complement
  * of step 32b), saved as soon as changed.
  */
@@ -131,6 +132,8 @@ export default function ToolsButton({
   onMcpChange,
   artifactsOn,
   onArtifactsChange,
+  visualsOn,
+  onVisualsChange,
 }: {
   model: AvailableModel | null;
   mcpAvailable: boolean;
@@ -138,6 +141,8 @@ export default function ToolsButton({
   onMcpChange: (on: boolean) => void;
   artifactsOn: boolean;
   onArtifactsChange: (on: boolean) => void;
+  visualsOn: boolean;
+  onVisualsChange: (on: boolean) => void;
 }) {
   const { t } = useTranslation(["chat", "common"]);
   const [open, setOpen] = useState(false);
@@ -218,6 +223,21 @@ export default function ToolsButton({
             label={<span className="sr-only">{t("tools.artifacts")}</span>}
             checked={artifactsOn}
             onCheckedChange={onArtifactsChange}
+            className="shrink-0 gap-0"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-fg">{t("tools.visuals")}</p>
+              <p className="text-xs text-fg-muted">{t("tools.visuals_scope")}</p>
+            </div>
+          </div>
+          <Switch
+            label={<span className="sr-only">{t("tools.visuals")}</span>}
+            checked={visualsOn}
+            onCheckedChange={onVisualsChange}
             className="shrink-0 gap-0"
           />
         </div>

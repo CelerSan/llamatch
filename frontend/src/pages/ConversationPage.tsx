@@ -17,6 +17,7 @@ import {
 import ArtifactPanel from "../chat/ArtifactPanel.tsx";
 import { ArtifactPanelContext, type ArtifactPanelState } from "../chat/artifactPanelContext.ts";
 import { ArtifactsContext } from "../chat/artifactsContext.ts";
+import { type VisualControl, VisualContext } from "../chat/visualContext.ts";
 import { useChatStreams, useLiveAnswer } from "../chat/chatStreamsContext.ts";
 import Composer, { type ComposerHandle } from "../chat/Composer.tsx";
 import DropZone from "../chat/DropZone.tsx";
@@ -63,6 +64,8 @@ function ConversationView({ id }: { id: string }) {
   const [levelChoice, setLevel] = useState<ReasoningLevel | null>(null);
   // « Artefacts » switch (step 34): the conversation's saved choice until the user changes it.
   const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
+  // « Visuels » switch (step 36a): the same.
+  const [visualsChoice, setVisuals] = useState<boolean | null>(null);
   // Artifact shown in the side panel (step 35), for this conversation only.
   const [panel, setPanel] = useState<(ArtifactPanelState & { conversation: string }) | null>(null);
   const shownArtifact = panel?.conversation === id ? panel : null;
@@ -124,15 +127,18 @@ function ConversationView({ id }: { id: string }) {
   const level: ReasoningLevel = levelChoice ?? query.data?.reasoning_level ?? "auto";
   const closePanel = useCallback(() => setPanel(null), []);
   const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
+  const visualsOn = visualsChoice ?? query.data?.visuals_enabled ?? true;
   function mcpField(): {
     mcp_tools?: boolean;
     reasoning_level?: ReasoningLevel;
     artifacts?: boolean;
+    visuals?: boolean;
   } {
     return {
       ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
       ...(levelChoice !== null ? { reasoning_level: levelChoice } : {}),
       ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
+      ...(visualsChoice !== null ? { visuals: visualsChoice } : {}),
     };
   }
 
@@ -229,6 +235,28 @@ function ConversationView({ id }: { id: string }) {
     );
   }
 
+  // A question sent by a visual (step 36a, sendPrompt): like a message of the user, shown as
+  // such; refused while an answer is being written.
+  const sendRef = useRef(onSend);
+  const busyRef = useRef(busy);
+  useEffect(() => {
+    sendRef.current = onSend;
+    busyRef.current = busy;
+  });
+  const visualControl = useMemo<VisualControl>(
+    () => ({
+      conversationId: id,
+      prompt: (text) => {
+        if (busyRef.current) {
+          notify({ title: t("page.visual_prompt_busy"), tone: "info" });
+          return;
+        }
+        sendRef.current(text, []);
+      },
+    }),
+    [id, notify, t],
+  );
+
   const notFound = !valid || (query.error instanceof ApiError && query.error.status === 404);
   if (notFound) {
     return (
@@ -279,6 +307,7 @@ function ConversationView({ id }: { id: string }) {
           )}
           <ArtifactPanelContext.Provider value={panelControl}>
           <ArtifactsContext.Provider value={artifactsById}>
+          <VisualContext.Provider value={visualControl}>
           {messages.map((message, index) => (
             <MessageView
               key={message.id}
@@ -291,6 +320,7 @@ function ConversationView({ id }: { id: string }) {
               busy={busy}
             />
           ))}
+          </VisualContext.Provider>
           </ArtifactsContext.Provider>
           </ArtifactPanelContext.Provider>
         </div>
@@ -329,6 +359,8 @@ function ConversationView({ id }: { id: string }) {
                 onMcpChange={setMcpTools}
                 artifactsOn={artifactsOn}
                 onArtifactsChange={setArtifacts}
+                visualsOn={visualsOn}
+                onVisualsChange={setVisuals}
               />
             </>
           }

@@ -29,6 +29,13 @@ export const artifactKeys = {
   list: (conversationId: string) => ["conversations", conversationId, "artifacts"] as const,
 };
 
+/** A new artifact written by the user (version 1); step 36a: a visual kept as an artifact. */
+export const createArtifact = (
+  conversationId: string,
+  body: { type: ArtifactType; title: string; content: string },
+) =>
+  apiRequest<ArtifactDetail>(`/conversations/${conversationId}/artifacts`, { method: "POST", json: body });
+
 /** The conversation's artifacts, oldest first. */
 export const listArtifacts = (conversationId: string) =>
   apiRequest<ArtifactSummary[]>(`/conversations/${conversationId}/artifacts`);
