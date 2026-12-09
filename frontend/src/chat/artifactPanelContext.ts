@@ -10,6 +10,8 @@ export interface ArtifactPanelState {
 export interface ArtifactPanelControl {
   shown: ArtifactPanelState | null;
   open: (id: string, version: number | null) => void;
+  /** « Demander une modification » (step 38): the message input gets "@id". */
+  ask?: (id: string) => void;
 }
 
 /** null: no panel on this page (the cards are then not clickable). */

@@ -1,22 +1,31 @@
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
-import { TriangleAlert, X } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquareCode, Pencil, TriangleAlert, X } from "lucide-react";
+import { type KeyboardEvent, lazy, type PointerEvent, Suspense, useState } from "react";
 import {
   artifactDetailKeys,
+  artifactKeys,
+  createVersion,
   listVersions,
   readArtifact,
 } from "../api/artifacts.ts";
 import { hasPreview } from "../artifacts/frameDocument.ts";
+import Button from "../components/ui/Button.tsx";
 import IconButton from "../components/ui/IconButton.tsx";
+import { useToast } from "../components/ui/toastContext.ts";
+import ArtifactCompare from "./ArtifactCompare.tsx";
 import SegmentedControl from "../components/ui/SegmentedControl.tsx";
 import Spinner from "../components/ui/Spinner.tsx";
 import ArtifactCodeView from "./ArtifactCodeView.tsx";
 import ArtifactPreview from "./ArtifactPreview.tsx";
 import type { ArtifactPanelState } from "./artifactPanelContext.ts";
 import { clampWidth, loadWidth, saveWidth } from "./artifactPanelWidth.ts";
+import { cn } from "../components/ui/cn.ts";
 
-type View = "preview" | "code";
+type View = "preview" | "code" | "diff";
+
+// The editor (CodeMirror, step 38) is loaded only when someone edits.
+const ArtifactEditor = lazy(() => import("./ArtifactEditor.tsx"));
 
 /**
  * The side panel of an artifact (step 35): its preview or its code, any of its versions.
@@ -26,12 +35,19 @@ export default function ArtifactPanel({
   shown,
   onVersion,
   onClose,
+  onAsk,
 }: {
   shown: ArtifactPanelState;
   onVersion: (version: number) => void;
   onClose: () => void;
+  /** « Demander une modification » (step 38): the message input gets "@art_x". */
+  onAsk?: (id: string) => void;
 }) {
   const { t } = useTranslation("chat");
+  const notify = useToast();
+  const queryClient = useQueryClient();
+  // Step 38: the text being edited (null: not editing).
+  const [draft, setDraft] = useState<string | null>(null);
   const [width, setWidth] = useState(() => clampWidth(loadWidth(), window.innerWidth));
   const [chosenView, setView] = useState<View | null>(null);
   const detail = useQuery({
@@ -44,7 +60,24 @@ export default function ArtifactPanel({
   });
   const artifact = detail.data;
   const previewable = artifact ? hasPreview(artifact.type) : true;
-  const view: View = !previewable ? "code" : (chosenView ?? "preview");
+  const compared = (versions.data?.length ?? 0) > 1;
+  const wanted = chosenView === "diff" && !compared ? null : chosenView;
+  const view: View = !previewable && wanted !== "diff" ? "code" : (wanted ?? "preview");
+  const editing = draft !== null && view === "code";
+  const save = useMutation({
+    mutationFn: (content: string) => createVersion(shown.id, content),
+    onSuccess: (created) => {
+      queryClient.setQueryData(artifactDetailKeys.version(shown.id, created.version), created);
+      queryClient.setQueryData(artifactDetailKeys.version(shown.id, null), created);
+      void queryClient.invalidateQueries({ queryKey: artifactDetailKeys.versions(shown.id) });
+      void queryClient.invalidateQueries({ queryKey: artifactKeys.list(created.conversation_id) });
+      setDraft(null);
+      if (previewable) setView("preview");
+      onVersion(created.version);
+      notify({ title: t("artifact.saved", { version: created.version }), tone: "success" });
+    },
+    onError: (error: Error) => notify({ title: t("artifact.save_failed"), description: error.message, tone: "error" }),
+  });
 
   function resizeTo(next: number) {
     const clamped = clampWidth(next, window.innerWidth);
@@ -118,27 +151,41 @@ export default function ArtifactPanel({
             <span className="sr-only">{t("artifact.version_choice")}</span>
             <select
               value={artifact.version}
-              onChange={(event) => onVersion(Number(event.target.value))}
+              onChange={(event) => {
+                setDraft(null); // an edit belongs to the version it started from
+                onVersion(Number(event.target.value));
+              }}
               className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-fg"
             >
               {versions.data.map((v) => (
                 <option key={v.number} value={v.number}>
-                  {t("artifact.version_option", { version: v.number })}
+                  {t(v.author === "user" ? "artifact.version_option_user" : "artifact.version_option", {
+                    version: v.number,
+                  })}
                   {v.incomplete ? ` (${t("artifact.incomplete")})` : ""}
                 </option>
               ))}
             </select>
           </label>
         )}
-        {previewable && (
+        {(previewable || compared) && (
           <SegmentedControl<View>
             label={t("artifact.view")}
             value={view}
             onChange={setView}
             options={[
-              { value: "preview", label: t("artifact.preview") },
+              ...(previewable ? [{ value: "preview" as const, label: t("artifact.preview") }] : []),
               { value: "code", label: t("artifact.code") },
+              ...(compared ? [{ value: "diff" as const, label: t("artifact.diff") }] : []),
             ]}
+          />
+        )}
+        {onAsk && (
+          <IconButton
+            label={t("artifact.ask_change")}
+            icon={<MessageSquareCode size={18} aria-hidden />}
+            size="sm"
+            onClick={() => onAsk(shown.id)}
           />
         )}
         <IconButton label={t("artifact.close")} icon={<X size={18} aria-hidden />} size="sm" onClick={onClose} />
@@ -149,7 +196,35 @@ export default function ArtifactPanel({
           {t("artifact.incomplete_note")}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4" data-scroll-area>
+      {artifact && view === "code" && (
+        <div className="flex shrink-0 items-center justify-end gap-2 border-b border-border px-4 py-2">
+          {editing ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={save.isPending}>
+                {t("artifact.cancel_edit")}
+              </Button>
+              <Button
+                size="sm"
+                loading={save.isPending}
+                disabled={draft === artifact.content}
+                onClick={() => save.mutate(draft)}
+              >
+                {t("artifact.save")}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Pencil size={16} aria-hidden />}
+              onClick={() => setDraft(artifact.content)}
+            >
+              {t("artifact.edit")}
+            </Button>
+          )}
+        </div>
+      )}
+      <div className={cn("min-h-0 flex-1 p-4", editing ? "flex flex-col" : "overflow-y-auto")} data-scroll-area>
         {detail.isPending && (
           <div className="flex justify-center py-10">
             <Spinner size={28} />
@@ -160,12 +235,30 @@ export default function ArtifactPanel({
             {detail.error.message}
           </p>
         )}
-        {artifact &&
-          (view === "preview" ? (
-            <ArtifactPreview type={artifact.type} content={artifact.content} title={artifact.title} />
-          ) : (
-            <ArtifactCodeView type={artifact.type} content={artifact.content} />
-          ))}
+        {artifact && view === "preview" && (
+          <ArtifactPreview type={artifact.type} content={artifact.content} title={artifact.title} />
+        )}
+        {artifact && view === "code" && !editing && <ArtifactCodeView type={artifact.type} content={artifact.content} />}
+        {artifact && editing && (
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-10">
+                <Spinner size={24} />
+              </div>
+            }
+          >
+            <ArtifactEditor
+              key={`${artifact.id}:${artifact.version}`}
+              type={artifact.type}
+              value={artifact.content}
+              label={t("artifact.editor", { title: artifact.title })}
+              onChange={setDraft}
+            />
+          </Suspense>
+        )}
+        {artifact && view === "diff" && versions.data && (
+          <ArtifactCompare key={artifact.version} artifact={artifact} versions={versions.data} />
+        )}
       </div>
     </aside>
   );

@@ -175,7 +175,24 @@
       "markdown": "Dokument",
       "code": "Code"
     },
-    "problem": "Problem: {{error}}"
+    "problem": "Problem: {{error}}",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel_edit": "Abbrechen",
+    "editor": "Code von „{{title}}“",
+    "saved": "Version {{version}} gespeichert",
+    "save_failed": "Die Version konnte nicht gespeichert werden",
+    "version_option_user": "Version {{version}} (du)",
+    "ask_change": "Änderung anfragen",
+    "diff": "Unterschiede",
+    "compare_with": "Version {{version}} verglichen mit",
+    "diff_alone": "Es gibt nur eine Version.",
+    "diff_same": "Keine Unterschiede.",
+    "diff_summary": "{{added}} Zeile(n) hinzugefügt, {{removed}} entfernt",
+    "diff_hidden": "… {{count}} gleiche Zeile(n)",
+    "diff_added": "Hinzugefügt:",
+    "diff_removed": "Entfernt:",
+    "ask_change_of": "Änderung an „{{title}}“ anfragen"
   },
   "actions": {
     "copied_clipboard": "In die Zwischenablage kopiert",

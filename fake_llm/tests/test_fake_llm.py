@@ -360,3 +360,34 @@ async def test_artifact_model_writes_react_and_mini_apps(client):
         parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
     )
     assert '<artifact id="art_9f00aa" type="react" title="Compteur à corriger">' in text
+
+
+async def test_artifact_model_makes_targeted_changes(client):
+    """Step 38: #cible copies an exact <old> from the content Llamatch gives; #cible-ratee
+    does not, and is corrected when Llamatch sends the latest version back."""
+    payload = with_artifact_guide("#cible @art_p1")
+    payload["messages"][0]["content"] += (
+        '\n\n<artifact_content id="art_p1" type="html" title="Page" version="2">\n'
+        "<html>\n  <h1>Bonjour</h1>\n</html>\n</artifact_content>"
+    )
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert (
+        '<artifact_edit id="art_p1"><old>  <h1>Bonjour</h1></old>'
+        "<new>  <h1>Bonjour — modifié</h1></new></artifact_edit>"
+    ) in text
+    payload["messages"][1]["content"] = "#cible-ratee"
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert "<old><h1>Texte absent</h1></old>" in text
+    payload["messages"][1]["content"] = (
+        "Llamatch checked what you just wrote: these artifacts cannot be shown.\n\n"
+        '- art_p1 (html, "Page"): introuvable\nWhat you wrote:\n<old>x</old>\n'
+        "Its latest version (v2), unchanged:\n<h1>Salut</h1>\n\nWrite each of them again…"
+    )
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert "<old><h1>Salut</h1></old><new><h1>Salut — modifié</h1></new>" in text

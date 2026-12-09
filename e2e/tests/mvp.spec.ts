@@ -554,6 +554,51 @@ test("composants React et mini-applications (étape 37)", async ({ page }) => {
   await expect(app.getByRole("heading", { name: "Tâches du service" })).toHaveCSS("font-size", "20px");
 });
 
+test("modifier un artefact soi-même ou par le modèle (étape 38)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+  await send(page, "crée une page");
+  await page.getByRole("button", { name: "Ouvrir Page de bienvenue" }).click();
+  const panel = page.getByRole("complementary", { name: "Artefact : Page de bienvenue" });
+  const preview = page.frameLocator('iframe[title="Aperçu : Page de bienvenue"]');
+
+  // By hand: the editor, then « Enregistrer » makes version 2 (yours), shown at once.
+  await panel.getByRole("radio", { name: "Code" }).click();
+  await panel.getByRole("button", { name: "Modifier" }).click();
+  const editor = panel.getByLabel("Code de « Page de bienvenue »");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("<h1>Ma page</h1>\n<p>Écrite à la main.</p>");
+  await panel.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Version 2 enregistrée").first()).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Version affichée" })).toHaveValue("2");
+  await expect(preview.getByRole("heading", { name: "Ma page" })).toBeVisible();
+
+  // The differences with version 1.
+  await panel.getByRole("radio", { name: "Différences" }).click();
+  await expect(panel.locator('[data-diff="added"]', { hasText: "<h1>Ma page</h1>" })).toBeVisible();
+  await expect(panel.locator('[data-diff="removed"]').first()).toBeVisible();
+
+  // By the model: « Demander une modification » names it; a targeted change makes version 3.
+  await panel.getByRole("button", { name: "Demander une modification" }).click();
+  const field = page.getByRole("textbox", { name: "Message" });
+  await expect(field).toHaveValue(/^@art_[a-z0-9]+ $/);
+  await field.press("End");
+  await field.pressSequentially("#cible");
+  await field.press("Enter");
+  await expect(page.getByText("Je change seulement le titre.")).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Version affichée" })).toHaveValue("3");
+  await panel.getByRole("radio", { name: "Aperçu" }).click();
+  await expect(preview.getByRole("heading", { name: "Ma page — modifié" })).toBeVisible();
+  await expect(preview.getByText("Écrite à la main.")).toBeVisible(); // the rest is unchanged
+
+  // A change that does not apply is sent back once, then applied.
+  await send(page, "#cible-ratee");
+  await expect(page.getByText(/Correction automatique de « Page de bienvenue » : le texte à remplacer n°1/)).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Version affichée" })).toHaveValue("4");
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

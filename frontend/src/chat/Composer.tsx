@@ -44,7 +44,12 @@ type Draft = {
 };
 
 /** Lets the page hand files over (e.g. dropped anywhere in the conversation). */
-export type ComposerHandle = { addFiles: (files: File[]) => void };
+export type ComposerHandle = {
+  addFiles: (files: File[]) => void;
+  /** Puts `text` at the start of the message (unless it is there already) and focuses the
+   * input (step 38: « Demander une modification » adds "@art_x"). */
+  mention: (text: string) => void;
+};
 
 type ComposerProps = {
   ref?: Ref<ComposerHandle>;
@@ -159,7 +164,19 @@ export default function Composer({
     }
   }
 
-  useImperativeHandle(ref, () => ({ addFiles: (files) => allowFiles && addFiles(files) }));
+  useImperativeHandle(ref, () => ({
+    addFiles: (files) => allowFiles && addFiles(files),
+    mention: (mention) => {
+      const next = text.includes(mention) ? text : `${mention} ${text.trimStart()}`;
+      setText(next);
+      requestAnimationFrame(() => {
+        const field = fieldRef.current;
+        if (!field) return;
+        field.focus();
+        field.setSelectionRange(next.length, next.length);
+      });
+    },
+  }));
 
   function remove(key: number) {
     setDrafts((list) => list.filter((d) => d.key !== key));

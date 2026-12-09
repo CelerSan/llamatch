@@ -9,7 +9,7 @@ import {
   FileCode,
   FileText,
   Image,
-  PanelRight,
+  MessageSquareCode,
   Shapes,
   Table,
   TriangleAlert,
@@ -131,8 +131,16 @@ export default function ArtifactCard({ id, version, writing }: ArtifactCardProps
             {inline ? t("artifact.hide_here") : t("artifact.show_here")}
           </button>
         )}
-        {openable && (
-          <PanelRight size={16} aria-hidden className="shrink-0 text-fg-muted max-sm:hidden" />
+        {openable && panel.ask && (
+          <button
+            type="button"
+            onClick={() => panel.ask?.(id)}
+            aria-label={t("artifact.ask_change_of", { title: title ?? id })}
+            title={t("artifact.ask_change")}
+            className="inline-flex shrink-0 items-center rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+          >
+            <MessageSquareCode size={16} aria-hidden />
+          </button>
         )}
       </div>
       {problem && (

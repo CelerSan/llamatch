@@ -151,6 +151,9 @@ class Problem:
     version: int
     content: str
     error: str
+    # Step 38: a targeted change that could not be applied (content = the change written);
+    # `latest` = the version it was meant for, given back to the model to copy from.
+    latest: str | None = None
 
     def as_dict(self) -> dict[str, object]:
         return {"id": self.id, "version": self.version, "error": self.error}
@@ -187,9 +190,26 @@ def fix_request(problems: list[Problem]) -> str:
     """The one message asking the model to correct its artifacts (automatic correction)."""
     parts = [f"{FIX_MARKER}: these artifacts cannot be shown."]
     for p in problems:
-        parts.append(f'- {p.id} ({p.type}, "{p.title}"): {p.error}\nWhat you wrote:\n{p.content}')
+        title = p.title.replace("&", "&amp;").replace('"', "&quot;")
+        part = (
+            f'- {p.id} ({p.type}, "{p.title}"): {p.error}\n'
+            f'Opening tag to use: <artifact id="{p.id}" type="{p.type}" title="{title}">\n'
+            f"What you wrote:\n{p.content or '(no artifact)'}"
+        )
+        if p.latest is not None:
+            part += f"\nIts latest version (v{p.version}), unchanged:\n{p.latest}"
+        parts.append(part)
+    edits = any(p.latest is not None for p in problems)
     parts.append(
         "Write each of them again in full, corrected, with the same id, between <artifact> and "
-        "</artifact>. Before them, one short sentence at most; no other text."
+        "</artifact>"
+        + (
+            " (for a change that could not be applied, you may instead send a corrected "
+            "<artifact_edit> whose <old> texts are copied exactly from the latest version)"
+            if edits
+            else ""
+        )
+        + ". Write only the artifacts listed here: the others are right, do not write them "
+        "again. Before them, one short sentence at most; no other text."
     )
     return "\n\n".join(parts)

@@ -70,7 +70,16 @@
       "app_shape": "a mini-application must be {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} (texts)",
       "app_index": "the mini-application has no index.html file"
     },
-    "autofix_note": "Automatic correction of “{{title}}”: {{error}}"
+    "autofix_note": "Automatic correction of “{{title}}”: {{error}}",
+    "edit": {
+      "empty": "no <old>…</old><new>…</new> replacement was found in the change",
+      "excess": "too many replacements ({{max}} at most): write the whole artifact again instead",
+      "missing": "text to replace no. {{number}} is not in the latest version (v{{version}}): it must be copied from it exactly",
+      "repeated": "text to replace no. {{number}} is found {{count}} times in the latest version (v{{version}}): add text around it so that it is unique",
+      "unknown": "Change not possible: the artifact {{id}} does not exist in this conversation.",
+      "recalled_only": "you only recalled the artifact (self-closing tag): nothing changed. Write it again in full with the same id, or send an <artifact_edit>",
+      "not_written": "you wrote no new version of it: nothing changed. Write it again in full with the same id, or send an <artifact_edit>"
+    }
   },
   "attachments": {
     "no_image_no_sound": "The file holds neither images nor sound.",

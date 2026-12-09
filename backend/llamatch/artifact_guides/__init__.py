@@ -72,6 +72,11 @@ _CHANGE = re.compile(
 )
 
 
+def asks_change(message: str) -> bool:
+    """The message asks to change something (redo, fix, add…)."""
+    return bool(_CHANGE.search(message))
+
+
 @cache
 def _text(name: str) -> str:
     return files(__package__).joinpath(f"{name}.md").read_text(encoding="utf-8").strip()
@@ -104,9 +109,11 @@ def instructions(
     tools: bool = False,
     artifacts: bool = True,
     visuals: bool = False,
+    contents: str = "",
 ) -> str:
     """The bases (artifacts, visuals: the switches that are on), the modules asked for, then
-    the conversation's artifacts."""
+    the conversation's artifacts, and the content of those the user is talking about (step
+    38)."""
     parts = [base()] if artifacts else []
     if visuals:
         parts.append(visual_base())
@@ -121,6 +128,8 @@ def instructions(
     parts.extend(module(name) for name in modules)
     if known_list and artifacts:
         parts.append(f"Artifacts of this conversation:\n{known_list}")
+    if contents and artifacts:
+        parts.append(contents)
     return "\n\n".join(parts)
 
 

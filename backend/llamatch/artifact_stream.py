@@ -9,7 +9,9 @@ a second version of what it just created. An id is never taken from another user
 
 History: the references of past answers are sent back to the model as self-closing tags
 (`<artifact id="art_x" type="html" title="…" version="2" />`, see for_model()), never as
-`[[artifact:…]]`, which a model would copy.
+`[[artifact:…]]`, which a model would copy. A model may still copy the tag instead of writing
+a change: unchanged_targets() catches it (manual test of step 38; a plain-text note was tried
+and copied just as much, and then showed as raw text).
 """
 
 import asyncio
@@ -24,12 +26,14 @@ from sqlmodel import Session
 
 from llamatch import visuals
 from llamatch.artifact_checks import BROWSER_CHECKED, ChecksBroker, Problem, check
+from llamatch.artifact_edits import apply_edits
 from llamatch.artifact_parser import ArtifactParser, Event, Opening
 from llamatch.artifacts import (
     MAX_CONTENT_CHARS,
     add_version,
     artifacts_of,
     create_artifact,
+    get_version,
     latest_number,
     new_artifact_id,
 )
@@ -129,6 +133,7 @@ class _Writing:
     type: str | None  # None: to be guessed from the content
     title: str
     update: bool  # a new version of a known artifact
+    ignored: bool = False  # written during a correction, but not asked for: dropped
     chunks: list[str] = field(default_factory=list)
     size: int = 0
     too_long: bool = False
@@ -137,6 +142,15 @@ class _Writing:
 # Events carry "artifact_type", not "type" (the browser keeps "type" for the event's name).
 # What the recorder asks the caller to do: add text to the answer, or send an event.
 Output = tuple[str, str] | tuple[str, str, dict[str, Any]]
+
+
+@dataclass
+class _Edit:
+    """A targeted change being written (step 38): applied when its tag closes."""
+
+    model_id: str | None
+    chunks: list[str] = field(default_factory=list)
+    size: int = 0
 
 
 @dataclass
@@ -160,21 +174,36 @@ class ArtifactRecorder:
         artifacts: bool = True,
         visuals: bool = False,
         checks: ChecksBroker | None = None,
+        targets: list[str] | None = None,
+        change_asked: bool = False,
     ) -> None:
         """`checks` (step 36b): the browser checks what the server cannot (Mermaid); None when
         the browser does not, or when automatic correction is off."""
         self.engine = engine
         self.conversation_id = conversation_id
         self.message_id = message_id
-        tags = (("artifact",) if artifacts else ()) + (("visual",) if visuals else ())
+        tags = (("artifact", "artifact_edit") if artifacts else ()) + (
+            ("visual",) if visuals else ()
+        )
         self.parser = ArtifactParser(tags)
         self.writing: _Writing | None = None
         self.visual: _Visual | None = None
+        self.edit: _Edit | None = None
         self.checks = checks
         # Step 36b: versions that cannot be shown, and those the browser is checking.
         self.problems: list[Problem] = []
         self.pending: list[tuple[Problem, asyncio.Future[str | None]]] = []
         self.aliases: dict[str, str] = {}  # id written by the model → real id (this answer)
+        # Manual test of step 38: the artifacts the user asks to change (named with @, or open
+        # in the panel with a request to change), those this answer only recalled
+        # (self-closing tag) and those it wrote a version of.
+        self.targets = list(targets or [])
+        self.change_asked = change_asked
+        self.recalled: dict[str, str] = {}
+        self.written: set[str] = set()
+        # During an automatic correction: the only artifacts that may be written (the others
+        # are right; a local model tends to write them all again, and worse).
+        self.only: set[str] | None = None
         with Session(engine) as db:
             self.known = known_artifacts(db, conversation_id)
 
@@ -191,6 +220,16 @@ class ArtifactRecorder:
         for kind, value in events:
             if kind == "text":
                 out.append(("text", value))  # type: ignore[arg-type]
+            elif kind == "start" and value.tag == "artifact_edit":  # type: ignore[union-attr]
+                self.edit = _Edit(value.get("id"))  # type: ignore[union-attr]
+            elif kind == "delta" and self.edit is not None:
+                if self.edit.size < 2 * MAX_CONTENT_CHARS:
+                    self.edit.chunks.append(value)  # type: ignore[arg-type]
+                    self.edit.size += len(value)  # type: ignore[arg-type]
+            elif kind == "end" and self.edit is not None:
+                out.extend(self._apply_edit(bool(value)))
+            elif kind == "mention" and value.tag == "artifact_edit":  # type: ignore[union-attr]
+                pass  # an empty change: nothing to do
             elif kind == "start" and value.tag == "visual":  # type: ignore[union-attr]
                 self.visual = _Visual()
                 out.append(("text", visuals.start(visuals.clean_title(value.get("title")))))  # type: ignore[union-attr]
@@ -221,6 +260,9 @@ class ArtifactRecorder:
     def _start(self, opening: Opening) -> list[Output]:
         model_id = opening.get("id")
         existing = self._resolve(model_id)
+        if self.only is not None and existing not in self.only:
+            self.writing = _Writing(id="", type=None, title="", update=False, ignored=True)
+            return []
         if existing is not None:
             known = self.known[existing]
             title = opening.get("title")
@@ -263,7 +305,7 @@ class ArtifactRecorder:
 
     def _delta(self, text: str) -> list[Output]:
         w = self.writing
-        if w is None:
+        if w is None or w.ignored:
             return []
         room = MAX_CONTENT_CHARS - w.size
         if len(text) > room:
@@ -279,13 +321,58 @@ class ArtifactRecorder:
         if w is None:
             return []
         self.writing = None
+        if w.ignored:
+            return []
         incomplete = incomplete or w.too_long
         content = clean_content("".join(w.chunks))
+        return self._finish(w, content, incomplete)
+
+    def _apply_edit(self, incomplete: bool) -> list[Output]:
+        """Step 38: the replacements applied to the latest version make the next one. Refused
+        (no new version): the error is kept as a problem, sent back to the model if automatic
+        correction is on, and the answer points to the unchanged version."""
+        e = self.edit
+        self.edit = None
+        if e is None or incomplete:  # cut before its end: nothing is applied
+            return []
+        existing = self._resolve(e.model_id)
+        if self.only is not None and existing not in self.only:
+            return []
+        if existing is None:
+            note = t("artifacts.edit.unknown", id=(e.model_id or "?")[:40])
+            return [("text", f"\n\n_{note}_\n\n")]
+        known = self.known[existing]
+        with Session(self.engine) as db:
+            current = get_version(db, existing)
+        if current is None:
+            return []
+        written = "".join(e.chunks)
+        content, error = apply_edits(current.content, written, current.number)
+        if content is None:
+            self.problems.append(
+                Problem(
+                    existing,
+                    known.type,
+                    known.title,
+                    current.number,
+                    written.strip("\n"),
+                    error or "",
+                    latest=current.content,
+                )
+            )
+            return [("text", reference(existing, current.number))]
+        if len(content) > MAX_CONTENT_CHARS:
+            content = content[:MAX_CONTENT_CHARS]
+        w = _Writing(id=existing, type=known.type, title=known.title, update=True)
+        return self._finish(w, content, False)
+
+    def _finish(self, w: _Writing, content: str, incomplete: bool) -> list[Output]:
         kind = w.type or normalize_type(None, content)
         number = self._save(w, kind, content, incomplete)
         if number is None:  # the conversation was deleted meanwhile
             return []
         self.known[w.id] = Known(kind, w.title, number)
+        self.written.add(w.id)
         end: dict[str, Any] = {
             "id": w.id,
             "artifact_type": kind,
@@ -312,6 +399,36 @@ class ArtifactRecorder:
             if self.checks is not None:
                 self.checks.close(self.message_id, problem.id, problem.version)
         self.pending = []
+
+    def unchanged_targets(self) -> list[Problem]:
+        """Artifacts the user asked to change of which the answer wrote no new version (it
+        only recalled them, or the message asks for a change): nothing changed for the user,
+        so it is a problem to correct."""
+        found = []
+        already = {p.id for p in self.problems}  # e.g. a refused <artifact_edit>: said once
+        for artifact_id in self.targets:
+            recalled = artifact_id in self.recalled
+            if artifact_id in self.written or artifact_id in already:
+                continue
+            if not (recalled or self.change_asked):
+                continue
+            with Session(self.engine) as db:
+                current = get_version(db, artifact_id)
+            if current is None:
+                continue
+            known = self.known[artifact_id]
+            found.append(
+                Problem(
+                    artifact_id,
+                    known.type,
+                    known.title,
+                    current.number,
+                    self.recalled.get(artifact_id, ""),
+                    t("artifacts.edit.recalled_only" if recalled else "artifacts.edit.not_written"),
+                    latest=current.content,
+                )
+            )
+        return found
 
     def take_problems(self) -> list[Problem]:
         found, self.problems = self.problems, []
@@ -354,8 +471,14 @@ class ArtifactRecorder:
     def _mention(self, opening: Opening) -> list[Output]:
         """`<artifact id="…" />`: a reference to an existing artifact; dropped if unknown."""
         existing = self._resolve(opening.get("id"))
-        if existing is None:
+        if existing is None or (self.only is not None and existing not in self.only):
             return []
+        self.recalled.setdefault(
+            existing,
+            "<artifact "
+            + " ".join(f'{name}="{value}"' for name, value in opening.attributes.items())
+            + " />",
+        )
         latest = self.known[existing].latest
         asked = opening.get("version") or ""
         number = int(asked) if asked.isdigit() and 1 <= int(asked) <= latest else latest
@@ -380,11 +503,38 @@ def self_closing(artifact_id: str, known: Known | None, number: int) -> str:
     )
 
 
-def for_model(text: str, known: dict[str, Known]) -> str:
-    """An answer as sent back to the model: each reference becomes a self-closing tag."""
-    return REFERENCE.sub(
-        lambda m: self_closing(m.group(1), known.get(m.group(1)), int(m.group(2))), text
+def full_tag(artifact_id: str, known: Known, content: str) -> str:
+    return (
+        f'<artifact id="{artifact_id}" type="{known.type}" title="{_attribute(known.title)}">\n'
+        f"{content}\n</artifact>"
     )
+
+
+def for_model(
+    text: str, known: dict[str, Known], written: dict[str, tuple[int, str]] | None = None
+) -> str:
+    """An answer as sent back to the model: each reference becomes a self-closing tag.
+
+    Manual test of step 38 (Qwen, 15 changes in 5 conversations): a model copies the shape of
+    its past answers, so a past answer made of a self-closing tag taught it to answer "change
+    it" with that tag. So:
+    - `written` (artifact id → (version, content)): versions this answer wrote that are the
+      latest of an artifact the user talks about; they go back in full, as written;
+    - only the last reference to an artifact in an answer is kept (the one before an automatic
+      correction was the mistake)."""
+    written = written or {}
+    last = {m.group(1): m.start() for m in REFERENCE.finditer(text)}
+
+    def one(m: re.Match[str]) -> str:
+        artifact_id, number = m.group(1), int(m.group(2))
+        if last[artifact_id] != m.start():
+            return ""
+        k = known.get(artifact_id)
+        if k is not None and written.get(artifact_id, (0, ""))[0] == number:
+            return full_tag(artifact_id, k, written[artifact_id][1])
+        return self_closing(artifact_id, k, number)
+
+    return REFERENCE.sub(one, text)
 
 
 def artifacts_list(known: dict[str, Known]) -> str:

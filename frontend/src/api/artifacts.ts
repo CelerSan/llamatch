@@ -99,6 +99,10 @@ export const artifactDetailKeys = {
 export const readArtifact = (id: string, version: number | null = null) =>
   apiRequest<ArtifactDetail>(`/artifacts/${id}${version ? `?version=${version}` : ""}`);
 
+/** A new version written by the user (step 38: « Enregistrer » in the panel). */
+export const createVersion = (id: string, content: string) =>
+  apiRequest<ArtifactDetail>(`/artifacts/${id}/versions`, { method: "POST", json: { content } });
+
 /** Its history, oldest first, without the contents. */
 export const listVersions = (id: string) =>
   apiRequest<ArtifactVersionSummary[]>(`/artifacts/${id}/versions`);

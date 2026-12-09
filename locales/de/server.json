@@ -70,7 +70,16 @@
       "app_shape": "eine Mini-Anwendung muss {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} sein (Texte)",
       "app_index": "der Mini-Anwendung fehlt die Datei index.html"
     },
-    "autofix_note": "Automatische Korrektur von „{{title}}“: {{error}}"
+    "autofix_note": "Automatische Korrektur von „{{title}}“: {{error}}",
+    "edit": {
+      "empty": "in der Änderung wurde keine Ersetzung <old>…</old><new>…</new> gefunden",
+      "excess": "zu viele Ersetzungen (höchstens {{max}}): schreibe das Artefakt lieber ganz neu",
+      "missing": "der zu ersetzende Text Nr. {{number}} steht nicht in der letzten Version (v{{version}}): er muss genau daraus kopiert werden",
+      "repeated": "der zu ersetzende Text Nr. {{number}} steht {{count}}-mal in der letzten Version (v{{version}}): füge Text darum herum hinzu, damit er eindeutig ist",
+      "unknown": "Änderung nicht möglich: Das Artefakt {{id}} gibt es in dieser Unterhaltung nicht.",
+      "recalled_only": "du hast das Artefakt nur erwähnt (selbstschließendes Tag): nichts hat sich geändert. Schreibe es vollständig mit derselben id neu, oder sende ein <artifact_edit>",
+      "not_written": "du hast keine neue Version geschrieben: nichts hat sich geändert. Schreibe es vollständig mit derselben id neu, oder sende ein <artifact_edit>"
+    }
   },
   "attachments": {
     "no_image_no_sound": "Die Datei enthält weder Bild noch Ton.",

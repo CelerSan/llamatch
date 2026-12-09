@@ -16,6 +16,7 @@ the content, ("end", bool incomplete), ("mention", Opening).
 
 Step 36a: the same reading serves `<visual title="…">…</visual>` (a visual shown in the
 answer); `Opening.tag` says which tag was found. The parser looks only for the tags it is given.
+Step 38: `<artifact_edit id="…">…</artifact_edit>` (targeted changes) is read the same way.
 """
 
 import re
@@ -125,7 +126,8 @@ class ArtifactParser:
             self._emit_text(out, self._buffer[: len(self._buffer) - keep])
             self._buffer = self._buffer[len(self._buffer) - keep :]
             return False
-        index, opener, tag_name = min(found)
+        # At the same place, the longest name wins ("<artifact_edit" over "<artifact").
+        index, opener, tag_name = min(found, key=lambda f: (f[0], -len(f[1])))
         self._emit_text(out, self._buffer[:index])
         self._buffer = self._buffer[index:]
         after = self._buffer[len(opener) : len(opener) + 1]

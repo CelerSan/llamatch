@@ -76,6 +76,7 @@ function ConversationView({ id }: { id: string }) {
       shown: shownArtifact,
       open: (artifactId: string, version: number | null) =>
         setPanel({ conversation: id, id: artifactId, version }),
+      ask: (artifactId: string) => composerRef.current?.mention(`@${artifactId}`),
     }),
     [shownArtifact, id],
   );
@@ -94,6 +95,15 @@ function ConversationView({ id }: { id: string }) {
     () => new Map((artifactList.data ?? []).map((a) => [a.id, a])),
     [artifactList.data],
   );
+  // Step 38: a new version of the artifact open in the panel (written by the model, or saved)
+  // is shown at once.
+  const shownLatest = shownArtifact ? artifactsById.get(shownArtifact.id)?.latest_version : undefined;
+  const [followed, setFollowed] = useState<{ id: string; latest: number } | null>(null);
+  if (shownArtifact && shownLatest !== undefined && (followed?.id !== shownArtifact.id || followed.latest !== shownLatest)) {
+    if (followed?.id === shownArtifact.id && shownLatest > followed.latest)
+      setPanel({ ...shownArtifact, version: shownLatest });
+    setFollowed({ id: shownArtifact.id, latest: shownLatest });
+  }
   const lastModel =
     query.data?.last_provider_id != null && query.data.last_model
       ? { provider_id: query.data.last_provider_id, model_id: query.data.last_model }
@@ -137,6 +147,7 @@ function ConversationView({ id }: { id: string }) {
     artifacts?: boolean;
     visuals?: boolean;
     autofix?: boolean;
+    open_artifact?: string;
   } {
     return {
       ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
@@ -144,6 +155,8 @@ function ConversationView({ id }: { id: string }) {
       ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
       ...(visualsChoice !== null ? { visuals: visualsChoice } : {}),
       ...(autofixChoice !== null ? { autofix: autofixChoice } : {}),
+      // Step 38: the model gets the latest version of the artifact open in the panel.
+      ...(shownArtifact ? { open_artifact: shownArtifact.id } : {}),
     };
   }
 
@@ -381,6 +394,7 @@ function ConversationView({ id }: { id: string }) {
           shown={shownArtifact}
           onVersion={(version) => setPanel({ ...shownArtifact, version })}
           onClose={closePanel}
+          onAsk={(artifactId) => composerRef.current?.mention(`@${artifactId}`)}
         />
       )}
       {treeOpen && (

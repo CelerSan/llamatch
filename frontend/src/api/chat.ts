@@ -87,6 +87,8 @@ export interface SendMessageInput {
   visuals?: boolean;
   /** « Corriger automatiquement » switch (step 36b), saved with the conversation. */
   autofix?: boolean;
+  /** The artifact open in the side panel (step 38). */
+  open_artifact?: string;
 }
 
 /** An artifact the model is writing (step 34), from artifact_start to artifact_end. */
@@ -206,6 +208,7 @@ export function regenerateMessage(
     artifacts?: boolean;
     visuals?: boolean;
     autofix?: boolean;
+    open_artifact?: string;
   },
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,

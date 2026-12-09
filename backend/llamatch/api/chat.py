@@ -12,8 +12,16 @@ from llamatch import model_library, video_cost
 from llamatch import tools as tool_engine
 from llamatch.api.conversations import OwnConversation
 from llamatch.app_settings import media_history
-from llamatch.artifact_guide import artifact_instructions, latest_type, modules_for
-from llamatch.artifact_guides import guide_tool
+from llamatch.artifact_guide import (
+    artifact_contents,
+    artifact_instructions,
+    contents_budget,
+    latest_type,
+    mentioned,
+    modules_for,
+    written_in_history,
+)
+from llamatch.artifact_guides import asks_change, guide_tool
 from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
 from llamatch.attachments import attachments_of
 from llamatch.auth import CurrentUser, SessionDep
@@ -94,6 +102,8 @@ class ModelChoice(BaseModel):
     autofix: bool | None = None
     # The browser checks Mermaid artifacts and sends the result (step 36b).
     checks: bool = False
+    # The artifact open in the side panel (step 38): its latest version is given to the model.
+    open_artifact: str | None = Field(default=None, max_length=20)
 
     _model = field_validator("model")(check_model_id)
 
@@ -158,6 +168,7 @@ def answer(
     visuals: bool | None = None,
     autofix: bool | None = None,
     checks: bool = False,
+    open_artifact: str | None = None,
 ) -> ChatStreamResponse:
     """Creates the answer to `user_message` (a new branch if it already has one), makes it the
     branch shown, and streams it."""
@@ -248,26 +259,49 @@ def answer(
         note = tool_engine.tool_note()
         prompt = f"{settings.system_prompt}\n\n{note}" if settings.system_prompt else note
         settings = dataclasses.replace(settings, system_prompt=prompt)
+    # The administrator's maximum context, else the one the server announces.
+    if settings.max_context is None:
+        announced = state.model_catalog.context_length(provider.id, model)
+        settings = dataclasses.replace(settings, max_context=announced)
     # Artifacts (step 34): the model is told how to write them, with the conversation's list;
-    # the detailed rules of a type only when the message calls for them (step 36).
+    # the detailed rules of a type only when the message calls for them (step 36); the
+    # latest content of the artifacts the user names or has open (step 38).
     known = known_artifacts(db, conversation.id)
+    targets: list[str] = []
+    path = path_to(db, conversation, user_message.id)
+    written: dict[int, dict[str, tuple[int, str]]] = {}
     if conversation.artifacts_enabled or conversation.visuals_enabled:  # visuals: step 36a
-        modules = modules_for(user_message.content or "", latest_type(db, conversation.id))
+        message = user_message.content or ""
+        talked_about = mentioned(message, open_artifact, known)
+        # The ones to change: named with @, or open in the panel with a request to change.
+        targets = [
+            i
+            for i in talked_about
+            if f"@{i}" in message or (i == open_artifact and asks_change(message))
+        ]
+        latest = known[talked_about[0]].type if talked_about else latest_type(db, conversation.id)
+        modules = modules_for(message, latest)
         offered = tools is not None and "read_artifact_guide" in tools.registry.tools
+        written, budget = written_in_history(
+            db,
+            talked_about,
+            {m.id for m in path},
+            contents_budget(settings.max_context, settings.max_tokens),
+        )
+        inline = {i for by_answer in written.values() for i in by_answer}
+        contents = artifact_contents(
+            db, [i for i in talked_about if i not in inline], known, budget
+        )
         guide = artifact_instructions(
             known,
             modules,
             tools=offered,
             artifacts=conversation.artifacts_enabled,
             visuals=conversation.visuals_enabled,
+            contents=contents,
         )
         prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
         settings = dataclasses.replace(settings, system_prompt=prompt)
-    # The administrator's maximum context, else the one the server announces.
-    if settings.max_context is None:
-        announced = state.model_catalog.context_length(provider.id, model)
-        settings = dataclasses.replace(settings, max_context=announced)
-    path = path_to(db, conversation, user_message.id)
     files = attachments_of(db, [m.id for m in path if m.role == MessageRole.USER])
     system_tokens = (
         estimate_tokens({"role": "system", "content": settings.system_prompt})
@@ -290,6 +324,7 @@ def answer(
         adjustments=adjustments,
         tools_offered=tools is not None,
         artifacts=known,
+        written=written,
     )
     request_to_llm = prepare_request(past, settings, adjustments)
     if tools is not None and tools.registry.tools:
@@ -323,6 +358,8 @@ def answer(
                     checks=(
                         state.artifact_checks if checks and conversation.autofix_enabled else None
                     ),
+                    targets=targets,
+                    change_asked=asks_change(user_message.content or ""),
                 )
                 if conversation.artifacts_enabled or conversation.visuals_enabled
                 else None
@@ -413,6 +450,7 @@ def send_message(
         visuals=payload.visuals,
         autofix=payload.autofix,
         checks=payload.checks,
+        open_artifact=payload.open_artifact,
     )
 
 
@@ -483,4 +521,5 @@ def regenerate(
         visuals=payload.visuals,
         autofix=payload.autofix,
         checks=payload.checks,
+        open_artifact=payload.open_artifact,
     )

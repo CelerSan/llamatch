@@ -70,7 +70,16 @@
       "app_shape": "una mini-aplicación debe ser {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} (textos)",
       "app_index": "falta el archivo index.html de la mini-aplicación"
     },
-    "autofix_note": "Corrección automática de «{{title}}»: {{error}}"
+    "autofix_note": "Corrección automática de «{{title}}»: {{error}}",
+    "edit": {
+      "empty": "no se encontró ningún reemplazo <old>…</old><new>…</new> en la modificación",
+      "excess": "demasiados reemplazos ({{max}} como máximo): reescribe mejor el artefacto completo",
+      "missing": "el texto a reemplazar n.º {{number}} no está en la última versión (v{{version}}): debe copiarse exactamente de ella",
+      "repeated": "el texto a reemplazar n.º {{number}} aparece {{count}} veces en la última versión (v{{version}}): añade texto alrededor para que sea único",
+      "unknown": "Modificación imposible: el artefacto {{id}} no existe en esta conversación.",
+      "recalled_only": "solo recordaste el artefacto (etiqueta que se cierra sola): nada cambió. Escríbelo completo con el mismo id, o envía un <artifact_edit>",
+      "not_written": "no escribiste ninguna versión nueva: nada cambió. Escríbelo completo con el mismo id, o envía un <artifact_edit>"
+    }
   },
   "attachments": {
     "no_image_no_sound": "El archivo no contiene ni imagen ni sonido.",

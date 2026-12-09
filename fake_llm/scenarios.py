@@ -237,6 +237,26 @@ _BROKEN = {
 }
 
 
+# Step 38: targeted changes. The content Llamatch gives (<artifact_content>) is read to copy
+# an exact <old> text: the first <h1> line (else the first line) gets " — modifié".
+_CONTENT = re.compile(
+    r'<artifact_content id="(art_\w+)"[^>]*>\n(.*?)\n</artifact_content>', re.DOTALL
+)
+# Since the manual test of step 38, the last version the model wrote goes back in full in its
+# past answer instead.
+_WRITTEN = re.compile(
+    r'<artifact id="(art_\w+)" type="[^"]*" title="[^"]*">\n(.*?)\n</artifact>', re.DOTALL
+)
+_LATEST = re.compile(r"Its latest version \(v\d+\), unchanged:\n(.*?)\n\nWrite each", re.DOTALL)
+
+
+def targeted_edit(artifact_id: str, content: str) -> str:
+    lines = [line for line in content.split("\n") if line.strip()]
+    old = next((line for line in lines if "<h1>" in line), lines[0] if lines else "")
+    new = old.replace("</h1>", " — modifié</h1>") if "</h1>" in old else f"{old} — modifié"
+    return f'<artifact_edit id="{artifact_id}"><old>{old}</old><new>{new}</new></artifact_edit>'
+
+
 def fix_answer(last_user: str) -> str:
     """The correction asked by Llamatch: each artifact named (recognised by its title) is
     written again with its id; « Graphique toujours cassé » is wrong again (there is no second
@@ -247,6 +267,10 @@ def fix_answer(last_user: str) -> str:
         "Graphique toujours cassé": ("chartjs", BROKEN_JSON),
         "Compteur à corriger": ("react", REACT_COUNTER),
     }
+    latest = _LATEST.search(last_user)
+    if latest:  # a change that could not be applied: sent again, copied from the latest
+        art_id = _FIX_ID.findall(last_user)[0][0]
+        return "Voici la modification corrigée.\n\n" + targeted_edit(art_id, latest.group(1))
     parts = []
     for art_id, title in _FIX_ID.findall(last_user):
         if title in fixed:
@@ -333,11 +357,14 @@ ARTIFACT_HELP = (
     "tableau), « #consignes » (règles détaillées reçues), « #casse-json », « #casse-mermaid » "
     "(artefact invalide, corrigé à la relance), « #casse-json-toujours » (jamais corrigé), "
     "« #react » (compteur React), « #react-casse » (JSX invalide, corrigé à la relance), "
-    "« #react-erreur » (erreur à l'exécution) ou « #miniapp » (application en plusieurs fichiers)."
+    "« #react-erreur » (erreur à l'exécution), « #miniapp » (application en plusieurs fichiers), "
+    "« #cible » (modification ciblée du titre de l'artefact nommé avec @ ou ouvert) ou "
+    "« #cible-ratee » (modification refusée, corrigée à la relance) ou « #rappel » (rappelle "
+    "seulement l'artefact nommé au lieu de le modifier)."
 )
 
 
-def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
+def artifact_answer(last_user: str, system: str, past: str = "") -> tuple[str, bool]:
     """(answer, cut) of fake-artifact. Without Llamatch's artifact instructions in the system
     prompt (« Artefacts » switched off), it writes no artifact."""
     visual = visual_answer(last_user.lower(), system)
@@ -393,6 +420,24 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
         if not known:
             return "fake-artifact : aucun artefact à rappeler.", False
         return f'Pour rappel, voici le dernier artefact :\n\n<artifact id="{known[-1]}" />', False
+    if "#rappel" in lower:  # only recalls the artifact named (seen with Qwen, step 38)
+        given = _CONTENT.findall(system) + _WRITTEN.findall(past)
+        if not given:
+            return "fake-artifact : aucun artefact nommé.", False
+        return f'<artifact id="{given[0][0]}" version="1" />', False
+    if "#cible" in lower:
+        given = _CONTENT.findall(system) + _WRITTEN.findall(past)[-1:]
+        if not given and not known:
+            return "fake-artifact : aucun artefact à modifier.", False
+        art_id, content = given[0] if given else (known[-1], "<h1>Bonjour</h1>")
+        if "#cible-ratee" in lower:
+            edit = (
+                f'<artifact_edit id="{art_id}"><old><h1>Texte absent</h1></old>'
+                "<new><h1>Rien</h1></new></artifact_edit>"
+            )
+        else:
+            edit = targeted_edit(art_id, content)
+        return f"Je change seulement le titre.\n\n{edit}\n\nC'est fait.", False
     if "modifie" in lower:
         if not known:
             return "fake-artifact : aucun artefact à modifier.", False

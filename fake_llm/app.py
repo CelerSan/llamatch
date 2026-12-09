@@ -267,7 +267,10 @@ def build_answer(
         system = next(
             (text_of(m.get("content")) for m in messages if m.get("role") == "system"), ""
         )
-        content, cut = artifact_answer(last_user, system)
+        past = "\n\n".join(
+            text_of(m.get("content")) for m in messages if m.get("role") == "assistant"
+        )
+        content, cut = artifact_answer(last_user, system, past)
         return Answer(content, cut=cut)
     if model == "fake-tools":
         return tools_answer(messages, tools or [], last_user)

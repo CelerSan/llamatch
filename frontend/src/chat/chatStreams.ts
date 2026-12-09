@@ -9,7 +9,7 @@ import {
   type ToolCallRecord,
   toolRounds,
 } from "../api/chat.ts";
-import { artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
+import { artifactDetailKeys, artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
 import { checkArtifact } from "../artifacts/browserCheck.ts";
 import { ApiError } from "../api/client.ts";
 import {
@@ -73,6 +73,7 @@ export type StreamRequest =
       artifacts?: boolean;
       visuals?: boolean;
       autofix?: boolean;
+      open_artifact?: string;
     };
 
 type Listener = () => void;
@@ -219,6 +220,9 @@ export class ChatStreams {
     conversationId: string,
     event: Extract<ChatEvent, { type: "artifact_end" }>,
   ) {
+    // Step 38: its history and "latest" are read again (the panel may show them).
+    void this.queryClient.invalidateQueries({ queryKey: artifactDetailKeys.versions(event.id) });
+    void this.queryClient.invalidateQueries({ queryKey: artifactDetailKeys.version(event.id, null) });
     this.queryClient.setQueryData<ArtifactSummary[]>(artifactKeys.list(conversationId), (list) => {
       if (!list) return list;
       const now = new Date().toISOString();
@@ -305,6 +309,7 @@ export class ChatStreams {
             ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
             ...(request.visuals !== undefined ? { visuals: request.visuals } : {}),
             ...(request.autofix !== undefined ? { autofix: request.autofix } : {}),
+            ...(request.open_artifact !== undefined ? { open_artifact: request.open_artifact } : {}),
           },
           onEvent,
           controller.signal,

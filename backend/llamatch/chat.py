@@ -93,6 +93,7 @@ def history(
     adjustments: list[int] | None = None,
     tools_offered: bool = False,
     artifacts: dict[str, Known] | None = None,
+    written: dict[int, dict[str, tuple[int, str]]] | None = None,
 ) -> tuple[list[ChatMessage], list[Truncation]]:
     """The conversation sent to the LLM, and the files cut down in its last message.
 
@@ -162,7 +163,7 @@ def history(
         if m.role == MessageRole.ASSISTANT:  # past visuals, without their content (step 36a)
             text = visuals.for_model(text)
         if m.role == MessageRole.ASSISTANT and artifacts is not None:
-            text = for_model(text, artifacts)
+            text = for_model(text, artifacts, (written or {}).get(m.id))
         if rounds and not tools_offered:
             text = "\n\n".join([tool_summary(rounds), text] if text else [tool_summary(rounds)])
         if include_reasoning and m.role == MessageRole.ASSISTANT and m.reasoning:
@@ -580,7 +581,7 @@ async def answer_stream(
         if artifacts is not None and recorder.error is None:
             async for line in _await_checks(artifacts):
                 yield line
-            problems = artifacts.take_problems()
+            problems = artifacts.unchanged_targets() + artifacts.take_problems()
             if problems and autofix and client is not None:
                 async for line in _correct(
                     artifacts, problems, recorder, client, messages, params, assistant_message
@@ -684,6 +685,7 @@ async def _correct(
         {"role": "user", "content": fix_request(problems)},
     ]
     plain = {k: v for k, v in (params or {}).items() if k not in ("tools", "tool_choice")}
+    artifacts.only = {p.id for p in problems}  # the right ones are not written again
     events = client.stream_chat(asked, assistant_message.model or "", plain or None)
     try:
         async for event in events:
@@ -701,12 +703,15 @@ async def _correct(
         await events.aclose()
     for shown in _shown(artifacts.flush(), recorder):
         yield shown
+    artifacts.only = None
     async for line in _await_checks(artifacts):
         yield line
     # Still wrong: what the correction wrote wrong, and what it did not write again.
     left = artifacts.take_problems() + [
         p for p in problems if artifacts.known[p.id].latest == p.version
     ]
+    # A change refused twice (step 38) is the same problem twice: said once.
+    left = list({(p.id, p.version): p for p in left}.values())
     if left:
         recorder.extra["artifact_problems"] = [p.as_dict() for p in left]
 
