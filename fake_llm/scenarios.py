@@ -167,6 +167,39 @@ _DRAWINGS = {
 # Step 36: the detailed rules received with the instructions (« ## Rules for <type> »).
 _RULES = re.compile(r"^## Rules for (\w+) artifacts", re.MULTILINE)
 
+# Step 36b: artifacts that fail Llamatch's checks, and their correction (asked by a message
+# starting with FIX_MARKER, see backend/llamatch/artifact_checks.py).
+FIX_MARKER = "Llamatch checked what you just wrote"
+_FIX_ID = re.compile(r'^- (art_\w+) \(\w+, "([^"\n]+)"\)', re.MULTILINE)
+BROKEN_JSON = '{"type": "bar", "data": {"labels": ["Janvier", "Février"] "datasets": []}}'
+BROKEN_FLOW = "flowchart LR\n  A[Commande] --> B[Cuisine\n  B ==>> C"
+_BROKEN = {
+    "#casse-json-toujours": ("art_toujours", "chartjs", "Graphique toujours cassé", BROKEN_JSON),
+    "#casse-json": ("art_ventes_casse", "chartjs", "Ventes à corriger", BROKEN_JSON),
+    "#casse-mermaid": ("art_flux_casse", "mermaid", "Flux à corriger", BROKEN_FLOW),
+}
+
+
+def fix_answer(last_user: str) -> str:
+    """The correction asked by Llamatch: each artifact named (recognised by its title) is
+    written again with its id; « Graphique toujours cassé » is wrong again (there is no second
+    correction)."""
+    fixed = {
+        "Ventes à corriger": ("chartjs", CHART),
+        "Flux à corriger": ("mermaid", MERMAID),
+        "Graphique toujours cassé": ("chartjs", BROKEN_JSON),
+    }
+    parts = []
+    for art_id, title in _FIX_ID.findall(last_user):
+        if title in fixed:
+            kind, content = fixed[title]
+            tag = f'<artifact id="{art_id}" type="{kind}" title="{title}">'
+            parts.append(f"{tag}\n{content}\n</artifact>")
+    if not parts:
+        return "fake-artifact : je ne sais pas corriger cet artefact."
+    return "Voici la version corrigée.\n\n" + "\n\n".join(parts)
+
+
 # Step 36a: visuals, drawn in the answer (first line of Llamatch's visual instructions).
 VISUAL_MARKER = "# Visuals"
 
@@ -239,7 +272,8 @@ ARTIFACT_HELP = (
     "(réponse coupée au milieu d'un artefact), « #mention » (rappel du dernier artefact), "
     "« #piege » (page qui tente de sortir de son cadre), « #svg » (image avec un script), "
     "« #mermaid », « #mermaid-casse », « #chart », « #vega », « #table » (diagramme, graphique, "
-    "tableau) ou « #consignes » (règles détaillées reçues)."
+    "tableau), « #consignes » (règles détaillées reçues), « #casse-json », « #casse-mermaid » "
+    "(artefact invalide, corrigé à la relance) ou « #casse-json-toujours » (jamais corrigé)."
 )
 
 
@@ -251,8 +285,14 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
         return visual
     if ARTIFACT_MARKER not in system:
         return "fake-artifact : aucune consigne d'artefacts reçue, je réponds sans artefact.", False
+    if last_user.startswith(FIX_MARKER):
+        return fix_answer(last_user), False
     lower = last_user.lower()
     known = _KNOWN_ARTIFACT.findall(system)
+    for keyword, (art_id, art_type, title, content) in _BROKEN.items():
+        if keyword in lower:
+            tag = f'<artifact id="{art_id}" type="{art_type}" title="{title}">'
+            return f"Voici : {title.lower()}.\n\n{tag}\n{content}\n</artifact>", False
     if "#incomplet" in lower:
         return (
             "Je commence une page.\n\n"

@@ -50,6 +50,8 @@ export default function NewChatPage() {
   const [artifacts, setArtifacts] = useState(true);
   // « Visuels » (step 36a): the same.
   const [visuals, setVisuals] = useState(true);
+  // « Corriger automatiquement » (step 36b): the same.
+  const [autofix, setAutofix] = useState(true);
 
   function onSend(text: string, attachments: Attachment[]) {
     const model = choice.selected;
@@ -71,6 +73,7 @@ export default function NewChatPage() {
             ...(level !== "auto" ? { reasoning_level: level } : {}),
             artifacts,
             visuals,
+            autofix,
           },
           model.provider_name,
           attachments,
@@ -121,6 +124,8 @@ export default function NewChatPage() {
                 onArtifactsChange={setArtifacts}
                 visualsOn={visuals}
                 onVisualsChange={setVisuals}
+                autofixOn={autofix}
+                onAutofixChange={setAutofix}
               />
             </>
           }

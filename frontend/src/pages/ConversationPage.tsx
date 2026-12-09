@@ -66,6 +66,8 @@ function ConversationView({ id }: { id: string }) {
   const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
   // « Visuels » switch (step 36a): the same.
   const [visualsChoice, setVisuals] = useState<boolean | null>(null);
+  // « Corriger automatiquement » switch (step 36b): the same.
+  const [autofixChoice, setAutofix] = useState<boolean | null>(null);
   // Artifact shown in the side panel (step 35), for this conversation only.
   const [panel, setPanel] = useState<(ArtifactPanelState & { conversation: string }) | null>(null);
   const shownArtifact = panel?.conversation === id ? panel : null;
@@ -128,17 +130,20 @@ function ConversationView({ id }: { id: string }) {
   const closePanel = useCallback(() => setPanel(null), []);
   const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
   const visualsOn = visualsChoice ?? query.data?.visuals_enabled ?? true;
+  const autofixOn = autofixChoice ?? query.data?.autofix_enabled ?? true;
   function mcpField(): {
     mcp_tools?: boolean;
     reasoning_level?: ReasoningLevel;
     artifacts?: boolean;
     visuals?: boolean;
+    autofix?: boolean;
   } {
     return {
       ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
       ...(levelChoice !== null ? { reasoning_level: levelChoice } : {}),
       ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
       ...(visualsChoice !== null ? { visuals: visualsChoice } : {}),
+      ...(autofixChoice !== null ? { autofix: autofixChoice } : {}),
     };
   }
 
@@ -361,6 +366,8 @@ function ConversationView({ id }: { id: string }) {
                 onArtifactsChange={setArtifacts}
                 visualsOn={visualsOn}
                 onVisualsChange={setVisuals}
+                autofixOn={autofixOn}
+                onAutofixChange={setAutofix}
               />
             </>
           }

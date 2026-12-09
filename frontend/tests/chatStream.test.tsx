@@ -163,7 +163,7 @@ describe("sending and streaming", () => {
     expect(screen.getByText("Réponse en cours…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Arrêter la réponse" })).toBeInTheDocument();
     expect(field).toHaveValue("");
-    expect(body).toEqual({ content: "bonjour", provider_id: 3, model: "fake-echo", client: CLIENT });
+    expect(body).toEqual({ content: "bonjour", provider_id: 3, model: "fake-echo", client: CLIENT, checks: true });
 
     middle.open();
     expect(await screen.findByText("Écho : bonjour")).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("sending and streaming", () => {
     await user.keyboard("qwen{Enter}");
     expect(screen.getByRole("button", { name: "Modèle : Qwen3.6-35B-A3B (Qwen 35B)" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Message" }), "salut{Enter}");
-    await waitFor(() => expect(body).toEqual({ content: "salut", provider_id: 2, model: "Qwen3.6-35B-A3B", client: CLIENT }));
+    await waitFor(() => expect(body).toEqual({ content: "salut", provider_id: 2, model: "Qwen3.6-35B-A3B", client: CLIENT, checks: true }));
     unmount();
 
     renderAppAt("/c/7");

@@ -112,7 +112,7 @@ describe("regenerating an answer", () => {
     expect(await screen.findByText("Écho : Bérénice")).toBeInTheDocument();
     expect(screen.queryByText("Écho : Alice")).not.toBeInTheDocument(); // replaced on screen…
     expect(state.regenerated).toEqual([
-      { url: expect.stringContaining("/api/messages/2/regenerate"), body: { provider_id: 3, model: "fake-echo", client: CLIENT } },
+      { url: expect.stringContaining("/api/messages/2/regenerate"), body: { provider_id: 3, model: "fake-echo", client: CLIENT, checks: true } },
     ]);
     // …while it is written, variants and regeneration wait.
     const nav = screen.getByRole("group", { name: "Variantes" });
@@ -151,7 +151,7 @@ describe("retrying from the question", () => {
     expect(within(question).queryByRole("button", { name: /Dupliquer/ })).not.toBeInTheDocument();
     await user.click(within(question).getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByText("Écho : Bérénice")).toBeInTheDocument();
-    expect(state.regenerated).toEqual([{ provider_id: 3, model: "fake-echo", client: CLIENT }]);
+    expect(state.regenerated).toEqual([{ provider_id: 3, model: "fake-echo", client: CLIENT, checks: true }]);
   });
 
   it("is unavailable while the question has no saved answer", async () => {

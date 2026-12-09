@@ -29,6 +29,7 @@ from llamatch.api import setup as setup_api
 from llamatch.api import tools as tools_api
 from llamatch.api import transcription as transcription_api
 from llamatch.api import tts as tts_api
+from llamatch.artifact_checks import ChecksBroker
 from llamatch.attachments import remove_unused_files
 from llamatch.auth import LoginRateLimiter, OriginCheckMiddleware, current_session
 from llamatch.config import get_settings
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     # Shared model-list cache; tests replace its transport to reach the in-memory fake LLM.
     app.state.model_catalog = ModelCatalog()
     app.state.approvals = ApprovalBroker()  # tool calls waiting for the user (step 32b)
+    app.state.artifact_checks = ChecksBroker()  # Mermaid checked by the browser (step 36b)
     app.add_middleware(OriginCheckMiddleware)
     # Step 33b: bodies too big refused before being read; security headers on every
     # response (inside ProxyHeadersMiddleware, so that HSTS sees the browser's https).

@@ -110,7 +110,7 @@ describe("adding images to a message", () => {
     await user.type(screen.getByRole("textbox", { name: "Message" }), "#image{Enter}");
     await waitFor(() =>
       expect(state.posted).toEqual([
-        { content: "#image", provider_id: 3, model: "fake-echo", attachment_ids: [51], client: CLIENT },
+        { content: "#image", provider_id: 3, model: "fake-echo", attachment_ids: [51], client: CLIENT, checks: true },
       ]),
     );
     // Shown in the thread at once; the input is emptied.

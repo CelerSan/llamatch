@@ -12,6 +12,7 @@ History: the references of past answers are sent back to the model as self-closi
 `[[artifact:…]]`, which a model would copy.
 """
 
+import asyncio
 import html
 import logging
 import re
@@ -22,6 +23,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session
 
 from llamatch import visuals
+from llamatch.artifact_checks import BROWSER_CHECKED, ChecksBroker, Problem, check
 from llamatch.artifact_parser import ArtifactParser, Event, Opening
 from llamatch.artifacts import (
     MAX_CONTENT_CHARS,
@@ -157,7 +159,10 @@ class ArtifactRecorder:
         message_id: int,
         artifacts: bool = True,
         visuals: bool = False,
+        checks: ChecksBroker | None = None,
     ) -> None:
+        """`checks` (step 36b): the browser checks what the server cannot (Mermaid); None when
+        the browser does not, or when automatic correction is off."""
         self.engine = engine
         self.conversation_id = conversation_id
         self.message_id = message_id
@@ -165,6 +170,10 @@ class ArtifactRecorder:
         self.parser = ArtifactParser(tags)
         self.writing: _Writing | None = None
         self.visual: _Visual | None = None
+        self.checks = checks
+        # Step 36b: versions that cannot be shown, and those the browser is checking.
+        self.problems: list[Problem] = []
+        self.pending: list[tuple[Problem, asyncio.Future[str | None]]] = []
         self.aliases: dict[str, str] = {}  # id written by the model → real id (this answer)
         with Session(engine) as db:
             self.known = known_artifacts(db, conversation_id)
@@ -277,20 +286,36 @@ class ArtifactRecorder:
         if number is None:  # the conversation was deleted meanwhile
             return []
         self.known[w.id] = Known(kind, w.title, number)
-        return [
-            (
-                "event",
-                "artifact_end",
-                {
-                    "id": w.id,
-                    "artifact_type": kind,
-                    "title": w.title,
-                    "version": number,
-                    "incomplete": incomplete,
-                },
-            ),
-            ("text", reference(w.id, number)),
-        ]
+        end: dict[str, Any] = {
+            "id": w.id,
+            "artifact_type": kind,
+            "title": w.title,
+            "version": number,
+            "incomplete": incomplete,
+        }
+        if not incomplete:  # an incomplete one is known to be cut: nothing to correct
+            error = check(kind, content)
+            if error:
+                self.problems.append(Problem(w.id, kind, w.title, number, content, error))
+            elif kind in BROWSER_CHECKED and self.checks is not None:
+                future = self.checks.open(self.message_id, w.id, number)
+                self.pending.append((Problem(w.id, kind, w.title, number, content, ""), future))
+                end["check"] = kind  # the browser checks it and sends the result
+        return [("event", "artifact_end", end), ("text", reference(w.id, number))]
+
+    def settle_checks(self) -> None:
+        """The browser's results that arrived become problems; the others are given up."""
+        for problem, future in self.pending:
+            if future.done() and future.result():
+                problem.error = future.result() or ""
+                self.problems.append(problem)
+            if self.checks is not None:
+                self.checks.close(self.message_id, problem.id, problem.version)
+        self.pending = []
+
+    def take_problems(self) -> list[Problem]:
+        found, self.problems = self.problems, []
+        return found
 
     def _save(self, w: _Writing, kind: str, content: str, incomplete: bool) -> int | None:
         with Session(self.engine) as db:

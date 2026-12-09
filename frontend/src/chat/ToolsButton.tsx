@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, ChevronRight, Globe, Plug, Shapes, Sparkles, Wrench } from "lucide-react";
+import { Calculator, ChevronRight, Globe, Plug, Shapes, Sparkles, WandSparkles, Wrench } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { AvailableModel } from "../api/chat.ts";
 import { modelSettingsKey, saveMySettings, type SettingsForModel } from "../api/modelSettings.ts";
@@ -134,6 +134,8 @@ export default function ToolsButton({
   onArtifactsChange,
   visualsOn,
   onVisualsChange,
+  autofixOn,
+  onAutofixChange,
 }: {
   model: AvailableModel | null;
   mcpAvailable: boolean;
@@ -143,6 +145,8 @@ export default function ToolsButton({
   onArtifactsChange: (on: boolean) => void;
   visualsOn: boolean;
   onVisualsChange: (on: boolean) => void;
+  autofixOn: boolean;
+  onAutofixChange: (on: boolean) => void;
 }) {
   const { t } = useTranslation(["chat", "common"]);
   const [open, setOpen] = useState(false);
@@ -226,6 +230,23 @@ export default function ToolsButton({
             className="shrink-0 gap-0"
           />
         </div>
+        {artifactsOn && (
+          <div className="ml-6 flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <WandSparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-fg">{t("tools.autofix")}</p>
+                <p className="text-xs text-fg-muted">{t("tools.autofix_scope")}</p>
+              </div>
+            </div>
+            <Switch
+              label={<span className="sr-only">{t("tools.autofix")}</span>}
+              checked={autofixOn}
+              onCheckedChange={onAutofixChange}
+              className="shrink-0 gap-0"
+            />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
           <div className="flex min-w-0 items-start gap-2.5">
             <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />

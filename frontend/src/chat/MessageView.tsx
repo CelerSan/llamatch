@@ -12,6 +12,7 @@ import { formatTokens } from "./fileBudget.ts";
 import { withoutReferences } from "../api/artifacts.ts";
 import { withoutVisuals } from "../artifacts/visualText.ts";
 import AnswerText from "./AnswerText.tsx";
+import { ArtifactProblemsContext, problemsOf } from "./artifactProblemsContext.ts";
 import ArtifactCard from "./ArtifactCard.tsx";
 import { useArtifacts } from "./artifactsContext.ts";
 import { writingArtifact } from "./writingArtifact.ts";
@@ -144,6 +145,7 @@ export default function MessageView({
     ? (message.metadata.truncated_files as TruncatedFile[])
     : [];
   const rounds = toolRounds(message.metadata);
+  const problems = problemsOf(message.metadata);
   const writing = message.status === "streaming" ? writingArtifact(message.metadata) : null;
   return (
     <article className="space-y-3" data-role="assistant" aria-label={t("message.answer")}>
@@ -180,6 +182,7 @@ export default function MessageView({
           }
         />
       )}
+      <ArtifactProblemsContext.Provider value={problems}>
       {rounds.map((round, index) => (
         <div key={index} className="space-y-3">
           {round.content && <AnswerText content={round.content} />}
@@ -187,6 +190,7 @@ export default function MessageView({
         </div>
       ))}
       {message.content && <AnswerText content={message.content} />}
+      </ArtifactProblemsContext.Provider>
       {writing && (
         <ArtifactCard
           id={writing.id}

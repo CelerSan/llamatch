@@ -112,7 +112,8 @@ handlers.push(
 
 export const server = setupServer(...handlers);
 
-/** What the browser sends with each answer request, for the browser tools (step 32a). */
+/** What the browser sends with each answer request, for the browser tools (step 32a); with
+ * it, `checks: true` (step 36b: this browser checks the Mermaid diagrams). */
 export const CLIENT = {
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   os: detectOs(navigator.userAgent),

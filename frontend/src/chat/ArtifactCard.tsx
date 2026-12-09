@@ -12,6 +12,7 @@ import {
   PanelRight,
   Shapes,
   Table,
+  TriangleAlert,
   Workflow,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -22,6 +23,7 @@ import { cn } from "../components/ui/cn.ts";
 import Spinner from "../components/ui/Spinner.tsx";
 import ArtifactPreview from "./ArtifactPreview.tsx";
 import { useArtifactPanel } from "./artifactPanelContext.ts";
+import { useArtifactProblem } from "./artifactProblemsContext.ts";
 import { useArtifacts } from "./artifactsContext.ts";
 
 const ICONS: Record<ArtifactType, ReactNode> = {
@@ -66,6 +68,8 @@ export default function ArtifactCard({ id, version, writing }: ArtifactCardProps
   const known = useArtifacts().get(id);
   const panel = useArtifactPanel();
   const [inline, setInline] = useState(false);
+  // Step 36b: still wrong after the checks (and the automatic correction, if on).
+  const problem = useArtifactProblem(id, version);
   const title = writing?.title ?? known?.title;
   const type = writing?.type ?? known?.type ?? null;
   const incomplete = !!version && !!known?.incomplete_versions?.includes(version);
@@ -131,6 +135,12 @@ export default function ArtifactCard({ id, version, writing }: ArtifactCardProps
           <PanelRight size={16} aria-hidden className="shrink-0 text-fg-muted max-sm:hidden" />
         )}
       </div>
+      {problem && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+          <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
+          <span>{t("artifact.problem", { error: problem })}</span>
+        </p>
+      )}
       {inline && inlineable && <InlinePreview id={id} version={version} title={title ?? id} />}
     </div>
   );

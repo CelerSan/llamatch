@@ -345,3 +345,14 @@ def test_0030_adds_the_visuals_switch_without_losing_anything(engine):
     assert counts(engine) == before
     with engine.connect() as c:
         assert c.execute(text("SELECT visuals_enabled FROM conversations")).scalar() == 1
+
+
+def test_0031_adds_the_autofix_switch_without_losing_anything(engine):
+    """0031 (step 36b): conversations.autofix_enabled (on) is added to the existing rows."""
+    run_migrations(engine, "0030")
+    fill_at_0007(engine)
+    before = counts(engine)
+    run_migrations(engine)
+    assert counts(engine) == before
+    with engine.connect() as c:
+        assert c.execute(text("SELECT autofix_enabled FROM conversations")).scalar() == 1

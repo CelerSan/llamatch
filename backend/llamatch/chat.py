@@ -31,6 +31,7 @@ from starlette.types import Receive, Scope, Send
 
 from llamatch import tools as tool_engine
 from llamatch import visuals
+from llamatch.artifact_checks import Problem, fix_request
 from llamatch.artifact_stream import ArtifactRecorder, Known, for_model
 from llamatch.attached_files import AttachedText, Truncation, files_budget, fit, with_files
 from llamatch.attachments import (
@@ -408,6 +409,7 @@ async def answer_stream(
     title_model: str | None = None,
     tools: ToolSession | None = None,
     artifacts: ArtifactRecorder | None = None,
+    autofix: bool = False,
 ) -> AsyncIterator[str]:
     """`title_client` / `title_model`: the model chosen to write titles (Administration >
     Modèles); None: the conversation's own model writes it.
@@ -419,6 +421,10 @@ async def answer_stream(
 
     `artifacts` (step 34): reads the artifacts in the answer and saves them; the answer keeps
     a reference to each instead of its content.
+
+    `autofix` (step 36b): an artifact that cannot be shown (checked by the server, or by the
+    browser for Mermaid) is sent back to the model once, with the exact error, to be written
+    again; what is still wrong is kept in the metadata ("artifact_problems").
 
     `title_question`: set for the first answer of a conversation whose title may still be
     replaced; once the answer is complete, the model is asked for a title."""
@@ -571,6 +577,17 @@ async def answer_stream(
             recorder.save(MessageStatus.STREAMING)
             await events.aclose()
             events = client.stream_chat(messages, assistant_message.model or "", params or None)
+        if artifacts is not None and recorder.error is None:
+            async for line in _await_checks(artifacts):
+                yield line
+            problems = artifacts.take_problems()
+            if problems and autofix and client is not None:
+                async for line in _correct(
+                    artifacts, problems, recorder, client, messages, params, assistant_message
+                ):
+                    yield line
+            elif problems:
+                recorder.extra["artifact_problems"] = [p.as_dict() for p in problems]
         if (
             recorder.error is not None
             and tools is not None
@@ -600,6 +617,8 @@ async def answer_stream(
             if public_id is not None:
                 yield sse("conversation_title", {"id": public_id, "title": title})
     finally:
+        if artifacts is not None:
+            artifacts.settle_checks()  # nothing is awaited any more
         if not finished:  # the browser went away: keep what was received
             if artifacts is not None:  # the artifact being written is kept, incomplete
                 for output in artifacts.flush():
@@ -620,6 +639,76 @@ async def answer_stream(
                 await client.aclose()
             if title_client is not None:
                 await title_client.aclose()
+
+
+# Browser checks (step 36b): how long an answer waits for them, and its keep-alive comments.
+CHECK_TIMEOUT = 8.0
+CHECK_KEEP_ALIVE = 5.0
+
+
+async def _await_checks(artifacts: ArtifactRecorder) -> AsyncIterator[str]:
+    """Waits (a little) for the browser's checks of this answer's artifacts."""
+    futures = [future for _, future in artifacts.pending if not future.done()]
+    deadline = time.monotonic() + CHECK_TIMEOUT
+    while futures and (left := deadline - time.monotonic()) > 0:
+        await asyncio.wait(futures, timeout=min(left, CHECK_KEEP_ALIVE))
+        futures = [future for future in futures if not future.done()]
+        if futures:
+            yield ": waiting for the browser's checks\n\n"
+    artifacts.settle_checks()
+
+
+async def _correct(
+    artifacts: ArtifactRecorder,
+    problems: list[Problem],
+    recorder: "AnswerRecorder",
+    client: LLMProvider,
+    messages: list[ChatMessage],
+    params: dict[str, Any] | None,
+    assistant_message: Message,
+) -> AsyncIterator[str]:
+    """Automatic correction (step 36b): one more request with the exact errors; what the
+    model writes joins the answer (the artifacts it writes again become their next version).
+    Never a second correction."""
+    before = "".join(recorder.content)
+    note = "\n\n".join(
+        f"_{t('artifacts.autofix_note', title=p.title, error=p.error)}_" for p in problems
+    )
+    for shown in _shown([("text", f"\n\n{note}\n\n")], recorder):
+        yield shown
+    recorder.extra["autofix"] = [p.as_dict() for p in problems]
+    recorder.save(MessageStatus.STREAMING)
+    asked = [
+        *messages,
+        {"role": "assistant", "content": for_model(visuals.for_model(before), artifacts.known)},
+        {"role": "user", "content": fix_request(problems)},
+    ]
+    plain = {k: v for k, v in (params or {}).items() if k not in ("tools", "tool_choice")}
+    events = client.stream_chat(asked, assistant_message.model or "", plain or None)
+    try:
+        async for event in events:
+            if isinstance(event, ContentDelta):
+                for shown in _shown(artifacts.feed(event.text), recorder):
+                    yield shown
+                recorder.save_if_due()
+            elif isinstance(event, ReasoningDelta):
+                recorder.add(event)
+                yield sse(event.type, {"text": event.text})
+            elif isinstance(event, Error):  # the answer stays as it was
+                logger.warning("Automatic correction failed: %s", event.message)
+                break
+    finally:
+        await events.aclose()
+    for shown in _shown(artifacts.flush(), recorder):
+        yield shown
+    async for line in _await_checks(artifacts):
+        yield line
+    # Still wrong: what the correction wrote wrong, and what it did not write again.
+    left = artifacts.take_problems() + [
+        p for p in problems if artifacts.known[p.id].latest == p.version
+    ]
+    if left:
+        recorder.extra["artifact_problems"] = [p.as_dict() for p in left]
 
 
 def _shown(outputs: list, recorder: AnswerRecorder) -> list[str]:

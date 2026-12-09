@@ -49,6 +49,8 @@
     "group_switch": "Outils du groupe {{group}}",
     "artifacts": "Artefacts",
     "artifacts_scope": "Pages, images, diagrammes… à côté de la conversation.",
+    "autofix": "Corriger automatiquement",
+    "autofix_scope": "Un artefact qui ne peut pas s'afficher est renvoyé une fois au modèle.",
     "visuals": "Visuels",
     "visuals_scope": "Schémas et petits outils interactifs dans la réponse."
   },
@@ -165,7 +167,8 @@
       "table": "Tableau",
       "markdown": "Document",
       "code": "Code"
-    }
+    },
+    "problem": "Problème : {{error}}"
   },
   "actions": {
     "copied_clipboard": "Copié dans le presse-papiers",

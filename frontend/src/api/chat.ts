@@ -85,6 +85,8 @@ export interface SendMessageInput {
   artifacts?: boolean;
   /** « Visuels » switch (step 36a), saved with the conversation; omitted: unchanged. */
   visuals?: boolean;
+  /** « Corriger automatiquement » switch (step 36b), saved with the conversation. */
+  autofix?: boolean;
 }
 
 /** An artifact the model is writing (step 34), from artifact_start to artifact_end. */
@@ -149,6 +151,8 @@ export type ChatEvent =
       artifact_type: ArtifactType;
       version: number;
       incomplete: boolean;
+      /** Set when the answer waits for this browser's check (step 36b). */
+      check?: "mermaid";
     } & Omit<ArtifactEventInfo, "artifact_type">)
   | {
       type: "assistant_end";
@@ -201,6 +205,7 @@ export function regenerateMessage(
     reasoning_level?: SendMessageInput["reasoning_level"];
     artifacts?: boolean;
     visuals?: boolean;
+    autofix?: boolean;
   },
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
@@ -252,7 +257,8 @@ async function streamAnswer(
       method: "POST",
       credentials: "same-origin",
       headers: { Accept: "text/event-stream", "Content-Type": "application/json", ...languageHeader() },
-      body: JSON.stringify({ ...input, client: clientInfo() }),
+      // checks: this browser checks the Mermaid diagrams of the answer (step 36b).
+      body: JSON.stringify({ ...input, client: clientInfo(), checks: true }),
       signal,
     });
   } catch (error) {

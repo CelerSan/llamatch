@@ -55,7 +55,20 @@
     "not_found": "Artefact introuvable.",
     "content_too_long": "Contenu trop long ({{max}} caractères au maximum).",
     "version_not_found": "Version introuvable.",
-    "untitled": "Sans titre"
+    "untitled": "Sans titre",
+    "check": {
+      "json": "le JSON est invalide ligne {{line}}, colonne {{column}} : {{detail}}",
+      "svg": "le SVG est mal formé ligne {{line}}, colonne {{column}} : {{detail}}",
+      "svg_root": "l'élément principal doit être <svg>",
+      "svg_too_large": "le SVG est trop gros ({{max}} caractères au plus)",
+      "chart_shape": "une configuration Chart.js doit contenir « type » et « data »",
+      "vegalite_shape": "une spécification Vega-Lite doit être un objet JSON",
+      "table_empty": "le tableau est vide",
+      "table_shape": "un tableau JSON doit être une liste d'objets ou {\"columns\", \"rows\"}",
+      "csv": "le CSV est irrégulier ligne {{line}} : {{found}} colonnes au lieu de {{expected}}",
+      "external": "la page charge une ressource extérieure ({{address}}), qui sera bloquée : tout doit être écrit dans la page"
+    },
+    "autofix_note": "Correction automatique de « {{title}} » : {{error}}"
   },
   "attachments": {
     "no_image_no_sound": "Le fichier ne contient ni image ni son.",

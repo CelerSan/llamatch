@@ -474,6 +474,40 @@ test("visuels dans la réponse : schéma, widget et question envoyée d'un clic 
   expect(outside).toEqual([]);
 });
 
+test("artefact invalide corrigé automatiquement, une seule fois (étape 36b)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A valid diagram: checked by the browser, nothing to correct.
+  await send(page, "#mermaid");
+  await expect(page.getByRole("button", { name: "Ouvrir Parcours d'une commande" })).toHaveCount(1);
+  await expect(page.getByText(/Correction automatique/)).toHaveCount(0);
+
+  // Invalid JSON (checked by the server): corrected, version 2 drawn.
+  await send(page, "#casse-json");
+  await expect(page.getByText(/Correction automatique de « Ventes à corriger » : le JSON est invalide/)).toBeVisible();
+  const cards = page.getByRole("button", { name: "Ouvrir Ventes à corriger" });
+  await expect(cards).toHaveCount(2);
+  await cards.last().click();
+  const panel = page.getByRole("complementary", { name: "Artefact : Ventes à corriger" });
+  await expect(panel.getByRole("combobox", { name: "Version affichée" })).toHaveValue("2");
+  await expect(page.frameLocator('iframe[title="Aperçu : Ventes à corriger"]').locator("#view canvas")).toBeVisible();
+
+  // Invalid Mermaid (checked by Mermaid's parser in the browser): corrected too.
+  await send(page, "#casse-mermaid");
+  await expect(page.getByText(/Correction automatique de « Flux à corriger »/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("button", { name: "Ouvrir Flux à corriger" })).toHaveCount(2);
+
+  // Switched off: the error stays, said under the card.
+  await page.getByRole("button", { name: "Outils" }).click();
+  await page.getByRole("switch", { name: "Corriger automatiquement" }).click();
+  await page.keyboard.press("Escape");
+  await send(page, "#casse-json-toujours");
+  await expect(page.getByRole("button", { name: "Ouvrir Graphique toujours cassé" })).toHaveCount(1);
+  await expect(page.getByText(/Problème : le JSON est invalide/)).toBeVisible();
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

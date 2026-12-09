@@ -143,7 +143,7 @@ describe("editing a sent message", () => {
 
     expect(await screen.findByText("Écho : DEUX")).toBeInTheDocument();
     expect(state.posted).toEqual([
-      { content: "DEUX", provider_id: 3, model: "fake-echo", parent_id: 2, client: CLIENT },
+      { content: "DEUX", provider_id: 3, model: "fake-echo", parent_id: 2, client: CLIENT, checks: true },
     ]);
     expect(screen.queryByText("trois")).not.toBeInTheDocument();
     expect(screen.queryByText("deux")).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("editing a sent message", () => {
     await user.clear(screen.getByRole("textbox", { name: "Modifier le message" }));
     await user.keyboard("UN{Enter}");
     await waitFor(() =>
-      expect(state.posted).toEqual([{ content: "UN", provider_id: 3, model: "fake-echo", parent_id: null, client: CLIENT }]),
+      expect(state.posted).toEqual([{ content: "UN", provider_id: 3, model: "fake-echo", parent_id: null, client: CLIENT, checks: true }]),
     );
   });
 

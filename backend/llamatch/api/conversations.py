@@ -105,6 +105,8 @@ class ConversationDetail(ConversationSummary):
     artifacts_enabled: bool = True
     # « Visuels » switch of the composer (step 36a).
     visuals_enabled: bool = True
+    # « Corriger automatiquement » switch of the composer (step 36b).
+    autofix_enabled: bool = True
     # Reasoning level of the composer (step 32d): off | low | medium | high; null = automatic.
     reasoning_level: str | None = None
     messages: list[MessageView]  # the active path, from the first message to the leaf
@@ -158,6 +160,7 @@ def detail(db: SessionDep, c: Conversation) -> ConversationDetail:
         mcp_enabled=c.mcp_enabled,
         artifacts_enabled=c.artifacts_enabled,
         visuals_enabled=c.visuals_enabled,
+        autofix_enabled=c.autofix_enabled,
         reasoning_level=c.reasoning_level,
         last_provider_id=c.last_provider_id,
         last_model=c.last_model,

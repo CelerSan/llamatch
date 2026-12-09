@@ -313,3 +313,21 @@ async def test_artifact_model_draws_visuals_only_when_told_how(client):
         parse_sse((await client.post("/chat/completions", json=without)).text)[0], "content"
     )
     assert "aucune consigne de visuels" in text
+
+
+async def test_artifact_model_breaks_then_corrects(client):
+    """Step 36b: #casse-json is invalid; Llamatch's correction request gets a valid version."""
+    payload = with_artifact_guide("#casse-json")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '"labels": ["Janvier", "Février"] "datasets"' in text
+    payload["messages"][1]["content"] = (
+        "Llamatch checked what you just wrote: these artifacts cannot be shown.\n\n"
+        '- art_abc123 (chartjs, "Ventes à corriger"): le JSON est invalide…'
+    )
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '<artifact id="art_abc123" type="chartjs" title="Ventes à corriger">' in text
+    assert '"datasets"' in text and '] "datasets"' not in text

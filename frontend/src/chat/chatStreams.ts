@@ -10,6 +10,7 @@ import {
   toolRounds,
 } from "../api/chat.ts";
 import { artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
+import { checkArtifact } from "../artifacts/mermaidCheck.ts";
 import { ApiError } from "../api/client.ts";
 import {
   type Conversation,
@@ -71,6 +72,7 @@ export type StreamRequest =
       reasoning_level?: SendMessageInput["reasoning_level"];
       artifacts?: boolean;
       visuals?: boolean;
+      autofix?: boolean;
     };
 
 type Listener = () => void;
@@ -200,6 +202,8 @@ export class ChatStreams {
         const metadata = { ...current.metadata };
         delete metadata[WRITING_KEY];
         this.saveArtifact(conversationId, event);
+        if (event.check && current.assistantId)
+          void checkArtifact(current.assistantId, event.id, event.version);
         return this.set(conversationId, { metadata });
       }
       case "assistant_end":
@@ -300,6 +304,7 @@ export class ChatStreams {
             ...(request.reasoning_level ? { reasoning_level: request.reasoning_level } : {}),
             ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
             ...(request.visuals !== undefined ? { visuals: request.visuals } : {}),
+            ...(request.autofix !== undefined ? { autofix: request.autofix } : {}),
           },
           onEvent,
           controller.signal,

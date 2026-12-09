@@ -5,7 +5,7 @@ import dataclasses
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlmodel import col, select
 
 from llamatch import model_library, video_cost
@@ -89,6 +89,11 @@ class ModelChoice(BaseModel):
     artifacts: bool | None = None
     # « Visuels » switch (step 36a): saved with the conversation; omitted: unchanged.
     visuals: bool | None = None
+    # « Corriger automatiquement » switch (step 36b): saved with the conversation; omitted:
+    # unchanged.
+    autofix: bool | None = None
+    # The browser checks Mermaid artifacts and sends the result (step 36b).
+    checks: bool = False
 
     _model = field_validator("model")(check_model_id)
 
@@ -151,6 +156,8 @@ def answer(
     reasoning_level: str | None = None,
     artifacts: bool | None = None,
     visuals: bool | None = None,
+    autofix: bool | None = None,
+    checks: bool = False,
 ) -> ChatStreamResponse:
     """Creates the answer to `user_message` (a new branch if it already has one), makes it the
     branch shown, and streams it."""
@@ -163,6 +170,9 @@ def answer(
         db.add(conversation)
     if visuals is not None and conversation.visuals_enabled != visuals:
         conversation.visuals_enabled = visuals
+        db.add(conversation)
+    if autofix is not None and conversation.autofix_enabled != autofix:
+        conversation.autofix_enabled = autofix
         db.add(conversation)
     if reasoning_level is not None:
         level = None if reasoning_level == "auto" else reasoning_level
@@ -310,12 +320,16 @@ def answer(
                     assistant_message.id,
                     artifacts=conversation.artifacts_enabled,
                     visuals=conversation.visuals_enabled,
+                    checks=(
+                        state.artifact_checks if checks and conversation.autofix_enabled else None
+                    ),
                 )
                 if conversation.artifacts_enabled or conversation.visuals_enabled
                 else None
             ),
             client=client,
             client_error=client_error,
+            autofix=conversation.autofix_enabled,
         )
     )
 
@@ -397,6 +411,34 @@ def send_message(
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
+        autofix=payload.autofix,
+        checks=payload.checks,
+    )
+
+
+class ArtifactCheck(BaseModel):
+    """The browser's check of an artifact version written by an answer (step 36b)."""
+
+    artifact_id: str = Field(max_length=20)
+    version: int = Field(ge=1)
+    error: str | None = Field(default=None, max_length=2000)
+
+
+@messages_router.post("/{message_id}/artifact-checks", status_code=status.HTTP_204_NO_CONTENT)
+def artifact_check(
+    message_id: int, payload: ArtifactCheck, user: CurrentUser, db: SessionDep, request: Request
+) -> None:
+    """Result of a check the answer being written waits for (Mermaid). Only for the user's own
+    answers; a check nobody waits for any more is ignored."""
+    found = db.exec(
+        select(Message.id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.id == message_id, Conversation.user_id == user.id)
+    ).first()
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("chat.message_not_found"))
+    request.app.state.artifact_checks.resolve(
+        message_id, payload.artifact_id, payload.version, payload.error
     )
 
 
@@ -439,4 +481,6 @@ def regenerate(
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
+        autofix=payload.autofix,
+        checks=payload.checks,
     )
