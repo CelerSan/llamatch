@@ -11,8 +11,12 @@ import EditBox from "./EditBox.tsx";
 import { formatTokens } from "./fileBudget.ts";
 import { withoutReferences } from "../api/artifacts.ts";
 import { withoutVisuals } from "../artifacts/visualText.ts";
+import { withoutCards } from "../cards/cardData.ts";
 import AnswerText from "./AnswerText.tsx";
-import { ArtifactProblemsContext, problemsOf } from "./artifactProblemsContext.ts";
+import {
+  ArtifactProblemsContext,
+  problemsOf,
+} from "./artifactProblemsContext.ts";
 import ArtifactCard from "./ArtifactCard.tsx";
 import { useArtifacts } from "./artifactsContext.ts";
 import { writingArtifact } from "./writingArtifact.ts";
@@ -53,15 +57,20 @@ export default function MessageView({
   onDuplicate,
   busy = false,
 }: MessageViewProps) {
-  const { t } = useTranslation("chat");
+  const { t, i18n } = useTranslation("chat");
   const duplicateHere =
-    onDuplicate && !busy && message.id > 0 ? () => onDuplicate(message.id) : undefined;
+    onDuplicate && !busy && message.id > 0
+      ? () => onDuplicate(message.id)
+      : undefined;
   const [editing, setEditing] = useState(false);
   const artifacts = useArtifacts();
   // Read aloud and copied without the artifact references (step 34): their title instead.
   const plainText =
     message.role === "assistant"
-      ? withoutReferences(withoutVisuals(message.content), (id) => artifacts.get(id)?.title)
+      ? withoutReferences(
+          withoutCards(withoutVisuals(message.content), t, i18n.language),
+          (id) => artifacts.get(id)?.title,
+        )
       : message.content;
   const speech = useSpeech(`message-${message.id}`, plainText);
   const variants = onSelectVariant ? (
@@ -90,7 +99,10 @@ export default function MessageView({
     return (
       <div className="flex flex-col items-end gap-2" data-role="user-message">
         {message.attachments.length > 0 && (
-          <ul className="flex max-w-[85%] flex-wrap justify-end gap-2" aria-label={t("message.sent_files")}>
+          <ul
+            className="flex max-w-[85%] flex-wrap justify-end gap-2"
+            aria-label={t("message.sent_files")}
+          >
             {message.attachments.map((file) => (
               <li key={file.id}>
                 <AttachmentCard
@@ -118,9 +130,16 @@ export default function MessageView({
           <MessageActions
             text={message.content}
             role="user"
-            onEdit={onEdit && !busy && message.id > 0 ? () => setEditing(true) : undefined}
+            onEdit={
+              onEdit && !busy && message.id > 0
+                ? () => setEditing(true)
+                : undefined
+            }
             onRetry={
-              onRegenerate && !busy && answer?.role === "assistant" && answer.id > 0
+              onRegenerate &&
+              !busy &&
+              answer?.role === "assistant" &&
+              answer.id > 0
                 ? () => onRegenerate(answer)
                 : undefined
             }
@@ -138,7 +157,8 @@ export default function MessageView({
     );
   }
 
-  const error = typeof message.metadata.error === "string" ? message.metadata.error : null;
+  const error =
+    typeof message.metadata.error === "string" ? message.metadata.error : null;
   const trimmed = Number(message.metadata.trimmed_messages) || 0;
   const maxContext = Number(message.metadata.max_context) || 0;
   const truncatedFiles = Array.isArray(message.metadata.truncated_files)
@@ -146,15 +166,22 @@ export default function MessageView({
     : [];
   const rounds = toolRounds(message.metadata);
   const problems = problemsOf(message.metadata);
-  const writing = message.status === "streaming" ? writingArtifact(message.metadata) : null;
+  const writing =
+    message.status === "streaming" ? writingArtifact(message.metadata) : null;
   return (
-    <article className="space-y-3" data-role="assistant" aria-label={t("message.answer")}>
+    <article
+      className="space-y-3"
+      data-role="assistant"
+      aria-label={t("message.answer")}
+    >
       {trimmed > 0 && (
         <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
           <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
           <span>
             {t("message.trimmed", { count: trimmed })}
-            {maxContext > 0 ? t("message.context_limit", { tokens: formatTokens(maxContext) }) : "."}
+            {maxContext > 0
+              ? t("message.context_limit", { tokens: formatTokens(maxContext) })
+              : "."}
           </span>
         </p>
       )}
@@ -178,23 +205,29 @@ export default function MessageView({
           reasoning={message.reasoning}
           thinking={message.status === "streaming" && !message.content}
           durationMs={
-            typeof message.metadata.reasoning_ms === "number" ? message.metadata.reasoning_ms : null
+            typeof message.metadata.reasoning_ms === "number"
+              ? message.metadata.reasoning_ms
+              : null
           }
         />
       )}
       <ArtifactProblemsContext.Provider value={problems}>
-      {rounds.map((round, index) => (
-        <div key={index} className="space-y-3">
-          {round.content && <AnswerText content={round.content} />}
-          <ToolCallsBlock calls={round.calls} />
-        </div>
-      ))}
-      {message.content && <AnswerText content={message.content} />}
+        {rounds.map((round, index) => (
+          <div key={index} className="space-y-3">
+            {round.content && <AnswerText content={round.content} />}
+            <ToolCallsBlock calls={round.calls} />
+          </div>
+        ))}
+        {message.content && <AnswerText content={message.content} />}
       </ArtifactProblemsContext.Provider>
       {writing && (
         <ArtifactCard
           id={writing.id}
-          writing={{ title: writing.title, type: writing.artifact_type, chars: writing.chars }}
+          writing={{
+            title: writing.title,
+            type: writing.artifact_type,
+            chars: writing.chars,
+          }}
         />
       )}
       {message.status === "streaming" && (
@@ -206,13 +239,24 @@ export default function MessageView({
       {message.status === "error" && (
         <div className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           <CircleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
-          <span>{error ? t("message.failed_reason", { error }) : t("message.failed")}</span>
+          <span>
+            {error
+              ? t("message.failed_reason", { error })
+              : t("message.failed")}
+          </span>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {message.model && <ModelChip model={message.model} providerName={message.provider_name} />}
+        {message.model && (
+          <ModelChip
+            model={message.model}
+            providerName={message.provider_name}
+          />
+        )}
         <MessageStats stats={writingStats(message)} />
-        {message.status === "interrupted" && <Badge tone="warning">{t("message.interrupted")}</Badge>}
+        {message.status === "interrupted" && (
+          <Badge tone="warning">{t("message.interrupted")}</Badge>
+        )}
       </div>
       <div className="-ml-1.5 flex flex-wrap items-center gap-1">
         {variants}
@@ -220,11 +264,15 @@ export default function MessageView({
           text={plainText}
           role="assistant"
           onRegenerate={
-            onRegenerate && !busy && message.id > 0 ? () => onRegenerate(message) : undefined
+            onRegenerate && !busy && message.id > 0
+              ? () => onRegenerate(message)
+              : undefined
           }
           onDuplicate={duplicateHere}
           speech={
-            message.status !== "streaming" && plainText.trim() ? speech : undefined
+            message.status !== "streaming" && plainText.trim()
+              ? speech
+              : undefined
           }
         />
       </div>

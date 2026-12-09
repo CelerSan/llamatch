@@ -9,6 +9,7 @@ from sqlmodel import col, select
 
 from llamatch.artifact_guides import guide_tool
 from llamatch.auth import CurrentUser, SessionDep, require_admin
+from llamatch.cards import card_tool
 from llamatch.i18n import t
 from llamatch.mcp_servers import tool_name, usable_tools
 from llamatch.models import McpServer
@@ -76,7 +77,7 @@ class ModeIn(BaseModel):
     mode: ToolMode
 
 
-GROUPS = ("browser", "demo", "artifacts")  # translated: tools.groups.<category>
+GROUPS = ("browser", "demo", "artifacts", "cards")  # translated: tools.groups.<category>
 
 
 @dataclass(frozen=True)
@@ -99,7 +100,7 @@ def all_tools(db: SessionDep) -> list[Found]:
             t(f"tools.groups.{tool.category}") if tool.category in GROUPS else tool.category,
             tool.name,
         )
-        for tool in [*builtin_tools().tools.values(), guide_tool()]
+        for tool in [*builtin_tools().tools.values(), guide_tool(), card_tool()]
     ]
     for server in db.exec(select(McpServer).order_by(col(McpServer.name))).all():
         for tool in usable_tools(server):

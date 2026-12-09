@@ -110,6 +110,8 @@ def instructions(
     artifacts: bool = True,
     visuals: bool = False,
     contents: str = "",
+    cards: bool = False,
+    card_tool: bool = False,
 ) -> str:
     """The bases (artifacts, visuals: the switches that are on), the modules asked for, then
     the conversation's artifacts, and the content of those the user is talking about (step
@@ -117,6 +119,8 @@ def instructions(
     parts = [base()] if artifacts else []
     if visuals:
         parts.append(visual_base())
+    if cards:  # step 39a
+        parts.append(card_base(card_tool))
     if tools:
         offered = [
             m for m in MODULES if (m == "visual" and visuals) or (m != "visual" and artifacts)
@@ -131,6 +135,19 @@ def instructions(
     if contents and artifacts:
         parts.append(contents)
     return "\n\n".join(parts)
+
+
+def card_base(tool: bool) -> str:
+    """The rules of the cards (step 39a): with the show_card tool when it is offered (its
+    arguments are then valid JSON by construction), else the <card> tag."""
+    how = (
+        "To show one, call the show_card tool with its kind and its data (preferred); without "
+        'it, write the JSON between <card kind="quiz"> and </card> in your answer.'
+        if tool
+        else 'To show one, write its JSON between <card kind="quiz"> and </card> (the kind: '
+        "quiz, recipe or chart) where it belongs in your answer, never in a code block."
+    )
+    return f"{_text('card')}\n\n{how}"
 
 
 GUIDE_TOOL = "read_artifact_guide"

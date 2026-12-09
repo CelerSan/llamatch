@@ -25,6 +25,8 @@ from llamatch.artifact_guides import asks_change, guide_tool
 from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
 from llamatch.attachments import attachments_of
 from llamatch.auth import CurrentUser, SessionDep
+from llamatch.cards import TOOL_NAME as CARD_TOOL
+from llamatch.cards import card_tool
 from llamatch.chat import ChatStreamResponse, ToolSession, answer_stream, history
 from llamatch.config import get_settings
 from llamatch.conversations import path_to
@@ -84,6 +86,13 @@ class ClientContext(BaseModel):
         return v if isinstance(v, str) and v in SYSTEMS else None
 
 
+def kinds_on(conversation: Conversation) -> bool:
+    """Artifacts, visuals (step 36a) or cards (step 39a): the answer is read for them."""
+    return (
+        conversation.artifacts_enabled or conversation.visuals_enabled or conversation.cards_enabled
+    )
+
+
 class ModelChoice(BaseModel):
     provider_id: int
     model: str
@@ -97,6 +106,8 @@ class ModelChoice(BaseModel):
     artifacts: bool | None = None
     # « Visuels » switch (step 36a): saved with the conversation; omitted: unchanged.
     visuals: bool | None = None
+    # « Cartes » switch (step 39a): saved with the conversation; omitted: unchanged.
+    cards: bool | None = None
     # « Corriger automatiquement » switch (step 36b): saved with the conversation; omitted:
     # unchanged.
     autofix: bool | None = None
@@ -166,6 +177,7 @@ def answer(
     reasoning_level: str | None = None,
     artifacts: bool | None = None,
     visuals: bool | None = None,
+    cards: bool | None = None,
     autofix: bool | None = None,
     checks: bool = False,
     open_artifact: str | None = None,
@@ -181,6 +193,9 @@ def answer(
         db.add(conversation)
     if visuals is not None and conversation.visuals_enabled != visuals:
         conversation.visuals_enabled = visuals
+        db.add(conversation)
+    if cards is not None and conversation.cards_enabled != cards:
+        conversation.cards_enabled = cards
         db.add(conversation)
     if autofix is not None and conversation.autofix_enabled != autofix:
         conversation.autofix_enabled = autofix
@@ -234,6 +249,8 @@ def answer(
         registry = builtin_tools(client_info)
         if conversation.artifacts_enabled or conversation.visuals_enabled:  # step 36, 36a
             registry.add(guide_tool())
+        if conversation.cards_enabled:  # step 39a
+            registry.add(card_tool())
         if conversation.mcp_enabled:  # MCP tools (step 32c) only where the switch is on
             limits = McpLimits(config.mcp_timeout, config.mcp_max_response_chars)
             for tool in registry_tools(db, state.secret_box, state.engine, limits):
@@ -270,7 +287,7 @@ def answer(
     targets: list[str] = []
     path = path_to(db, conversation, user_message.id)
     written: dict[int, dict[str, tuple[int, str]]] = {}
-    if conversation.artifacts_enabled or conversation.visuals_enabled:  # visuals: step 36a
+    if kinds_on(conversation):  # visuals: step 36a; cards: step 39a
         message = user_message.content or ""
         talked_about = mentioned(message, open_artifact, known)
         # The ones to change: named with @, or open in the panel with a request to change.
@@ -299,6 +316,8 @@ def answer(
             artifacts=conversation.artifacts_enabled,
             visuals=conversation.visuals_enabled,
             contents=contents,
+            cards=conversation.cards_enabled,
+            card_tool=tools is not None and CARD_TOOL in tools.registry.tools,
         )
         prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
         settings = dataclasses.replace(settings, system_prompt=prompt)
@@ -355,13 +374,14 @@ def answer(
                     assistant_message.id,
                     artifacts=conversation.artifacts_enabled,
                     visuals=conversation.visuals_enabled,
+                    cards=conversation.cards_enabled,
                     checks=(
                         state.artifact_checks if checks and conversation.autofix_enabled else None
                     ),
                     targets=targets,
                     change_asked=asks_change(user_message.content or ""),
                 )
-                if conversation.artifacts_enabled or conversation.visuals_enabled
+                if kinds_on(conversation)
                 else None
             ),
             client=client,
@@ -448,6 +468,7 @@ def send_message(
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
+        cards=payload.cards,
         autofix=payload.autofix,
         checks=payload.checks,
         open_artifact=payload.open_artifact,
@@ -519,6 +540,7 @@ def regenerate(
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
+        cards=payload.cards,
         autofix=payload.autofix,
         checks=payload.checks,
         open_artifact=payload.open_artifact,

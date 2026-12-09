@@ -45,6 +45,7 @@ def artifacts_switch(request, monkeypatch):
     if request.node.get_closest_marker("artifacts_on") is None:
         monkeypatch.setattr("llamatch.api.conversations.ARTIFACTS_ON_BY_DEFAULT", False)
         monkeypatch.setattr("llamatch.api.conversations.VISUALS_ON_BY_DEFAULT", False)
+        monkeypatch.setattr("llamatch.api.conversations.CARDS_ON_BY_DEFAULT", False)
 
 
 @pytest.fixture

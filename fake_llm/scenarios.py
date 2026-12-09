@@ -364,12 +364,104 @@ ARTIFACT_HELP = (
 )
 
 
+# Step 39a: structured cards. Llamatch's card rules start with « # Cards ».
+CARD_MARKER = "# Cards"
+QUIZ = {
+    "title": "Capitales d'Afrique de l'Ouest",
+    "questions": [
+        {
+            "question": "Quelle est la capitale politique de la Côte d'Ivoire ?",
+            "options": ["Abidjan", "Yamoussoukro", "Bouaké"],
+            "correct": "Yamoussoukro",
+            "explanation": (
+                "Yamoussoukro est la capitale depuis 1983 ; Abidjan reste la plus grande ville."
+            ),
+        },
+        {
+            "question": "Quelle est la capitale du Sénégal ?",
+            "options": ["Dakar", "Saint-Louis", "Thiès"],
+            "correct": "Dakar",
+        },
+        {
+            "question": "Quelle est la capitale du Ghana ?",
+            "options": ["Kumasi", "Accra", "Tamale"],
+            "correct": "Accra",
+            "explanation": "Accra est au bord du golfe de Guinée.",
+        },
+    ],
+}
+RECIPE = {
+    "title": "Alloco",
+    "servings": 4,
+    "ingredients": [
+        {"name": "bananes plantain bien mûres", "quantity": 4},
+        {"name": "huile de friture", "quantity": 500, "unit": "ml"},
+        {"name": "sel", "quantity": 1, "unit": "pincée"},
+        {"name": "piment frais"},
+    ],
+    "steps": [
+        {"text": "Épluche les bananes et coupe-les en rondelles."},
+        {"text": "Fais-les frire dans l'huile chaude.", "minutes": 8},
+        {"text": "Égoutte, sale et sers avec le piment.", "minutes": 2},
+    ],
+}
+CARD_CHART = {
+    "title": "Ventes du semestre",
+    "type": "bar",
+    "labels": ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin"],
+    "series": [{"name": "Ventes (€)", "values": [12000, 11500, 14200, 15800, 18900, 21000]}],
+    "y_label": "Euros",
+}
+BROKEN_QUIZ = {
+    "title": "Quiz à corriger",
+    "questions": [
+        {"question": "Capitale du Togo ?", "options": ["Kara", "Sokodé"], "correct": "Lomé"},
+    ],
+}
+FIXED_QUIZ = {
+    "title": "Quiz à corriger",
+    "questions": [
+        {
+            "question": "Capitale du Togo ?",
+            "options": ["Kara", "Lomé", "Sokodé"],
+            "correct": "Lomé",
+        },
+    ],
+}
+_CARDS = {
+    "#quiz-casse": ("quiz", BROKEN_QUIZ),
+    "#quiz": ("quiz", QUIZ),
+    "#recette": ("recipe", RECIPE),
+    "#graphique": ("chart", CARD_CHART),
+}
+
+
+def card_tag(kind: str, data: dict) -> str:
+    return f'<card kind="{kind}">\n{json.dumps(data, ensure_ascii=False, indent=1)}\n</card>'
+
+
+def card_answer(last_user: str, system: str) -> tuple[str, bool] | None:
+    """Cards (step 39a), written with the <card> tag; None when the message asks for none."""
+    if last_user.startswith(FIX_MARKER) and "- card quiz" in last_user:
+        return "Voici le quiz corrigé.\n\n" + card_tag("quiz", FIXED_QUIZ), False
+    lower = last_user.lower()
+    for keyword, (kind, data) in _CARDS.items():
+        if keyword in lower:
+            if CARD_MARKER not in system:
+                return "fake-artifact : aucune consigne de cartes reçue.", False
+            return f"Voici la carte.\n\n{card_tag(kind, data)}\n\nBonne découverte !", False
+    return None
+
+
 def artifact_answer(last_user: str, system: str, past: str = "") -> tuple[str, bool]:
     """(answer, cut) of fake-artifact. Without Llamatch's artifact instructions in the system
     prompt (« Artefacts » switched off), it writes no artifact."""
     visual = visual_answer(last_user.lower(), system)
     if visual is not None:
         return visual
+    card = card_answer(last_user, system)
+    if card is not None:
+        return card
     if ARTIFACT_MARKER not in system:
         return "fake-artifact : aucune consigne d'artefacts reçue, je réponds sans artefact.", False
     if last_user.startswith(FIX_MARKER):

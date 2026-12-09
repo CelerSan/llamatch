@@ -115,6 +115,8 @@ def artifact_instructions(
     artifacts: bool = True,
     visuals: bool = False,
     contents: str = "",
+    cards: bool = False,
+    card_tool: bool = False,
 ) -> str:
     """The short guides (artifacts, visuals: step 36a), the detailed modules asked for, then
     the conversation's artifacts (id, type, title, latest version). Modules of a switched off
@@ -123,4 +125,6 @@ def artifact_instructions(
     kept = [
         m for m in modules or [] if (m == "visual" and visuals) or (m != "visual" and artifacts)
     ]
-    return artifact_guides.instructions(kept, listed, tools, artifacts, visuals, contents)
+    return artifact_guides.instructions(
+        kept, listed, tools, artifacts, visuals, contents, cards, card_tool
+    )

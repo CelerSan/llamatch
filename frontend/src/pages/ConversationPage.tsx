@@ -66,6 +66,7 @@ function ConversationView({ id }: { id: string }) {
   const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
   // « Visuels » switch (step 36a): the same.
   const [visualsChoice, setVisuals] = useState<boolean | null>(null);
+  const [cardsChoice, setCards] = useState<boolean | null>(null);
   // « Corriger automatiquement » switch (step 36b): the same.
   const [autofixChoice, setAutofix] = useState<boolean | null>(null);
   // Artifact shown in the side panel (step 35), for this conversation only.
@@ -140,12 +141,14 @@ function ConversationView({ id }: { id: string }) {
   const closePanel = useCallback(() => setPanel(null), []);
   const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
   const visualsOn = visualsChoice ?? query.data?.visuals_enabled ?? true;
+  const cardsOn = cardsChoice ?? query.data?.cards_enabled ?? true;
   const autofixOn = autofixChoice ?? query.data?.autofix_enabled ?? true;
   function mcpField(): {
     mcp_tools?: boolean;
     reasoning_level?: ReasoningLevel;
     artifacts?: boolean;
     visuals?: boolean;
+    cards?: boolean;
     autofix?: boolean;
     open_artifact?: string;
   } {
@@ -154,6 +157,7 @@ function ConversationView({ id }: { id: string }) {
       ...(levelChoice !== null ? { reasoning_level: levelChoice } : {}),
       ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
       ...(visualsChoice !== null ? { visuals: visualsChoice } : {}),
+      ...(cardsChoice !== null ? { cards: cardsChoice } : {}),
       ...(autofixChoice !== null ? { autofix: autofixChoice } : {}),
       // Step 38: the model gets the latest version of the artifact open in the panel.
       ...(shownArtifact ? { open_artifact: shownArtifact.id } : {}),
@@ -379,6 +383,8 @@ function ConversationView({ id }: { id: string }) {
                 onArtifactsChange={setArtifacts}
                 visualsOn={visualsOn}
                 onVisualsChange={setVisuals}
+                cardsOn={cardsOn}
+                onCardsChange={setCards}
                 autofixOn={autofixOn}
                 onAutofixChange={setAutofix}
               />

@@ -186,9 +186,30 @@ class ChecksBroker:
 FIX_MARKER = "Llamatch checked what you just wrote"
 
 
+def is_card(problem: Problem) -> bool:
+    """A card (step 39a) that cannot be shown: its id is "card:<n>", its type the kind."""
+    return problem.id.startswith("card:")
+
+
 def fix_request(problems: list[Problem]) -> str:
-    """The one message asking the model to correct its artifacts (automatic correction)."""
+    """The one message asking the model to correct its artifacts (automatic correction), and
+    its cards (step 39a)."""
+    cards = [p for p in problems if is_card(p)]
+    problems = [p for p in problems if not is_card(p)]
     parts = [f"{FIX_MARKER}: these artifacts cannot be shown."]
+    if not problems:
+        parts = [f"{FIX_MARKER}: these cards cannot be shown."]
+    for p in cards:
+        parts.append(f'- card {p.type} ("{p.title}"): {p.error}\nWhat you wrote:\n{p.content}')
+    if cards:
+        kinds = ", ".join(dict.fromkeys(p.type for p in cards))
+        parts.append(
+            f"Write each of these cards ({kinds}) again in full, corrected, between "
+            '<card kind="…"> and </card>: only the JSON object inside.'
+            + ("" if problems else " Before them, one short sentence at most; no other text.")
+        )
+    if not problems:
+        return "\n\n".join(parts)
     for p in problems:
         title = p.title.replace("&", "&amp;").replace('"', "&quot;")
         part = (

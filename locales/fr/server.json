@@ -162,7 +162,8 @@
     "groups": {
       "browser": "Navigateur",
       "demo": "Démonstration",
-      "artifacts": "Artefacts"
+      "artifacts": "Artefacts",
+      "cards": "Cartes"
     },
     "result_cut": "[… résultat tronqué : {{kept}} caractères gardés sur {{total}}]",
     "unknown": "Erreur : l'outil « {{name}} » n'existe pas.",
@@ -207,6 +208,9 @@
       "description": "Renvoie les règles détaillées pour écrire un artefact d'un type donné (diagramme Mermaid, graphique, tableau, SVG, page HTML). À appeler avant d'écrire un tel artefact.",
       "modules": "Modules à lire : mermaid, chart (Chart.js), vegalite, table, svg, html.",
       "unknown": "Module inconnu : {{names}}. Modules disponibles : {{known}}."
+    },
+    "show_card": {
+      "description": "Affiche dans la réponse une carte interactive : un quiz, une recette (portions réglables, minuteurs) ou un graphique simple. Préfère-la à un visuel quand un de ces types convient."
     }
   },
   "model_settings": {
@@ -319,5 +323,26 @@
       "pending": "en attente",
       "refused": "refusé"
     }
+  },
+  "cards": {
+    "kinds": {
+      "quiz": "Quiz",
+      "recipe": "Recette",
+      "chart": "Graphique",
+      "card": "Carte"
+    },
+    "errors": {
+      "kind": "type de carte « {{kind}} » inconnu (types : {{kinds}})",
+      "not_object": "les données doivent être un objet JSON",
+      "json": "le JSON est invalide ligne {{line}}, colonne {{column}} : {{error}}",
+      "too_long": "la carte dépasse {{max}} caractères",
+      "correct_missing": "{{path}} absent des options",
+      "options_repeated": "{{path}} contient deux fois la même option",
+      "labels_missing": "{{path}} absent : un graphique en barres ou en courbe a besoin d'étiquettes",
+      "values_count": "{{path}} : {{count}} valeurs pour {{labels}} étiquettes",
+      "points_missing": "{{path}} absent : un nuage de points a besoin de points x, y"
+    },
+    "tool_invalid": "Carte invalide : {{error}}. Corrige les données et rappelle l'outil.",
+    "invalid_note": "Carte « {{title}} » impossible à afficher : {{error}}"
   }
 }

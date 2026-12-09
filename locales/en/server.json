@@ -162,7 +162,8 @@
     "groups": {
       "browser": "Browser",
       "demo": "Demonstration",
-      "artifacts": "Artifacts"
+      "artifacts": "Artifacts",
+      "cards": "Cards"
     },
     "result_cut": "[… result cut: {{kept}} characters kept out of {{total}}]",
     "unknown": "Error: the tool “{{name}}” does not exist.",
@@ -207,6 +208,9 @@
       "description": "Returns the detailed rules for writing an artifact of a given type (Mermaid diagram, chart, table, SVG, HTML page). Call it before writing such an artifact.",
       "modules": "Modules to read: mermaid, chart (Chart.js), vegalite, table, svg, html.",
       "unknown": "Unknown module: {{names}}. Available modules: {{known}}."
+    },
+    "show_card": {
+      "description": "Shows an interactive card in the answer: a quiz, a recipe (adjustable servings, timers) or a simple chart. Prefer it to a visual when one of these kinds fits."
     }
   },
   "model_settings": {
@@ -319,5 +323,26 @@
       "pending": "waiting",
       "refused": "refused"
     }
+  },
+  "cards": {
+    "kinds": {
+      "quiz": "Quiz",
+      "recipe": "Recipe",
+      "chart": "Chart",
+      "card": "Card"
+    },
+    "errors": {
+      "kind": "unknown card kind “{{kind}}” (kinds: {{kinds}})",
+      "not_object": "the data must be a JSON object",
+      "json": "the JSON is invalid at line {{line}}, column {{column}}: {{error}}",
+      "too_long": "the card is longer than {{max}} characters",
+      "correct_missing": "{{path}} is not one of the options",
+      "options_repeated": "{{path}} has the same option twice",
+      "labels_missing": "{{path}} missing: a bar or line chart needs labels",
+      "values_count": "{{path}}: {{count}} values for {{labels}} labels",
+      "points_missing": "{{path}} missing: a scatter chart needs x, y points"
+    },
+    "tool_invalid": "Invalid card: {{error}}. Fix the data and call the tool again.",
+    "invalid_note": "Card “{{title}}” cannot be shown: {{error}}"
   }
 }

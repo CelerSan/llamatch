@@ -139,7 +139,8 @@ def tools_answer(
       a calculation (« 1234 × 5678 ») → calculator;
     - #outils-multiples → both in one turn; #arguments-invalides → calculator with a wrong
       argument; #outil-inconnu → a tool that does not exist; #boucle → a call at every turn;
-    - #outil <name> <JSON arguments> → that call (e.g. for MCP tools, step 32c)."""
+    - #outil <name> <JSON arguments> → that call (e.g. for MCP tools, step 32c);
+    - #carte → show_card with a quiz (step 39a)."""
     names = {t.get("function", {}).get("name") for t in tools}
     last = messages[-1] if messages else {}
     if last.get("role") == "tool" and "#boucle" not in last_user:
@@ -162,6 +163,10 @@ def tools_answer(
             calls = [(name, raw)]
     elif "#arguments-invalides" in lower:
         calls = [("calculator", {"expr": 1})]
+    elif "#carte" in lower and "show_card" in names:  # step 39a
+        from fake_llm.scenarios import QUIZ
+
+        calls = [("show_card", {"kind": "quiz", "data": QUIZ})]
     elif "#outil-inconnu" in lower:
         calls = [("nexiste_pas", {})]
     elif "#outils-multiples" in lower:

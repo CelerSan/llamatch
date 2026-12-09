@@ -52,7 +52,9 @@
     "autofix": "Correct automatically",
     "autofix_scope": "An artifact that cannot be shown is sent back to the model once.",
     "visuals": "Visuals",
-    "visuals_scope": "Diagrams and small interactive tools in the answer."
+    "visuals_scope": "Diagrams and small interactive tools in the answer.",
+    "cards": "Cards",
+    "cards_scope": "Interactive quizzes, recipes and charts in the answer."
   },
   "variants": {
     "label": "Variants",
@@ -298,5 +300,38 @@
     "incomplete": "Incomplete visual: the answer stopped before its end.",
     "open_as_artifact": "Open as artifact",
     "keep_failed": "Could not keep the visual: {{error}}"
+  },
+  "card": {
+    "kinds": {
+      "quiz": "Quiz",
+      "recipe": "Recipe",
+      "chart": "Chart"
+    },
+    "copy_text": "Copy as text",
+    "unreadable": "This card cannot be read.",
+    "answer": "right answer",
+    "quiz_progress": "Question {{current}} of {{total}}",
+    "quiz_right": "Right!",
+    "quiz_wrong": "Missed: the right answer was “{{answer}}”.",
+    "quiz_next": "Next question",
+    "quiz_see_score": "See the score",
+    "quiz_score": "Score: {{score}} / {{total}}",
+    "quiz_restart": "Start again",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings",
+    "servings_less": "One serving less",
+    "servings_more": "One serving more",
+    "ingredients": "Ingredients",
+    "steps": "Steps",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "timer_start_one": "Timer {{count}} min",
+    "timer_start_other": "Timer {{count}} min",
+    "timer_pause": "Pause the timer",
+    "timer_resume": "Resume the timer",
+    "timer_reset": "Reset the timer",
+    "timer_done": "Done!",
+    "chart_label": "Chart: {{title}}",
+    "chart_data": "Chart data"
   }
 }

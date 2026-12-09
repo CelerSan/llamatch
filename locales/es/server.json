@@ -162,7 +162,8 @@
     "groups": {
       "browser": "Navegador",
       "demo": "Demostración",
-      "artifacts": "Artefactos"
+      "artifacts": "Artefactos",
+      "cards": "Tarjetas"
     },
     "result_cut": "[… resultado recortado: {{kept}} caracteres conservados de {{total}}]",
     "unknown": "Error: la herramienta «{{name}}» no existe.",
@@ -207,6 +208,9 @@
       "description": "Devuelve las reglas detalladas para escribir un artefacto de un tipo dado (diagrama Mermaid, gráfico, tabla, SVG, página HTML). Llámala antes de escribir ese artefacto.",
       "modules": "Módulos que leer: mermaid, chart (Chart.js), vegalite, table, svg, html.",
       "unknown": "Módulo desconocido: {{names}}. Módulos disponibles: {{known}}."
+    },
+    "show_card": {
+      "description": "Muestra en la respuesta una tarjeta interactiva: un cuestionario, una receta (raciones ajustables, temporizadores) o un gráfico sencillo. Prefiérela a un visual cuando uno de estos tipos encaje."
     }
   },
   "model_settings": {
@@ -319,5 +323,26 @@
       "pending": "en espera",
       "refused": "rechazado"
     }
+  },
+  "cards": {
+    "kinds": {
+      "quiz": "Cuestionario",
+      "recipe": "Receta",
+      "chart": "Gráfico",
+      "card": "Tarjeta"
+    },
+    "errors": {
+      "kind": "tipo de tarjeta «{{kind}}» desconocido (tipos: {{kinds}})",
+      "not_object": "los datos deben ser un objeto JSON",
+      "json": "el JSON no es válido en la línea {{line}}, columna {{column}}: {{error}}",
+      "too_long": "la tarjeta supera {{max}} caracteres",
+      "correct_missing": "{{path}} no está entre las opciones",
+      "options_repeated": "{{path}} repite una opción",
+      "labels_missing": "falta {{path}}: un gráfico de barras o de líneas necesita etiquetas",
+      "values_count": "{{path}}: {{count}} valores para {{labels}} etiquetas",
+      "points_missing": "falta {{path}}: un gráfico de dispersión necesita puntos x, y"
+    },
+    "tool_invalid": "Tarjeta no válida: {{error}}. Corrige los datos y vuelve a llamar a la herramienta.",
+    "invalid_note": "No se puede mostrar la tarjeta «{{title}}»: {{error}}"
   }
 }

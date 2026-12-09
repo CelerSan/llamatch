@@ -162,7 +162,8 @@
     "groups": {
       "browser": "Browser",
       "demo": "Demonstration",
-      "artifacts": "Artefakte"
+      "artifacts": "Artefakte",
+      "cards": "Karten"
     },
     "result_cut": "[… Ergebnis gekürzt: {{kept}} von {{total}} Zeichen behalten]",
     "unknown": "Fehler: Das Werkzeug „{{name}}“ existiert nicht.",
@@ -207,6 +208,9 @@
       "description": "Gibt die genauen Regeln zum Schreiben eines Artefakts eines bestimmten Typs zurück (Mermaid-Diagramm, Grafik, Tabelle, SVG, HTML-Seite). Vor dem Schreiben eines solchen Artefakts aufrufen.",
       "modules": "Zu lesende Module: mermaid, chart (Chart.js), vegalite, table, svg, html.",
       "unknown": "Unbekanntes Modul: {{names}}. Verfügbare Module: {{known}}."
+    },
+    "show_card": {
+      "description": "Zeigt in der Antwort eine interaktive Karte: ein Quiz, ein Rezept (einstellbare Portionen, Timer) oder ein einfaches Diagramm. Ziehe sie einem Visual vor, wenn eine dieser Arten passt."
     }
   },
   "model_settings": {
@@ -319,5 +323,26 @@
       "pending": "wartet",
       "refused": "abgelehnt"
     }
+  },
+  "cards": {
+    "kinds": {
+      "quiz": "Quiz",
+      "recipe": "Rezept",
+      "chart": "Diagramm",
+      "card": "Karte"
+    },
+    "errors": {
+      "kind": "unbekannte Kartenart „{{kind}}“ (Arten: {{kinds}})",
+      "not_object": "die Daten müssen ein JSON-Objekt sein",
+      "json": "das JSON ist ungültig in Zeile {{line}}, Spalte {{column}}: {{error}}",
+      "too_long": "die Karte ist länger als {{max}} Zeichen",
+      "correct_missing": "{{path}} ist keine der Optionen",
+      "options_repeated": "{{path}} enthält eine Option doppelt",
+      "labels_missing": "{{path}} fehlt: ein Balken- oder Liniendiagramm braucht Beschriftungen",
+      "values_count": "{{path}}: {{count}} Werte für {{labels}} Beschriftungen",
+      "points_missing": "{{path}} fehlt: ein Streudiagramm braucht x-, y-Punkte"
+    },
+    "tool_invalid": "Ungültige Karte: {{error}}. Korrigiere die Daten und rufe das Werkzeug erneut auf.",
+    "invalid_note": "Karte „{{title}}“ kann nicht angezeigt werden: {{error}}"
   }
 }

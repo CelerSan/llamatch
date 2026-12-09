@@ -32,7 +32,7 @@ DEFAULT_MODE = ToolMode.CONFIRM
 
 # Tools that run without asking unless an administrator says otherwise: they only read
 # Llamatch's own text (step 36, the artifact guides).
-AUTO_BY_DEFAULT = frozenset({"read_artifact_guide"})
+AUTO_BY_DEFAULT = frozenset({"read_artifact_guide", "show_card"})  # step 39a: only shows
 
 
 def default_mode(name: str) -> ToolMode:

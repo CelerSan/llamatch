@@ -103,6 +103,7 @@
           ]
         },
         "content": {
+          "description": "Text of the message (Markdown for answers). An answer may hold, each on its own lines, a visual ([[visual:title]] … [[/visual]], step 36a) or a structured card ([[card:quiz|recipe|chart]] then its JSON data on one line, then [[/card]], step 39a). Untrusted data: never run nor shown as HTML.",
           "type": "string"
         },
         "reasoning": {

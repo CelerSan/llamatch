@@ -24,7 +24,7 @@ from typing import Any
 from sqlalchemy import Engine
 from sqlmodel import Session
 
-from llamatch import visuals
+from llamatch import cards, visuals
 from llamatch.artifact_checks import BROWSER_CHECKED, ChecksBroker, Problem, check
 from llamatch.artifact_edits import apply_edits
 from llamatch.artifact_parser import ArtifactParser, Event, Opening
@@ -161,6 +161,15 @@ class _Visual:
     too_long: bool = False
 
 
+@dataclass
+class _Card:
+    """The card being written (step 39a)."""
+
+    kind: str
+    chunks: list[str] = field(default_factory=list)
+    size: int = 0
+
+
 class ArtifactRecorder:
     """Reads the answer's text, saves the artifacts in it, and returns what to show. With
     `visuals` (step 36a), it also reads `<visual>` and writes it in Llamatch's own form (see
@@ -176,18 +185,26 @@ class ArtifactRecorder:
         checks: ChecksBroker | None = None,
         targets: list[str] | None = None,
         change_asked: bool = False,
+        cards: bool = False,
     ) -> None:
         """`checks` (step 36b): the browser checks what the server cannot (Mermaid); None when
         the browser does not, or when automatic correction is off."""
         self.engine = engine
         self.conversation_id = conversation_id
         self.message_id = message_id
-        tags = (("artifact", "artifact_edit") if artifacts else ()) + (
-            ("visual",) if visuals else ()
+        tags = (
+            (("artifact", "artifact_edit") if artifacts else ())
+            + (("visual",) if visuals else ())
+            + (("card",) if cards else ())
         )
         self.parser = ArtifactParser(tags)
         self.writing: _Writing | None = None
         self.visual: _Visual | None = None
+        # Step 39a: the card being written (kept until it ends: it is checked as a whole), how
+        # many were written, and the kinds written right (during a correction: corrected).
+        self.card: _Card | None = None
+        self.card_count = 0
+        self.cards_written: set[str] = set()
         self.edit: _Edit | None = None
         self.checks = checks
         # Step 36b: versions that cannot be shown, and those the browser is checking.
@@ -230,6 +247,16 @@ class ArtifactRecorder:
                 out.extend(self._apply_edit(bool(value)))
             elif kind == "mention" and value.tag == "artifact_edit":  # type: ignore[union-attr]
                 pass  # an empty change: nothing to do
+            elif kind == "start" and value.tag == "card":  # type: ignore[union-attr]
+                self.card = _Card((value.get("kind") or "").lower())  # type: ignore[union-attr]
+            elif kind == "delta" and self.card is not None:
+                if self.card.size <= cards.MAX_CARD_CHARS:
+                    self.card.chunks.append(value)  # type: ignore[arg-type]
+                    self.card.size += len(value)  # type: ignore[arg-type]
+            elif kind == "end" and self.card is not None:
+                out.extend(self._end_card())
+            elif kind == "mention" and value.tag == "card":  # type: ignore[union-attr]
+                pass  # a past card copied by the model: nothing to show
             elif kind == "start" and value.tag == "visual":  # type: ignore[union-attr]
                 self.visual = _Visual()
                 out.append(("text", visuals.start(visuals.clean_title(value.get("title")))))  # type: ignore[union-attr]
@@ -249,6 +276,35 @@ class ArtifactRecorder:
             elif kind == "mention":
                 out.extend(self._mention(value))  # type: ignore[arg-type]
         return out
+
+    def _end_card(self) -> list[Output]:
+        """A card written in full: shown if right, else a problem to correct (step 39a)."""
+        c = self.card
+        assert c is not None
+        self.card = None
+        self.card_count += 1
+        text = "".join(c.chunks)
+        data, error = cards.parse(text)
+        raw = data
+        if error is None:
+            if c.size > cards.MAX_CARD_CHARS:
+                error = t("cards.errors.too_long", max=cards.MAX_CARD_CHARS)
+            else:
+                data, error = cards.check(c.kind, data)
+        if error is not None or data is None:
+            self.problems.append(
+                Problem(
+                    f"card:{self.card_count}",
+                    c.kind or "card",
+                    cards.title_of(raw, c.kind),
+                    0,
+                    text.strip()[: cards.MAX_CARD_CHARS],
+                    error or "",
+                )
+            )
+            return []
+        self.cards_written.add(c.kind)
+        return [("text", cards.block(c.kind, data))]
 
     def _resolve(self, model_id: str | None) -> str | None:
         """The real id of an artifact the model names, if it is one of this conversation."""

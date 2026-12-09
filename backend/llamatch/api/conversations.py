@@ -107,6 +107,8 @@ class ConversationDetail(ConversationSummary):
     visuals_enabled: bool = True
     # « Corriger automatiquement » switch of the composer (step 36b).
     autofix_enabled: bool = True
+    # « Cartes » switch of the composer (step 39a).
+    cards_enabled: bool = True
     # Reasoning level of the composer (step 32d): off | low | medium | high; null = automatic.
     reasoning_level: str | None = None
     messages: list[MessageView]  # the active path, from the first message to the leaf
@@ -160,6 +162,7 @@ def detail(db: SessionDep, c: Conversation) -> ConversationDetail:
         mcp_enabled=c.mcp_enabled,
         artifacts_enabled=c.artifacts_enabled,
         visuals_enabled=c.visuals_enabled,
+        cards_enabled=c.cards_enabled,
         autofix_enabled=c.autofix_enabled,
         reasoning_level=c.reasoning_level,
         last_provider_id=c.last_provider_id,
@@ -199,6 +202,7 @@ def list_conversations(user: CurrentUser, db: SessionDep) -> list[ConversationSu
 ARTIFACTS_ON_BY_DEFAULT = True
 # « Visuels » switch of a new conversation (step 36a), turned off the same way.
 VISUALS_ON_BY_DEFAULT = True
+CARDS_ON_BY_DEFAULT = True  # step 39a
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -211,6 +215,7 @@ def create_conversation(
         title_is_auto=payload.auto_title or payload.title is None,
         artifacts_enabled=ARTIFACTS_ON_BY_DEFAULT,
         visuals_enabled=VISUALS_ON_BY_DEFAULT,
+        cards_enabled=CARDS_ON_BY_DEFAULT,
     )
     db.add(conversation)
     db.commit()

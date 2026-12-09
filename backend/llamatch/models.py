@@ -190,6 +190,8 @@ class Conversation(SQLModel, table=True):
     artifacts_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     # Visuals (step 36a): diagrams and widgets drawn in the answer. On by default.
     visuals_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
+    # Structured cards (step 39a): quiz, recipe, chart filled in by the model. On by default.
+    cards_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     # Automatic correction of artifacts that cannot be shown (step 36b). On by default.
     autofix_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     created_at: datetime = Field(default_factory=utc_now)

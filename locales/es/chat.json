@@ -52,7 +52,9 @@
     "autofix": "Corregir automáticamente",
     "autofix_scope": "Un artefacto que no se puede mostrar se devuelve una vez al modelo.",
     "visuals": "Visuales",
-    "visuals_scope": "Esquemas y pequeñas herramientas interactivas en la respuesta."
+    "visuals_scope": "Esquemas y pequeñas herramientas interactivas en la respuesta.",
+    "cards": "Tarjetas",
+    "cards_scope": "Cuestionarios, recetas y gráficos interactivos en la respuesta."
   },
   "variants": {
     "label": "Variantes",
@@ -298,5 +300,38 @@
     "incomplete": "Visual incompleto: la respuesta se detuvo antes de su final.",
     "open_as_artifact": "Abrir como artefacto",
     "keep_failed": "No se pudo guardar el visual: {{error}}"
+  },
+  "card": {
+    "kinds": {
+      "quiz": "Cuestionario",
+      "recipe": "Receta",
+      "chart": "Gráfico"
+    },
+    "copy_text": "Copiar como texto",
+    "unreadable": "Esta tarjeta no se puede leer.",
+    "answer": "respuesta correcta",
+    "quiz_progress": "Pregunta {{current}} de {{total}}",
+    "quiz_right": "¡Correcto!",
+    "quiz_wrong": "Fallo: la respuesta correcta era «{{answer}}».",
+    "quiz_next": "Siguiente pregunta",
+    "quiz_see_score": "Ver la puntuación",
+    "quiz_score": "Puntuación: {{score}} / {{total}}",
+    "quiz_restart": "Volver a empezar",
+    "servings_one": "{{count}} ración",
+    "servings_other": "{{count}} raciones",
+    "servings_less": "Una ración menos",
+    "servings_more": "Una ración más",
+    "ingredients": "Ingredientes",
+    "steps": "Pasos",
+    "minutes_one": "{{count}} minuto",
+    "minutes_other": "{{count}} minutos",
+    "timer_start_one": "Temporizador {{count}} min",
+    "timer_start_other": "Temporizador {{count}} min",
+    "timer_pause": "Pausar el temporizador",
+    "timer_resume": "Reanudar el temporizador",
+    "timer_reset": "Reiniciar el temporizador",
+    "timer_done": "¡Listo!",
+    "chart_label": "Gráfico: {{title}}",
+    "chart_data": "Datos del gráfico"
   }
 }

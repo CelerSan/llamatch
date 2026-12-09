@@ -706,6 +706,48 @@ test("télécharger un artefact : image, page autonome, archive (étape 39)", as
   expect(source.suggestedFilename()).toBe("taches-du-service-v1.json");
 });
 
+test("cartes structurées : quiz, recette, graphique (étape 39a)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A quiz: one question at a time, then the score.
+  await send(page, "#quiz");
+  const quiz = page.getByRole("region", { name: "Quiz : Capitales d'Afrique de l'Ouest" });
+  await expect(quiz.getByText("Question 1 sur 3")).toBeVisible();
+  await quiz.getByRole("button", { name: "Yamoussoukro" }).click();
+  await expect(quiz.getByText("Bonne réponse !")).toBeVisible();
+  await quiz.getByRole("button", { name: "Question suivante" }).click();
+  await quiz.getByRole("button", { name: "Saint-Louis" }).click();
+  await quiz.getByRole("button", { name: "Question suivante" }).click();
+  await quiz.getByRole("button", { name: "Accra" }).click();
+  await quiz.getByRole("button", { name: "Voir le score" }).click();
+  await expect(quiz.getByText("Score : 2 / 3")).toBeVisible();
+
+  // A recipe for 6 instead of 4: the quantities follow.
+  await send(page, "#recette");
+  const recipe = page.getByRole("region", { name: "Recette : Alloco" });
+  await expect(recipe.getByText("500 ml")).toBeVisible();
+  await recipe.getByRole("button", { name: "Une portion de plus" }).click();
+  await recipe.getByRole("button", { name: "Une portion de plus" }).click();
+  await expect(recipe.getByText("6 portions")).toBeVisible();
+  await expect(recipe.getByText("750 ml")).toBeVisible();
+  await recipe.getByRole("button", { name: "Minuteur 8 min" }).click();
+  await expect(recipe.getByRole("timer")).toBeVisible();
+
+  // A chart drawn with the local Chart.js.
+  await send(page, "#graphique");
+  const chart = page.getByRole("region", { name: "Graphique : Ventes du semestre" });
+  const canvas = chart.getByRole("img", { name: "Graphique : Ventes du semestre" });
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(0);
+
+  // After a reload, the cards are still there (kept with the message).
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Recette : Alloco" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Quiz : Capitales d'Afrique de l'Ouest" })).toBeVisible();
+});
+
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,
   // messages of the server included.

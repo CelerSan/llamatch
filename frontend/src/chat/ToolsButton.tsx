@@ -1,9 +1,23 @@
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, ChevronRight, Globe, Plug, Shapes, Sparkles, WandSparkles, Wrench } from "lucide-react";
+import {
+  Calculator,
+  ChevronRight,
+  Globe,
+  Plug,
+  Shapes,
+  LayoutList,
+  Sparkles,
+  WandSparkles,
+  Wrench,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { AvailableModel } from "../api/chat.ts";
-import { modelSettingsKey, saveMySettings, type SettingsForModel } from "../api/modelSettings.ts";
+import {
+  modelSettingsKey,
+  saveMySettings,
+  type SettingsForModel,
+} from "../api/modelSettings.ts";
 import { listUsableTools, USABLE_TOOLS_KEY } from "../api/tools.ts";
 import { cn } from "../components/ui/cn.ts";
 import Switch from "../components/ui/Switch.tsx";
@@ -28,7 +42,11 @@ function groupsOf(tools: ChecklistTool[], byAdmin: Set<string>): Group[] {
   for (const tool of tools) {
     if (byAdmin.has(tool.name)) continue;
     const name = tool.group ?? "Outils";
-    const group = groups.get(name) ?? { name, category: tool.category ?? "", tools: [] };
+    const group = groups.get(name) ?? {
+      name,
+      category: tool.category ?? "",
+      tools: [],
+    };
     group.tools.push(tool);
     groups.set(name, group);
   }
@@ -71,16 +89,25 @@ function GroupRow({
           <ChevronRight
             size={14}
             aria-hidden
-            className={cn("shrink-0 text-fg-muted transition-transform", open && "rotate-90")}
+            className={cn(
+              "shrink-0 text-fg-muted transition-transform",
+              open && "rotate-90",
+            )}
           />
-          <span className="shrink-0 text-fg-muted">{ICONS[group.category] ?? <Wrench size={16} aria-hidden />}</span>
+          <span className="shrink-0 text-fg-muted">
+            {ICONS[group.category] ?? <Wrench size={16} aria-hidden />}
+          </span>
           <span className="min-w-0 truncate font-medium">{group.name}</span>
           <span className="shrink-0 text-xs text-fg-muted tabular-nums">
             {checked}/{names.length}
           </span>
         </button>
         <Switch
-          label={<span className="sr-only">{t("tools.group_switch", { group: group.name })}</span>}
+          label={
+            <span className="sr-only">
+              {t("tools.group_switch", { group: group.name })}
+            </span>
+          }
           checked={checked > 0}
           disabled={disabled}
           onCheckedChange={(on) => onChange(names, on)}
@@ -99,12 +126,19 @@ function GroupRow({
                     className="mt-0.5 size-4 shrink-0 accent-accent"
                     checked={!excluded.has(tool.name)}
                     disabled={disabled}
-                    onChange={(event) => onChange([tool.name], event.target.checked)}
+                    onChange={(event) =>
+                      onChange([tool.name], event.target.checked)
+                    }
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-fg">{label}</span>
+                    <span className="block truncate text-sm text-fg">
+                      {label}
+                    </span>
                     {tool.description && (
-                      <span className="block line-clamp-1 text-xs text-fg-muted" title={tool.description}>
+                      <span
+                        className="block line-clamp-1 text-xs text-fg-muted"
+                        title={tool.description}
+                      >
                         {tool.description}
                       </span>
                     )}
@@ -134,6 +168,8 @@ export default function ToolsButton({
   onArtifactsChange,
   visualsOn,
   onVisualsChange,
+  cardsOn,
+  onCardsChange,
   autofixOn,
   onAutofixChange,
 }: {
@@ -145,6 +181,8 @@ export default function ToolsButton({
   onArtifactsChange: (on: boolean) => void;
   visualsOn: boolean;
   onVisualsChange: (on: boolean) => void;
+  cardsOn: boolean;
+  onCardsChange: (on: boolean) => void;
   autofixOn: boolean;
   onAutofixChange: (on: boolean) => void;
 }) {
@@ -154,7 +192,11 @@ export default function ToolsButton({
   const notify = useToast();
   const settings = useModelSettings(model);
   const toolsOn = !!settings.data?.defaults.tools_enabled;
-  const tools = useQuery({ queryKey: USABLE_TOOLS_KEY, queryFn: listUsableTools, enabled: toolsOn });
+  const tools = useQuery({
+    queryKey: USABLE_TOOLS_KEY,
+    queryFn: listUsableTools,
+    enabled: toolsOn,
+  });
   const save = useMutation({
     mutationFn: (excluded: string[]) => {
       const mine = settings.data!.mine;
@@ -175,10 +217,16 @@ export default function ToolsButton({
         });
       return { key, previous };
     },
-    onSuccess: (saved, _excluded, context) => queryClient.setQueryData(context.key, saved),
+    onSuccess: (saved, _excluded, context) =>
+      queryClient.setQueryData(context.key, saved),
     onError: (error: Error, _excluded, context) => {
-      if (context?.previous) queryClient.setQueryData(context.key, context.previous);
-      notify({ title: t("tools.save_failed"), description: error.message, tone: "error" });
+      if (context?.previous)
+        queryClient.setQueryData(context.key, context.previous);
+      notify({
+        title: t("tools.save_failed"),
+        description: error.message,
+        tone: "error",
+      });
     },
   });
 
@@ -187,7 +235,9 @@ export default function ToolsButton({
   const excluded = new Set(settings.data?.mine.excluded_tools ?? []);
   const groups = toolsOn ? groupsOf(tools.data ?? [], byAdmin) : [];
   const offered = groups.some(
-    (g) => (g.category !== "mcp" || mcpOn) && g.tools.some((t) => !excluded.has(t.name)),
+    (g) =>
+      (g.category !== "mcp" || mcpOn) &&
+      g.tools.some((t) => !excluded.has(t.name)),
   );
 
   function change(names: string[], on: boolean) {
@@ -217,10 +267,18 @@ export default function ToolsButton({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
           <div className="flex min-w-0 items-start gap-2.5">
-            <Shapes size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />
+            <Shapes
+              size={16}
+              aria-hidden
+              className="mt-0.5 shrink-0 text-fg-muted"
+            />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-fg">{t("tools.artifacts")}</p>
-              <p className="text-xs text-fg-muted">{t("tools.artifacts_scope")}</p>
+              <p className="text-sm font-medium text-fg">
+                {t("tools.artifacts")}
+              </p>
+              <p className="text-xs text-fg-muted">
+                {t("tools.artifacts_scope")}
+              </p>
             </div>
           </div>
           <Switch
@@ -233,10 +291,18 @@ export default function ToolsButton({
         {artifactsOn && (
           <div className="ml-6 flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
             <div className="flex min-w-0 items-start gap-2.5">
-              <WandSparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />
+              <WandSparkles
+                size={16}
+                aria-hidden
+                className="mt-0.5 shrink-0 text-fg-muted"
+              />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-fg">{t("tools.autofix")}</p>
-                <p className="text-xs text-fg-muted">{t("tools.autofix_scope")}</p>
+                <p className="text-sm font-medium text-fg">
+                  {t("tools.autofix")}
+                </p>
+                <p className="text-xs text-fg-muted">
+                  {t("tools.autofix_scope")}
+                </p>
               </div>
             </div>
             <Switch
@@ -249,16 +315,43 @@ export default function ToolsButton({
         )}
         <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
           <div className="flex min-w-0 items-start gap-2.5">
-            <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-muted" />
+            <Sparkles
+              size={16}
+              aria-hidden
+              className="mt-0.5 shrink-0 text-fg-muted"
+            />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-fg">{t("tools.visuals")}</p>
-              <p className="text-xs text-fg-muted">{t("tools.visuals_scope")}</p>
+              <p className="text-sm font-medium text-fg">
+                {t("tools.visuals")}
+              </p>
+              <p className="text-xs text-fg-muted">
+                {t("tools.visuals_scope")}
+              </p>
             </div>
           </div>
           <Switch
             label={<span className="sr-only">{t("tools.visuals")}</span>}
             checked={visualsOn}
             onCheckedChange={onVisualsChange}
+            className="shrink-0 gap-0"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <LayoutList
+              size={16}
+              aria-hidden
+              className="mt-0.5 shrink-0 text-fg-muted"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-fg">{t("tools.cards")}</p>
+              <p className="text-xs text-fg-muted">{t("tools.cards_scope")}</p>
+            </div>
+          </div>
+          <Switch
+            label={<span className="sr-only">{t("tools.cards")}</span>}
+            checked={cardsOn}
+            onCheckedChange={onCardsChange}
             className="shrink-0 gap-0"
           />
         </div>
@@ -281,7 +374,9 @@ export default function ToolsButton({
             {t("tools.model_without_tools")}
           </p>
         )}
-        {toolsOn && tools.isPending && <p className="text-sm text-fg-muted">{t("common:loading")}</p>}
+        {toolsOn && tools.isPending && (
+          <p className="text-sm text-fg-muted">{t("common:loading")}</p>
+        )}
         {toolsOn && tools.data && groups.length === 0 && (
           <p className="text-sm text-fg-muted">{t("tools.none")}</p>
         )}

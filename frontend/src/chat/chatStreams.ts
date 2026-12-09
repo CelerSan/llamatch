@@ -72,6 +72,7 @@ export type StreamRequest =
       reasoning_level?: SendMessageInput["reasoning_level"];
       artifacts?: boolean;
       visuals?: boolean;
+      cards?: boolean;
       autofix?: boolean;
       open_artifact?: string;
     };
@@ -308,6 +309,7 @@ export class ChatStreams {
             ...(request.reasoning_level ? { reasoning_level: request.reasoning_level } : {}),
             ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
             ...(request.visuals !== undefined ? { visuals: request.visuals } : {}),
+            ...(request.cards !== undefined ? { cards: request.cards } : {}),
             ...(request.autofix !== undefined ? { autofix: request.autofix } : {}),
             ...(request.open_artifact !== undefined ? { open_artifact: request.open_artifact } : {}),
           },

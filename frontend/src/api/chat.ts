@@ -85,6 +85,8 @@ export interface SendMessageInput {
   artifacts?: boolean;
   /** « Visuels » switch (step 36a), saved with the conversation; omitted: unchanged. */
   visuals?: boolean;
+  /** « Cartes » switch (step 39a), saved with the conversation; omitted: unchanged. */
+  cards?: boolean;
   /** « Corriger automatiquement » switch (step 36b), saved with the conversation. */
   autofix?: boolean;
   /** The artifact open in the side panel (step 38). */
@@ -207,6 +209,7 @@ export function regenerateMessage(
     reasoning_level?: SendMessageInput["reasoning_level"];
     artifacts?: boolean;
     visuals?: boolean;
+    cards?: boolean;
     autofix?: boolean;
     open_artifact?: string;
   },

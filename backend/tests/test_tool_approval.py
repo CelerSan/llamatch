@@ -181,6 +181,7 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
         ("get_runtime_info", "confirm", "browser"),
         ("calculator", "confirm", "demo"),
         ("read_artifact_guide", "auto", "artifacts"),  # reads Llamatch's own text (step 36)
+        ("show_card", "auto", "cards"),  # only shows what the model wrote (step 39a)
     ]
     changed = await admin_client.put(f"{TOOLS}/get_current_time", json={"mode": "auto"})
     assert changed.json()["mode"] == "auto"
@@ -194,6 +195,7 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
     await admin_client.put(f"{TOOLS}/get_current_time", json={"mode": "confirm"})
     modes = {t["name"]: t["mode"] for t in (await admin_client.get(TOOLS)).json()}
     assert modes.pop("read_artifact_guide") == "auto"
+    assert modes.pop("show_card") == "auto"
     assert set(modes.values()) == {"confirm"}
 
 

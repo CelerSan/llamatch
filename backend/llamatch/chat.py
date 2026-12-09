@@ -29,9 +29,9 @@ from sqlmodel import Session
 from starlette.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
+from llamatch import cards, visuals
 from llamatch import tools as tool_engine
-from llamatch import visuals
-from llamatch.artifact_checks import Problem, fix_request
+from llamatch.artifact_checks import Problem, fix_request, is_card
 from llamatch.artifact_stream import ArtifactRecorder, Known, for_model
 from llamatch.attached_files import AttachedText, Truncation, files_budget, fit, with_files
 from llamatch.attachments import (
@@ -161,7 +161,7 @@ def history(
                 continue
         text: str = m.content
         if m.role == MessageRole.ASSISTANT:  # past visuals, without their content (step 36a)
-            text = visuals.for_model(text)
+            text = cards.for_model(visuals.for_model(text))  # and cards (step 39a)
         if m.role == MessageRole.ASSISTANT and artifacts is not None:
             text = for_model(text, artifacts, (written or {}).get(m.id))
         if rounds and not tools_offered:
@@ -568,6 +568,12 @@ async def answer_stream(
                     status=outcome.status, result=outcome.result, duration_ms=outcome.duration_ms
                 )
                 yield sse("tool_call_end", {**where, **record})
+                # Step 39a: a card shown by the tool joins the answer, where the model is.
+                if call.name == cards.TOOL_NAME and outcome.status == "success":
+                    shown_card = cards.tool_block(call.arguments)
+                    if shown_card:
+                        for shown in _shown([("text", shown_card)], recorder):
+                            yield shown
                 messages.append(
                     {
                         "role": "tool",
@@ -588,7 +594,8 @@ async def answer_stream(
                 ):
                     yield line
             elif problems:
-                recorder.extra["artifact_problems"] = [p.as_dict() for p in problems]
+                for shown in _left(problems, recorder):
+                    yield shown
         if (
             recorder.error is not None
             and tools is not None
@@ -681,11 +688,16 @@ async def _correct(
     recorder.save(MessageStatus.STREAMING)
     asked = [
         *messages,
-        {"role": "assistant", "content": for_model(visuals.for_model(before), artifacts.known)},
+        {
+            "role": "assistant",
+            "content": for_model(cards.for_model(visuals.for_model(before)), artifacts.known),
+        },
         {"role": "user", "content": fix_request(problems)},
     ]
     plain = {k: v for k, v in (params or {}).items() if k not in ("tools", "tool_choice")}
-    artifacts.only = {p.id for p in problems}  # the right ones are not written again
+    # The right ones are not written again; cards (step 39a) may be.
+    artifacts.only = {p.id for p in problems if not is_card(p)}
+    artifacts.cards_written = set()
     events = client.stream_chat(asked, assistant_message.model or "", plain or None)
     try:
         async for event in events:
@@ -708,12 +720,32 @@ async def _correct(
         yield line
     # Still wrong: what the correction wrote wrong, and what it did not write again.
     left = artifacts.take_problems() + [
-        p for p in problems if artifacts.known[p.id].latest == p.version
+        p
+        for p in problems
+        if (
+            p.type not in artifacts.cards_written
+            if is_card(p)
+            else artifacts.known[p.id].latest == p.version
+        )
     ]
     # A change refused twice (step 38) is the same problem twice: said once.
-    left = list({(p.id, p.version): p for p in left}.values())
-    if left:
-        recorder.extra["artifact_problems"] = [p.as_dict() for p in left]
+    left = list({(p.id, p.version): p for p in left if not is_card(p)}.values()) + list(
+        {p.type: p for p in left if is_card(p)}.values()
+    )
+    for shown in _left(left, recorder):
+        yield shown
+
+
+def _left(problems: list[Problem], recorder: "AnswerRecorder") -> list[str]:
+    """Problems still there: an artifact's are shown under its card (metadata); a card has no
+    other place, so it is said in the answer (step 39a)."""
+    found = [p for p in problems if not is_card(p)]
+    if found:
+        recorder.extra["artifact_problems"] = [p.as_dict() for p in found]
+    notes = [
+        f"_{t('cards.invalid_note', title=p.title, error=p.error)}_" for p in problems if is_card(p)
+    ]
+    return _shown([("text", "\n\n" + "\n\n".join(notes) + "\n\n")], recorder) if notes else []
 
 
 def _shown(outputs: list, recorder: AnswerRecorder) -> list[str]:

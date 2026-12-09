@@ -50,6 +50,8 @@ export default function NewChatPage() {
   const [artifacts, setArtifacts] = useState(true);
   // « Visuels » (step 36a): the same.
   const [visuals, setVisuals] = useState(true);
+  // « Cartes » (step 39a): the same.
+  const [cards, setCards] = useState(true);
   // « Corriger automatiquement » (step 36b): the same.
   const [autofix, setAutofix] = useState(true);
 
@@ -73,6 +75,7 @@ export default function NewChatPage() {
             ...(level !== "auto" ? { reasoning_level: level } : {}),
             artifacts,
             visuals,
+            cards,
             autofix,
           },
           model.provider_name,
@@ -124,6 +127,8 @@ export default function NewChatPage() {
                 onArtifactsChange={setArtifacts}
                 visualsOn={visuals}
                 onVisualsChange={setVisuals}
+                cardsOn={cards}
+                onCardsChange={setCards}
                 autofixOn={autofix}
                 onAutofixChange={setAutofix}
               />
