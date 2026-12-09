@@ -10,7 +10,7 @@ import {
   toolRounds,
 } from "../api/chat.ts";
 import { artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
-import { checkArtifact } from "../artifacts/mermaidCheck.ts";
+import { checkArtifact } from "../artifacts/browserCheck.ts";
 import { ApiError } from "../api/client.ts";
 import {
   type Conversation,

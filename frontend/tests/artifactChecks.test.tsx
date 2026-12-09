@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { ArtifactDetail, ArtifactSummary } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
-import { mermaidError } from "../src/artifacts/mermaidCheck.ts";
+import { mermaidError } from "../src/artifacts/browserCheck.ts";
 import { renderAppAt } from "./render.tsx";
 import { server } from "./server.ts";
 

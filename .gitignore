@@ -76,3 +76,5 @@ docs/
 !README.md
 !README.*.md
 !backend/tests/fixtures/*.md
+# Instructions given to the model (steps 34, 36, 36a, 37): part of the program.
+!backend/llamatch/artifact_guides/*.md

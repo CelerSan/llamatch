@@ -508,6 +508,52 @@ test("artefact invalide corrigé automatiquement, une seule fois (étape 36b)", 
   await expect(page.getByText(/Problème : le JSON est invalide/)).toBeVisible();
 });
 
+test("composants React et mini-applications (étape 37)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A React counter: compiled, drawn with its icon and Tailwind's classes, and interactive.
+  await send(page, "#react");
+  await page.getByRole("button", { name: "Ouvrir Compteur" }).click();
+  const counter = page.frameLocator('iframe[title="Aperçu : Compteur"]');
+  await expect(counter.locator("#valeur")).toHaveText("0");
+  await expect(counter.locator("button svg")).toBeVisible(); // lucide-react
+  await expect(counter.locator("#valeur")).toHaveCSS("font-size", "48px"); // text-5xl (Tailwind)
+  await counter.getByRole("button", { name: "Ajouter" }).click();
+  await counter.getByRole("button", { name: "Ajouter" }).click();
+  await expect(counter.locator("#valeur")).toHaveText("2");
+
+  // An error while running: said under the preview.
+  await send(page, "#react-erreur");
+  await page.getByRole("button", { name: "Ouvrir Carte qui plante" }).click();
+  await expect(page.getByText(/L'aperçu signale une erreur : Erreur pendant l'exécution : .*null/)).toBeVisible();
+
+  // JSX that does not compile: found by the browser, corrected once; the first version says why.
+  await send(page, "#react-casse");
+  await expect(page.getByText(/Correction automatique de « Compteur à corriger »/)).toBeVisible({ timeout: 15000 });
+  const cards = page.getByRole("button", { name: "Ouvrir Compteur à corriger" });
+  await expect(cards).toHaveCount(2);
+  await cards.first().click();
+  const broken = page.frameLocator('iframe[title="Aperçu : Compteur à corriger"]');
+  await expect(broken.getByRole("alert")).toContainText("Le composant est invalide");
+  await cards.last().click();
+  await expect(broken.locator("#valeur")).toHaveText("0");
+
+  // A mini-application of three files, put back together.
+  await send(page, "#miniapp");
+  await page.getByRole("button", { name: "Ouvrir Tâches du service" }).click();
+  const app = page.frameLocator('iframe[title="Aperçu : Tâches du service"]');
+  await app.getByLabel("Nouvelle tâche").fill("Préparer le garba");
+  await app.getByRole("button", { name: "Ajouter" }).click();
+  await expect(app.getByRole("listitem")).toHaveText("Préparer le garba");
+  // Enter works too; the form is only announced to the page, never sent anywhere.
+  await app.getByLabel("Nouvelle tâche").fill("Servir l'alloco");
+  await app.getByLabel("Nouvelle tâche").press("Enter");
+  await expect(app.getByRole("listitem")).toHaveText(["Préparer le garba", "Servir l'alloco"]);
+  await expect(app.getByRole("heading", { name: "Tâches du service" })).toHaveCSS("font-size", "20px");
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

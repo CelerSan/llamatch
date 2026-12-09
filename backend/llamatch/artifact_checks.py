@@ -3,8 +3,10 @@
 What the server can check by itself: an SVG is well-formed XML with an <svg> root and of a
 reasonable size; JSON parses for chartjs, vegalite and JSON tables, with the shape Llamatch
 draws; a CSV table has the same number of columns on every line; a page loads nothing from
-outside (it would be blocked by the frame's policy). Mermaid is checked by the browser, with
-Mermaid's own parser (see ChecksBroker).
+outside (it would be blocked by the frame's policy); a mini-application (step 37, an html
+artifact written as JSON files) has its files and an index.html. Mermaid diagrams and React
+components are checked by the browser, with Mermaid's parser and the React compiler (see
+ChecksBroker).
 
 The messages are in the user's language: they are shown with the artifact *and* sent to the
 model so it can correct it (they come from Llamatch, never from a web page).
@@ -92,7 +94,7 @@ def _table(content: str) -> str | None:
     return None
 
 
-def _html(content: str) -> str | None:
+def _external(content: str) -> str | None:
     found = _EXTERNAL.search(content)
     if found:
         address = (found.group(1) or found.group(2))[:120]
@@ -100,10 +102,36 @@ def _html(content: str) -> str | None:
     return None
 
 
+def _app(content: str) -> str | None:
+    """A mini-application (step 37): {"files": {"index.html": "…", "app.js": "…", …}}."""
+    data, error = _json(content)
+    if error:
+        return error
+    files = data.get("files") if isinstance(data, dict) else None
+    if (
+        not isinstance(files, dict)
+        or not files
+        or not all(isinstance(text, str) for text in files.values())
+    ):
+        return t("artifacts.check.app_shape")
+    names = [name.strip().removeprefix("./").removeprefix("/") for name in files]
+    pages = [name for name in names if name.lower().endswith(".html")]
+    if "index.html" not in names and len(pages) != 1:
+        return t("artifacts.check.app_index")
+    for text in files.values():
+        if message := _external(text):
+            return message
+    return None
+
+
+def _html(content: str) -> str | None:
+    return _app(content) if content.lstrip().startswith("{") else _external(content)
+
+
 _CHECKS = {"svg": _svg, "chartjs": _chart, "vegalite": _vegalite, "table": _table, "html": _html}
 
 # Types the browser checks (its parser is not available to the server).
-BROWSER_CHECKED = frozenset({"mermaid"})
+BROWSER_CHECKED = frozenset({"mermaid", "react"})
 
 
 def check(artifact_type: str, content: str) -> str | None:

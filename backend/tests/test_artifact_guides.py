@@ -61,6 +61,9 @@ async def conversation_id(alice) -> str:
         ("refais le 2", "chartjs", ["chart"]),  # a redo is a change (manual test of step 36)
         ("Redo it with other colours", "mermaid", ["mermaid"]),
         ("Erstelle eine Grafik", None, ["chart"]),
+        ("Un composant React pour compter les couverts", None, ["react"]),  # step 37
+        ("Write a JSX component with a counter", None, ["react"]),
+        ("Ajoute un bouton « remettre à zéro »", "react", ["react"]),
     ],
 )
 def test_modules_called_for_by_the_message(message, latest, expected):

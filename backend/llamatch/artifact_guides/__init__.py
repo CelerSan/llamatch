@@ -8,6 +8,8 @@ attention and spoils its ordinary answers too:
   de), or wants to change an artifact of that type;
 - when the model asks for them with the read_artifact_guide tool (guide_tool), if it has tools.
 
+Step 37: react components (react.md); mini-applications are html artifacts (html.md).
+
 Step 36a: visuals (drawn in the answer) have their own short base (visual_base.md) and module
 (visual.md), given only when the « Visuels » switch is on.
 """
@@ -22,7 +24,7 @@ from llamatch.tools import Tool, ToolError
 
 MARKER = "# Artifacts"
 
-MODULES = ("mermaid", "chart", "vegalite", "table", "svg", "html", "visual")
+MODULES = ("mermaid", "chart", "vegalite", "table", "svg", "html", "react", "visual")
 VISUAL_MARKER = "# Visuals"
 
 # Artifact type → its module.
@@ -33,6 +35,7 @@ TYPE_MODULE = {
     "table": "table",
     "svg": "svg",
     "html": "html",
+    "react": "react",
 }
 
 # Words that ask for a kind of document (whole words, accents optional; fr, en, es, de).
@@ -49,6 +52,8 @@ _KEYWORDS = {
     "html": r"html|pages? web|pages?|sites?|web ?pages?|websites?|p[áa]ginas?|webseiten?|"
     r"calculatrices?|calculators?|simulateurs?|simulators?|quiz|jeux?|games?|formulaires?|"
     r"forms?|applis?|apps?|applications?",
+    "react": r"react|jsx|tsx|composants?|components?|componentes?|komponenten?|"
+    r"mini-?app\w*|applications? interactives?|interactive apps?",
     "visual": r"visuels?|visuals?|visuali[sz]\w*|widgets?|interacti\w*|simul\w*|illustr\w*|"
     r"sch[ée]mas?|esquemas?|schemas?|explique\w* avec|explain\w* with|explica\w* con|"
     r"erkl[äa]r\w* mit",

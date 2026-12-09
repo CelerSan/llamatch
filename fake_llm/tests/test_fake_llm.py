@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from fake_llm.app import MODELS
@@ -331,3 +333,30 @@ async def test_artifact_model_breaks_then_corrects(client):
     )
     assert '<artifact id="art_abc123" type="chartjs" title="Ventes à corriger">' in text
     assert '"datasets"' in text and '] "datasets"' not in text
+
+
+async def test_artifact_model_writes_react_and_mini_apps(client):
+    """Step 37: #react (a component), #miniapp (JSON files), #react-casse corrected."""
+    payload = with_artifact_guide("#react")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '<artifact id="art_compteur" type="react" title="Compteur">' in text
+    assert "export default function Compteur()" in text and 'from "lucide-react"' in text
+    payload = with_artifact_guide("#miniapp")
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    body = text.split('title="Tâches du service">\n', 1)[1].split("\n</artifact>", 1)[0]
+    files = json.loads(body)["files"]
+    assert set(files) == {"index.html", "style.css", "app.js"}
+    assert '<script src="app.js"></script>' in files["index.html"]
+    payload = with_artifact_guide("x")
+    payload["messages"][1]["content"] = (
+        "Llamatch checked what you just wrote: these artifacts cannot be shown.\n\n"
+        '- art_9f00aa (react, "Compteur à corriger"): Unexpected token'
+    )
+    text = collect(
+        parse_sse((await client.post("/chat/completions", json=payload)).text)[0], "content"
+    )
+    assert '<artifact id="art_9f00aa" type="react" title="Compteur à corriger">' in text

@@ -1,5 +1,6 @@
 """Canned answers triggered by a #keyword in the last user message (see README.md)."""
 
+import json
 import re
 
 MARKDOWN_ANSWER = """# Titre de niveau 1
@@ -156,12 +157,67 @@ Alloco,Accompagnements,1500
 Garba,Plats populaires,1000
 Brochettes,Grillades,2500"""
 
+# Step 37: React components and a mini-application of several files.
+REACT_COUNTER = """import { useState } from "react";
+import { Plus } from "lucide-react";
+
+export default function Compteur() {
+  const [count, setCount] = useState(0);
+  return (
+    <div className="flex flex-col items-center gap-4 p-6">
+      <p id="valeur" className="text-5xl font-semibold text-[var(--fg)]">{count}</p>
+      <button type="button" onClick={() => setCount(count + 1)}
+        className="flex items-center gap-2 rounded-lg bg-[var(--c-teal-soft)] px-4 py-2 text-[var(--c-teal-text)]">
+        <Plus size={18} /> Ajouter
+      </button>
+    </div>
+  );
+}"""  # noqa: E501 (markup kept readable)
+BROKEN_REACT = """export default function Compteur() {
+  return <div className="p-6"><p>Compteur</div>;
+}"""
+CRASHING_REACT = """export default function Carte() {
+  const plats = null;
+  return <ul>{plats.map((p) => <li key={p}>{p}</li>)}</ul>;
+}"""
+MINIAPP = json.dumps(
+    {
+        "files": {
+            "index.html": (
+                '<!DOCTYPE html>\n<html lang="fr">\n<head><meta charset="utf-8">'
+                '<title>Tâches</title><link rel="stylesheet" href="style.css"></head>\n<body>\n'
+                '<h1>Tâches du service</h1>\n<form id="ajout"><label for="tache">Nouvelle tâche'
+                '</label> <input id="tache"> <button>Ajouter</button></form>\n<ul id="liste">'
+                '</ul>\n<script src="app.js"></script>\n</body>\n</html>'
+            ),
+            "style.css": "body { font-family: var(--font-sans); padding: 16px; }\n"
+            "h1 { color: var(--c-teal-text); font-size: 20px; }\n"
+            "li { padding: 4px 0; }",
+            "app.js": 'const form = document.getElementById("ajout");\n'
+            'const input = document.getElementById("tache");\n'
+            'form.addEventListener("submit", (event) => {\n'
+            "  event.preventDefault();\n"
+            "  if (!input.value.trim()) return;\n"
+            '  const item = document.createElement("li");\n'
+            "  item.textContent = input.value.trim();\n"
+            '  document.getElementById("liste").appendChild(item);\n'
+            '  input.value = "";\n'
+            "});",
+        }
+    },
+    ensure_ascii=False,
+    indent=1,
+)
+
 _DRAWINGS = {
     "#mermaid-casse": ("art_casse", "mermaid", "Diagramme cassé", BROKEN_MERMAID),
     "#mermaid": ("art_flux", "mermaid", "Parcours d'une commande", MERMAID),
     "#chart": ("art_ventes", "chartjs", "Ventes du trimestre", CHART),
     "#vega": ("art_prix", "vegalite", "Prix et ventes", VEGA),
     "#table": ("art_carte", "table", "Carte et prix", TABLE),
+    "#react-erreur": ("art_carte_plats", "react", "Carte qui plante", CRASHING_REACT),
+    "#react": ("art_compteur", "react", "Compteur", REACT_COUNTER),
+    "#miniapp": ("art_taches", "html", "Tâches du service", MINIAPP),
 }
 
 # Step 36: the detailed rules received with the instructions (« ## Rules for <type> »).
@@ -177,6 +233,7 @@ _BROKEN = {
     "#casse-json-toujours": ("art_toujours", "chartjs", "Graphique toujours cassé", BROKEN_JSON),
     "#casse-json": ("art_ventes_casse", "chartjs", "Ventes à corriger", BROKEN_JSON),
     "#casse-mermaid": ("art_flux_casse", "mermaid", "Flux à corriger", BROKEN_FLOW),
+    "#react-casse": ("art_compteur_casse", "react", "Compteur à corriger", BROKEN_REACT),
 }
 
 
@@ -188,6 +245,7 @@ def fix_answer(last_user: str) -> str:
         "Ventes à corriger": ("chartjs", CHART),
         "Flux à corriger": ("mermaid", MERMAID),
         "Graphique toujours cassé": ("chartjs", BROKEN_JSON),
+        "Compteur à corriger": ("react", REACT_COUNTER),
     }
     parts = []
     for art_id, title in _FIX_ID.findall(last_user):
@@ -273,7 +331,9 @@ ARTIFACT_HELP = (
     "« #piege » (page qui tente de sortir de son cadre), « #svg » (image avec un script), "
     "« #mermaid », « #mermaid-casse », « #chart », « #vega », « #table » (diagramme, graphique, "
     "tableau), « #consignes » (règles détaillées reçues), « #casse-json », « #casse-mermaid » "
-    "(artefact invalide, corrigé à la relance) ou « #casse-json-toujours » (jamais corrigé)."
+    "(artefact invalide, corrigé à la relance), « #casse-json-toujours » (jamais corrigé), "
+    "« #react » (compteur React), « #react-casse » (JSX invalide, corrigé à la relance), "
+    "« #react-erreur » (erreur à l'exécution) ou « #miniapp » (application en plusieurs fichiers)."
 )
 
 

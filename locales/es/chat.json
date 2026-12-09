@@ -147,6 +147,13 @@
     "invalid_chart": "El gráfico no es válido:",
     "not_json": "no es JSON válido",
     "chart_shape": "una configuración de Chart.js necesita « type » y « data »",
+    "invalid_component": "El componente no es válido:",
+    "no_component": "el código debe exportar un componente React (export default).",
+    "runtime_error": "Error durante la ejecución:",
+    "unknown_module": "el módulo «{{module}}» no está disponible (disponibles: react, react-dom, lucide-react; Tailwind ya está cargado).",
+    "invalid_app": "La aplicación no es válida:",
+    "app_shape": "el contenido debe ser { \"files\": { \"index.html\": \"…\", … } }.",
+    "app_index": "falta el archivo index.html.",
     "libraries_failed": "No se pudieron cargar las bibliotecas de visualización: {{error}}",
     "table_invalid": "La tabla no se puede leer: {{reason}}",
     "table_errors": {

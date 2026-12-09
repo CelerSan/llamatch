@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ArtifactType } from "../api/artifacts.ts";
 import { FRAME_URL, frameDocument, readFrameMessage } from "../artifacts/frameDocument.ts";
 import { fontData, librariesFor } from "../artifacts/libraries.ts";
+import { type Compiled, compileReact } from "../artifacts/reactCompile.ts";
 import Spinner from "../components/ui/Spinner.tsx";
 import { useEffectiveTheme } from "../theme/useEffectiveTheme.ts";
 import { cn } from "../components/ui/cn.ts";
@@ -72,7 +73,18 @@ export default function ArtifactFrame({
       current = false;
     };
   }, [type]);
-  const ready = parts?.type === type ? parts : null;
+  // React artifacts (step 37): the component is compiled first (an error is shown in the frame).
+  const [compiled, setCompiled] = useState<{ content: string; result: Compiled } | null>(null);
+  useEffect(() => {
+    if (type !== "react") return;
+    let current = true;
+    void compileReact(content).then((result) => current && setCompiled({ content, result }));
+    return () => {
+      current = false;
+    };
+  }, [type, content]);
+  const compiledNow = compiled?.content === content ? compiled.result : null;
+  const ready = parts?.type === type && (type !== "react" || compiledNow) ? parts : null;
   const html = useMemo(
     () =>
       ready
@@ -86,11 +98,20 @@ export default function ArtifactFrame({
               invalidChart: t("artifact.invalid_chart"),
               notJson: t("artifact.not_json"),
               chartShape: t("artifact.chart_shape"),
+              invalidComponent: t("artifact.invalid_component"),
+              noComponent: t("artifact.no_component"),
+              runtimeError: t("artifact.runtime_error"),
+              unknownModule: t("artifact.unknown_module", { module: "{module}" }),
+              invalidApp: t("artifact.invalid_app"),
+              appJson: t("artifact.not_json"),
+              appShape: t("artifact.app_shape"),
+              appIndex: t("artifact.app_index"),
             },
             bridge,
+            compiled: compiledNow ?? undefined,
           })
         : "",
-    [ready, type, content, mode, i18n.language, t, bridge],
+    [ready, type, content, mode, i18n.language, t, bridge, compiledNow],
   );
   // A new frame for each document: nothing of the previous one is kept.
   const [generation, setGeneration] = useState(0);

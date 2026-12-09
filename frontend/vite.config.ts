@@ -56,6 +56,11 @@ export default defineConfig({
       "/openapi.json": toBackend,
     },
   },
+  build: {
+    // The artifacts' libraries (src/artifacts/libraries.ts) are files read with fetch():
+    // never written as data: addresses, which the application's policy does not let it fetch.
+    assetsInlineLimit: (file) => (file.includes("/node_modules/") ? false : undefined),
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],

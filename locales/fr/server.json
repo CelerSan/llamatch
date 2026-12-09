@@ -66,7 +66,9 @@
       "table_empty": "le tableau est vide",
       "table_shape": "un tableau JSON doit être une liste d'objets ou {\"columns\", \"rows\"}",
       "csv": "le CSV est irrégulier ligne {{line}} : {{found}} colonnes au lieu de {{expected}}",
-      "external": "la page charge une ressource extérieure ({{address}}), qui sera bloquée : tout doit être écrit dans la page"
+      "external": "la page charge une ressource extérieure ({{address}}), qui sera bloquée : tout doit être écrit dans la page",
+      "app_shape": "une mini-application doit être {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} (des textes)",
+      "app_index": "il manque le fichier index.html de la mini-application"
     },
     "autofix_note": "Correction automatique de « {{title}} » : {{error}}"
   },

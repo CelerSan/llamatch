@@ -152,7 +152,7 @@ export type ChatEvent =
       version: number;
       incomplete: boolean;
       /** Set when the answer waits for this browser's check (step 36b). */
-      check?: "mermaid";
+      check?: "mermaid" | "react";
     } & Omit<ArtifactEventInfo, "artifact_type">)
   | {
       type: "assistant_end";
@@ -257,7 +257,8 @@ async function streamAnswer(
       method: "POST",
       credentials: "same-origin",
       headers: { Accept: "text/event-stream", "Content-Type": "application/json", ...languageHeader() },
-      // checks: this browser checks the Mermaid diagrams of the answer (step 36b).
+      // checks: this browser checks the Mermaid diagrams and React components of the answer
+      // (steps 36b, 37).
       body: JSON.stringify({ ...input, client: clientInfo(), checks: true }),
       signal,
     });

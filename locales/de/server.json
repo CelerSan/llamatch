@@ -66,7 +66,9 @@
       "table_empty": "die Tabelle ist leer",
       "table_shape": "eine JSON-Tabelle muss eine Liste von Objekten oder {\"columns\", \"rows\"} sein",
       "csv": "das CSV ist unregelmäßig in Zeile {{line}}: {{found}} Spalten statt {{expected}}",
-      "external": "die Seite lädt eine externe Ressource ({{address}}), die blockiert wird: alles muss in der Seite stehen"
+      "external": "die Seite lädt eine externe Ressource ({{address}}), die blockiert wird: alles muss in der Seite stehen",
+      "app_shape": "eine Mini-Anwendung muss {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} sein (Texte)",
+      "app_index": "der Mini-Anwendung fehlt die Datei index.html"
     },
     "autofix_note": "Automatische Korrektur von „{{title}}“: {{error}}"
   },

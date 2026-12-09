@@ -68,7 +68,8 @@ describe("documents of diagrams and charts (step 36)", () => {
   it("previews exist for diagrams, charts and tables", () => {
     for (const type of ["mermaid", "chartjs", "vegalite", "table", "html", "svg", "markdown"] as const)
       expect(hasPreview(type)).toBe(true);
-    expect(hasPreview("react")).toBe(false);
+    expect(hasPreview("react")).toBe(true); // step 37
+    expect(hasPreview("code")).toBe(false);
   });
 });
 

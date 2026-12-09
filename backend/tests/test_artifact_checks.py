@@ -55,6 +55,19 @@ pytestmark = pytest.mark.artifacts_on
         ),
         ("html", "<style>@import url('https://x.org/a.css');</style>", "https://x.org/a.css"),
         ("mermaid", "n'importe quoi", None),  # checked by the browser
+        ("react", "<div>", None),  # checked by the browser (step 37)
+        # Mini-applications (step 37): an html artifact written as JSON files.
+        ("html", '{"files": {"index.html": "<p>a</p>", "app.js": "1"}}', None),
+        ("html", '{"files": {"page.html": "<p>a</p>"}}', None),  # its only page
+        ("html", '{"files": {"index.html": "<p>a</p>",}}', "le JSON est invalide ligne 1"),
+        ("html", '{"files": ["index.html"]}', "une mini-application doit être"),
+        ("html", '{"files": {"index.html": 3}}', "une mini-application doit être"),
+        ("html", '{"files": {"app.js": "1"}}', "il manque le fichier index.html"),
+        (
+            "html",
+            '{"files": {"index.html": "<script src=\\"https://cdn.x.org/a.js\\"></script>"}}',
+            "ressource extérieure (https://cdn.x.org/a.js)",
+        ),
         ("markdown", "# Titre", None),
     ],
 )
@@ -208,6 +221,22 @@ async def test_a_good_diagram_or_no_answer_changes_nothing(
     )
     assert len(chat_requests(app)) == before + 1  # the browser never answered
     assert not app.state.artifact_checks.waiting
+
+
+async def test_react_components_are_checked_by_the_browser(
+    app, alice, conversation_id, provider_id
+):
+    """Step 37: a component that does not compile is corrected like a broken diagram."""
+    task = await start(alice, conversation_id, provider_id, "#react-casse")
+    message_id, artifact_id, version = await waiting_check(app, task)
+    await alice.post(
+        f"/api/messages/{message_id}/artifact-checks",
+        json={"artifact_id": artifact_id, "version": version, "error": "Unexpected token (2:43)"},
+    )
+    found = parse_sse((await task).text)
+    assert ends(found)[0]["check"] == "react"
+    assert "Correction automatique de « Compteur à corriger » : Unexpected token" in text_of(found)
+    assert [e["version"] for e in ends(found)] == [1, 2]
 
 
 async def test_without_the_browser_nothing_is_awaited(app, alice, conversation_id, provider_id):

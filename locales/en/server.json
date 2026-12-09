@@ -66,7 +66,9 @@
       "table_empty": "the table is empty",
       "table_shape": "a JSON table must be a list of objects or {\"columns\", \"rows\"}",
       "csv": "the CSV is irregular at line {{line}}: {{found}} columns instead of {{expected}}",
-      "external": "the page loads an outside resource ({{address}}), which will be blocked: everything must be written in the page"
+      "external": "the page loads an outside resource ({{address}}), which will be blocked: everything must be written in the page",
+      "app_shape": "a mini-application must be {\"files\": {\"index.html\": \"…\", \"app.js\": \"…\"}} (texts)",
+      "app_index": "the mini-application has no index.html file"
     },
     "autofix_note": "Automatic correction of “{{title}}”: {{error}}"
   },

@@ -2,11 +2,22 @@ import DOMPurify from "dompurify";
 import type { ArtifactType } from "../api/artifacts.ts";
 import { FRAME_CSP, VEGA_CSP } from "./frameCsp.ts";
 import { chartColors, type FrameMode, themeCss } from "./frameTheme.ts";
+import { assembleMiniApp, isMiniApp } from "./miniApp.ts";
+import { type Compiled, REACT_MODULES } from "./reactCompile.ts";
+import { scriptSafe } from "./scriptSafe.ts";
 
 export { FRAME_CSP, FRAME_URL, VEGA_CSP } from "./frameCsp.ts";
+export { scriptSafe } from "./scriptSafe.ts";
 
 /** Types shown in a frame; the others (Markdown, table, code…) are drawn by Llamatch. */
-export const FRAMED_TYPES: ReadonlySet<ArtifactType> = new Set(["html", "svg", "mermaid", "chartjs", "vegalite"]);
+export const FRAMED_TYPES: ReadonlySet<ArtifactType> = new Set([
+  "html",
+  "svg",
+  "mermaid",
+  "chartjs",
+  "vegalite",
+  "react",
+]);
 
 /** Types that have a preview at this step: framed ones, Markdown and tables. */
 export function hasPreview(type: ArtifactType) {
@@ -68,11 +79,83 @@ const REPORTER = `(function () {
   window.addEventListener("error", function (event) {
     send({ type: "artifact:error", message: String(event.message || "Error") });
   });
+  window.addEventListener("unhandledrejection", function (event) {
+    var reason = event.reason;
+    send({ type: "artifact:error", message: String(reason && reason.message ? reason.message : reason) });
+  });
+  // Forms (step 37): the frame may not send them (sandbox without allow-forms), and the
+  // browser then does not even announce them. The page's own code still gets its "submit"
+  // event (nothing is ever sent): a click on a submit button, or Enter in a lone field.
+  function announce(form, submitter) {
+    if (!form.noValidate && form.checkValidity && !form.checkValidity()) { form.reportValidity(); return; }
+    var event;
+    try { event = new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: submitter }); }
+    catch (e) { event = new Event("submit", { bubbles: true, cancelable: true }); }
+    form.dispatchEvent(event);
+  }
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    var button = target && target.closest ? target.closest("button, input[type=submit], input[type=image]") : null;
+    if (!button || event.defaultPrevented || !button.form || button.disabled) return;
+    var kind = (button.getAttribute("type") || (button.tagName === "BUTTON" ? "submit" : "")).toLowerCase();
+    if (kind === "submit" || kind === "image") announce(button.form, button);
+  });
+  document.addEventListener("keydown", function (event) {
+    var field = event.target;
+    if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) return;
+    if (!field || field.tagName !== "INPUT" || !field.form) return;
+    if (/^(button|checkbox|radio|file|reset|submit|image|color|range)$/.test(field.type)) return;
+    // With a submit button, the browser clicks it (see above).
+    if (field.form.querySelector("button:not([type]), button[type=submit], input[type=submit], input[type=image]")) return;
+    announce(field.form, null);
+  });
   window.addEventListener("load", height);
   document.addEventListener("DOMContentLoaded", function () {
     height();
     if (window.ResizeObserver) new ResizeObserver(height).observe(document.documentElement);
   });
+})();`;
+
+// React artifacts (step 37): the libraries are CommonJS files, each written inside define();
+// require() gives them, and the component's compiled code, to one another.
+const MODULE_LOADER = `var process = { env: { NODE_ENV: "production" } };
+var __llamatch = { factories: {}, done: {} };
+function define(name, factory) { __llamatch.factories[name] = factory; }
+function require(name) {
+  var done = __llamatch.done[name];
+  if (done) return done.exports;
+  var factory = __llamatch.factories[name];
+  if (!factory) throw new Error(__llamatch.unknown.replace("{module}", name));
+  var module = { exports: {} };
+  __llamatch.done[name] = module;
+  factory.call(module.exports, module, module.exports, require);
+  return module.exports;
+}`;
+
+const REACT_RUNNER = `(function () {
+  var setup = JSON.parse(document.getElementById("setup").textContent);
+  var root = document.getElementById("root");
+  function fail(prefix, error, report) {
+    var message = prefix + " " + (error && error.message ? error.message : String(error));
+    var box = document.getElementById("artifact-error");
+    box.textContent = message;
+    box.hidden = false;
+    root.hidden = true;
+    if (report) try { parent.postMessage({ type: "artifact:error", message: message }, "*"); } catch (e) {}
+  }
+  __llamatch.unknown = setup.labels.unknownModule;
+  if (setup.compileError) return fail(setup.labels.invalidComponent, setup.compileError, false);
+  try {
+    var exported = require("artifact");
+    var Component = exported["default"];
+    if (!Component) for (var name in exported) if (/^[A-Z]/.test(name)) { Component = exported[name]; break; }
+    if (!Component || (typeof Component !== "function" && typeof Component !== "object"))
+      return fail(setup.labels.invalidComponent, setup.labels.noComponent, false);
+    var React = require("react");
+    require("react-dom/client").createRoot(root, {
+      onUncaughtError: function (error) { fail(setup.labels.runtimeError, error, true); }
+    }).render(React.createElement(Component));
+  } catch (error) { fail(setup.labels.runtimeError, error, true); }
 })();`;
 
 const SVG_STYLE = `body { display: flex; justify-content: center; align-items: flex-start; padding: 16px; }
@@ -92,11 +175,6 @@ export function cleanSvg(content: string): string {
 
 function escapeAttribute(value: string) {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
-
-/** Code inside a <script> element: "</script" (or "<!--") written as \\u003c… cannot end it. */
-export function scriptSafe(code: string): string {
-  return code.replace(/<(\/script|!--)/gi, "\\u003c$1");
 }
 
 /** A value given to the page as data, never as code. */
@@ -206,6 +284,16 @@ export interface FrameLabels {
   invalidChart: string;
   notJson: string;
   chartShape: string;
+  /** React artifacts and mini-applications (step 37). */
+  invalidComponent: string;
+  noComponent: string;
+  runtimeError: string;
+  /** "{module}" is replaced by the module's name. */
+  unknownModule: string;
+  invalidApp: string;
+  appJson: string;
+  appShape: string;
+  appIndex: string;
 }
 
 export interface FrameOptions {
@@ -218,6 +306,8 @@ export interface FrameOptions {
   labels?: FrameLabels;
   /** Visuals (step 36a): sendPrompt() is defined. */
   bridge?: boolean;
+  /** React artifacts (step 37): the component compiled by reactCompile.ts. */
+  compiled?: Compiled;
 }
 
 const NO_LABELS: FrameLabels = {
@@ -225,7 +315,19 @@ const NO_LABELS: FrameLabels = {
   invalidChart: "Invalid chart:",
   notJson: "not valid JSON",
   chartShape: "a Chart.js configuration needs type and data",
+  invalidComponent: "Invalid component:",
+  noComponent: "the code must export a component (export default)",
+  runtimeError: "Error:",
+  unknownModule: "module {module} is not available",
+  invalidApp: "Invalid application:",
+  appJson: "not valid JSON",
+  appShape: "the content must be JSON files with an index.html",
+  appIndex: "index.html is missing",
 };
+
+function escapeText(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
 /**
  * The document shown in the frame. Llamatch's part comes first — the policy, the theme, the
@@ -233,7 +335,15 @@ const NO_LABELS: FrameLabels = {
  * the browser): nothing of the artifact can run before the policy applies.
  */
 export function frameDocument(type: ArtifactType, content: string, options: FrameOptions = {}): string {
-  const { mode = "light", lang = "fr", font = null, libraries = [], labels = NO_LABELS, bridge = false } = options;
+  const {
+    mode = "light",
+    lang = "fr",
+    font = null,
+    libraries = [],
+    labels = NO_LABELS,
+    bridge = false,
+    compiled,
+  } = options;
   const csp = type === "vegalite" ? VEGA_CSP : FRAME_CSP;
   const runner = RUNNERS[type];
   const extraStyle = type === "svg" ? SVG_STYLE : runner ? DRAWING_STYLE : "";
@@ -250,6 +360,41 @@ export function frameDocument(type: ArtifactType, content: string, options: Fram
     "</head>",
   ].join("\n");
   if (type === "svg") return `${head}\n<body>\n${cleanSvg(content)}\n</body>\n</html>`;
+  if (type === "react") {
+    // The libraries: the CommonJS modules in REACT_MODULES order, then Tailwind (any other
+    // file after them is written as is).
+    const modules = libraries.slice(0, REACT_MODULES.length);
+    const setup = {
+      labels,
+      compileError: compiled && "error" in compiled ? compiled.error : !compiled ? labels.noComponent : null,
+    };
+    return [
+      head,
+      "<body>",
+      '<div id="root"></div>',
+      '<p id="artifact-error" role="alert" hidden></p>',
+      dataScript("setup", setup),
+      `<script>${MODULE_LOADER}</script>`,
+      ...modules.map(
+        (code, i) =>
+          `<script>define(${JSON.stringify(REACT_MODULES[i])}, function (module, exports, require) {\n${scriptSafe(code)}\n});</script>`,
+      ),
+      ...libraries.slice(REACT_MODULES.length).map((code) => `<script>${scriptSafe(code)}</script>`),
+      ...(compiled && "code" in compiled
+        ? [`<script>define("artifact", function (module, exports, require) {\n${scriptSafe(compiled.code)}\n});</script>`]
+        : []),
+      `<script>${REACT_RUNNER}</script>`,
+      "</body>",
+      "</html>",
+    ].join("\n");
+  }
+  if (type === "html" && isMiniApp(content)) {
+    const app = assembleMiniApp(content);
+    if ("html" in app) return `${head}\n${app.html}`;
+    const reason = { json: labels.appJson, shape: labels.appShape, index: labels.appIndex }[app.error];
+    const text = `${labels.invalidApp} ${reason}${app.detail ? ` (${app.detail})` : ""}`;
+    return `${head}\n<body>\n<p id="artifact-error" role="alert">${escapeText(text)}</p>\n</body>\n</html>`;
+  }
   if (runner) {
     const setup = { mode, labels, colors: chartColors(mode) };
     return [
