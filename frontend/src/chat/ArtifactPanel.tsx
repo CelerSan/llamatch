@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquareCode, Pencil, TriangleAlert, X } from "lucide-react";
+import { Download, FileArchive, FileCode, FileImage, FileText, Globe, MessageSquareCode, Pencil, Sheet, TriangleAlert, X } from "lucide-react";
 import { type KeyboardEvent, lazy, type PointerEvent, Suspense, useState } from "react";
 import {
   artifactDetailKeys,
@@ -9,7 +9,9 @@ import {
   listVersions,
   readArtifact,
 } from "../api/artifacts.ts";
+import { type ExportFormat, exportFile, exportFormats, saveFile, sourceExtension } from "../artifacts/artifactExport.ts";
 import { hasPreview } from "../artifacts/frameDocument.ts";
+import DropdownMenu from "../components/ui/DropdownMenu.tsx";
 import Button from "../components/ui/Button.tsx";
 import IconButton from "../components/ui/IconButton.tsx";
 import { useToast } from "../components/ui/toastContext.ts";
@@ -21,8 +23,18 @@ import ArtifactPreview from "./ArtifactPreview.tsx";
 import type { ArtifactPanelState } from "./artifactPanelContext.ts";
 import { clampWidth, loadWidth, saveWidth } from "./artifactPanelWidth.ts";
 import { cn } from "../components/ui/cn.ts";
+import { frameLabels } from "./frameLabels.ts";
 
 type View = "preview" | "code" | "diff";
+
+const FORMAT_ICONS: Record<ExportFormat, typeof Download> = {
+  source: FileCode,
+  html: Globe,
+  zip: FileArchive,
+  png: FileImage,
+  svg: FileImage,
+  csv: Sheet,
+};
 
 // The editor (CodeMirror, step 38) is loaded only when someone edits.
 const ArtifactEditor = lazy(() => import("./ArtifactEditor.tsx"));
@@ -43,7 +55,7 @@ export default function ArtifactPanel({
   /** « Demander une modification » (step 38): the message input gets "@art_x". */
   onAsk?: (id: string) => void;
 }) {
-  const { t } = useTranslation("chat");
+  const { t, i18n } = useTranslation("chat");
   const notify = useToast();
   const queryClient = useQueryClient();
   // Step 38: the text being edited (null: not editing).
@@ -78,6 +90,25 @@ export default function ArtifactPanel({
     },
     onError: (error: Error) => notify({ title: t("artifact.save_failed"), description: error.message, tone: "error" }),
   });
+
+  // Step 39: one download at a time (an image is drawn first, which takes a moment).
+  const [exporting, setExporting] = useState(false);
+  async function download(format: ExportFormat) {
+    if (!artifact) return;
+    setExporting(true);
+    try {
+      const file = await exportFile(format, artifact, frameLabels(t), i18n.language);
+      saveFile(file.name, file.blob);
+    } catch (error) {
+      notify({
+        title: t("artifact.download_failed"),
+        description: error instanceof Error ? error.message : String(error),
+        tone: "error",
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function resizeTo(next: number) {
     const clamped = clampWidth(next, window.innerWidth);
@@ -178,6 +209,30 @@ export default function ArtifactPanel({
               { value: "code", label: t("artifact.code") },
               ...(compared ? [{ value: "diff" as const, label: t("artifact.diff") }] : []),
             ]}
+          />
+        )}
+        {artifact && (
+          <DropdownMenu
+            label={t("artifact.download")}
+            align="end"
+            trigger={
+              <IconButton
+                label={t("artifact.download")}
+                icon={exporting ? <Spinner size={16} /> : <Download size={18} aria-hidden />}
+                size="sm"
+                disabled={exporting}
+              />
+            }
+            items={exportFormats(artifact.type, artifact.content).map((format) => {
+              const Icon = format === "source" && artifact.type === "markdown" ? FileText : FORMAT_ICONS[format];
+              return {
+                label: t(`artifact.export_formats.${format}`, {
+                  extension: sourceExtension(artifact.type, artifact.content),
+                }),
+                icon: <Icon aria-hidden />,
+                onSelect: () => void download(format),
+              };
+            })}
           />
         )}
         {onAsk && (

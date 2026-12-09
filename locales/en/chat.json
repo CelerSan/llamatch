@@ -192,7 +192,17 @@
     "diff_hidden": "… {{count}} identical line(s)",
     "diff_added": "Added:",
     "diff_removed": "Removed:",
-    "ask_change_of": "Ask for a change to “{{title}}”"
+    "ask_change_of": "Ask for a change to “{{title}}”",
+    "download": "Download",
+    "download_failed": "The download failed",
+    "export_formats": {
+      "source": "Source file (.{{extension}})",
+      "html": "Standalone HTML page",
+      "zip": "ZIP archive of the files",
+      "png": "PNG image",
+      "svg": "SVG image",
+      "csv": "CSV table"
+    }
   },
   "actions": {
     "copied_clipboard": "Copied to the clipboard",

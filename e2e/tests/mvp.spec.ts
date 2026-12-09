@@ -1,5 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /**
  * MVP acceptance (step 32): a brand new installation, used like a first time, in a real
@@ -599,6 +601,110 @@ test("modifier un artefact soi-même ou par le modèle (étape 38)", async ({ pa
   await expect(panel.getByRole("combobox", { name: "Version affichée" })).toHaveValue("4");
 });
 
+
+/** The files of a ZIP archive stored without compression (what Llamatch writes, step 39). */
+function storedZip(bytes: Buffer): Record<string, string> {
+  const files: Record<string, string> = {};
+  let at = 0;
+  while (bytes.readUInt32LE(at) === 0x04034b50) {
+    expect(bytes.readUInt16LE(at + 8)).toBe(0); // stored
+    const size = bytes.readUInt32LE(at + 18);
+    const nameLength = bytes.readUInt16LE(at + 26);
+    const extra = bytes.readUInt16LE(at + 28);
+    const name = bytes.subarray(at + 30, at + 30 + nameLength).toString("utf8");
+    const start = at + 30 + nameLength + extra;
+    files[name] = bytes.subarray(start, start + size).toString("utf8");
+    at = start + size;
+  }
+  return files;
+}
+
+async function downloadFrom(page: Page, panelName: string, format: RegExp) {
+  const panel = page.getByRole("complementary", { name: panelName });
+  await panel.getByRole("button", { name: "Télécharger" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: format }).click(),
+  ]);
+  return download;
+}
+
+test("télécharger un artefact : image, page autonome, archive (étape 39)", async ({ page, browser }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A chart as a PNG image: twice its size, not empty.
+  await send(page, "#chart");
+  await page.getByRole("button", { name: "Ouvrir Ventes du trimestre" }).click();
+  const png = await downloadFrom(page, "Artefact : Ventes du trimestre", /Image PNG/);
+  expect(png.suggestedFilename()).toBe("ventes-du-trimestre-v1.png");
+  const image = await readFile(await png.path());
+  expect(image.subarray(1, 4).toString()).toBe("PNG");
+  const [width, height] = [image.readUInt32BE(16), image.readUInt32BE(20)];
+  expect(height).toBe(2 * (400 - 2 * 16)); // the chart box (400 px less its padding), twice
+  expect(width).toBeGreaterThan(1000);
+  const viewer = await browser.newPage();
+  const colours = await viewer.evaluate(async (source) => {
+    const img = new Image();
+    img.src = source;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(img, 0, 0);
+    const data = context.getImageData(0, 0, img.width, img.height).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 97) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    return seen.size;
+  }, `data:image/png;base64,${image.toString("base64")}`);
+  expect(colours).toBeGreaterThan(5); // bars, axes, labels: not a blank picture
+
+  // The same chart as SVG, and a diagram as PNG (its labels drawn as SVG text).
+  const svg = await downloadFrom(page, "Artefact : Ventes du trimestre", /Image SVG/);
+  expect((await readFile(await svg.path(), "utf8")).startsWith("<svg")).toBe(true);
+  await send(page, "#mermaid");
+  await page.getByRole("button", { name: "Ouvrir Parcours d'une commande" }).click();
+  const diagram = await downloadFrom(page, "Artefact : Parcours d'une commande", /Image PNG/);
+  expect((await readFile(await diagram.path())).readUInt32BE(16)).toBeGreaterThan(100);
+
+  // A React component as a page that works on its own: nothing from elsewhere, no error.
+  await send(page, "#react");
+  await page.getByRole("button", { name: "Ouvrir Compteur" }).click();
+  const html = await downloadFrom(page, "Artefact : Compteur", /Page HTML autonome/);
+  expect(html.suggestedFilename()).toBe("compteur-v1.html");
+  const text = await readFile(await html.path(), "utf8");
+  expect(text).not.toMatch(/\b(?:src|href)\s*=\s*["']?(?:https?:|\/\/)/i);
+  expect(text).toContain("<title>Compteur</title>");
+  const offline = await browser.newPage();
+  const outside: string[] = [];
+  const errors: string[] = [];
+  offline.on("request", (request) => {
+    if (!/^(?:file|data|blob):/.test(request.url())) outside.push(request.url());
+  });
+  offline.on("pageerror", (error) => errors.push(error.message));
+  offline.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  // Saved under its own name: the browser reads a file by its extension.
+  const saved = join(tmpdir(), `llamatch-${Date.now()}-${html.suggestedFilename()}`);
+  await html.saveAs(saved);
+  await offline.goto(`file://${saved}`);
+  await expect(offline.locator("#valeur")).toHaveText("0");
+  await offline.getByRole("button", { name: "Ajouter" }).click();
+  await expect(offline.locator("#valeur")).toHaveText("1");
+  expect(outside).toEqual([]);
+  expect(errors).toEqual([]);
+
+  // A mini-application as a ZIP of its files, and its source file.
+  await send(page, "#miniapp");
+  await page.getByRole("button", { name: "Ouvrir Tâches du service" }).click();
+  const zip = await downloadFrom(page, "Artefact : Tâches du service", /Archive ZIP/);
+  const files = storedZip(await readFile(await zip.path()));
+  expect(Object.keys(files).sort()).toEqual(["app.js", "index.html", "style.css"]);
+  expect(files["index.html"]).toContain("<!DOCTYPE html>");
+  const source = await downloadFrom(page, "Artefact : Tâches du service", /Fichier source \(\.json\)/);
+  expect(source.suggestedFilename()).toBe("taches-du-service-v1.json");
+});
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

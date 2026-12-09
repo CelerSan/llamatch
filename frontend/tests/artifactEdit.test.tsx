@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ArtifactDetail, ArtifactSummary } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
 import { foldUnchanged, lineDiff } from "../src/artifacts/lineDiff.ts";
@@ -207,5 +207,27 @@ describe("editing an artifact (step 38)", () => {
     const field = screen.getByRole("textbox", { name: "Message" });
     await waitFor(() => expect(field).toHaveValue("@art_a1b2c3 "));
     expect(screen.queryByRole("complementary", { name: /Artefact/ })).not.toBeInTheDocument();
+  });
+
+  it("« Télécharger » lists the formats and saves the source file (step 39)", async () => {
+    const user = userEvent.setup();
+    backend();
+    const saved: Blob[] = [];
+    const create = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      saved.push(blob as Blob);
+      return "blob:llamatch/1";
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("page-de-bienvenue-v2.html");
+    });
+    const panel = await openPanel(user);
+    await user.click(within(panel).getByRole("button", { name: "Télécharger" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Fichier source (.html)", "Page HTML autonome"]);
+    await user.click(screen.getByRole("menuitem", { name: "Fichier source (.html)" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(await saved[0].text()).toBe(CONTENTS[2]);
+    create.mockRestore();
+    click.mockRestore();
   });
 });

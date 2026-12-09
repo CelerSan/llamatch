@@ -8,6 +8,7 @@ import { type Compiled, compileReact } from "../artifacts/reactCompile.ts";
 import Spinner from "../components/ui/Spinner.tsx";
 import { useEffectiveTheme } from "../theme/useEffectiveTheme.ts";
 import { cn } from "../components/ui/cn.ts";
+import { frameLabels } from "./frameLabels.ts";
 
 const MIN_HEIGHT = 40;
 /** A frame that has not said it is ready by then was blocked (an ad blocker, a browser
@@ -93,20 +94,7 @@ export default function ArtifactFrame({
             lang: i18n.language,
             font: ready.font,
             libraries: ready.libraries,
-            labels: {
-              invalidDiagram: t("artifact.invalid_diagram"),
-              invalidChart: t("artifact.invalid_chart"),
-              notJson: t("artifact.not_json"),
-              chartShape: t("artifact.chart_shape"),
-              invalidComponent: t("artifact.invalid_component"),
-              noComponent: t("artifact.no_component"),
-              runtimeError: t("artifact.runtime_error"),
-              unknownModule: t("artifact.unknown_module", { module: "{module}" }),
-              invalidApp: t("artifact.invalid_app"),
-              appJson: t("artifact.not_json"),
-              appShape: t("artifact.app_shape"),
-              appIndex: t("artifact.app_index"),
-            },
+            labels: frameLabels(t),
             bridge,
             compiled: compiledNow ?? undefined,
           })
@@ -154,7 +142,7 @@ export default function ArtifactFrame({
         promptRef.current(message.text);
       } else if (message.type === "artifact:height") {
         setHeight(Math.max(MIN_HEIGHT, message.height));
-      } else {
+      } else if (message.type === "artifact:error") {
         setError(message.message);
       }
     }

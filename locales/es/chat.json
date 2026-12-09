@@ -192,7 +192,17 @@
     "diff_hidden": "… {{count}} línea(s) idéntica(s)",
     "diff_added": "Añadido:",
     "diff_removed": "Eliminado:",
-    "ask_change_of": "Pedir un cambio de «{{title}}»"
+    "ask_change_of": "Pedir un cambio de «{{title}}»",
+    "download": "Descargar",
+    "download_failed": "La descarga ha fallado",
+    "export_formats": {
+      "source": "Archivo fuente (.{{extension}})",
+      "html": "Página HTML independiente",
+      "zip": "Archivo ZIP de los ficheros",
+      "png": "Imagen PNG",
+      "svg": "Imagen SVG",
+      "csv": "Tabla CSV"
+    }
   },
   "actions": {
     "copied_clipboard": "Copiado al portapapeles",
