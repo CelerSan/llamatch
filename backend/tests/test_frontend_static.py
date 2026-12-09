@@ -68,3 +68,25 @@ async def test_without_a_built_frontend_nothing_changes(tmp_path, monkeypatch):
         assert (await client.get("/")).status_code == 404
         assert (await client.get("/c/12")).status_code == 404
     await lifespan.__aexit__(None, None, None)
+
+
+async def test_the_artifact_frame_has_its_own_policy(built):
+    """Step 35: the artifact frame page may be framed by Llamatch, runs the artifact's inline
+    scripts and loads nothing; every other page keeps the application's policy."""
+    (built / "artifact-frame.html").write_text("<!doctype html><script>/* frame */</script>")
+    app, lifespan, client = await client_for()
+    async with client:
+        frame = await client.get("/artifact-frame.html")
+        assert frame.status_code == 200 and "frame" in frame.text
+        policy = frame.headers["content-security-policy"]
+        assert policy.startswith("default-src 'none'; script-src 'unsafe-inline';")
+        assert "connect-src 'none'" in policy and "form-action 'none'" in policy
+        assert policy.endswith("frame-ancestors 'self'")
+        assert "'self'" not in policy.removesuffix("frame-ancestors 'self'")
+        assert frame.headers["x-frame-options"] == "SAMEORIGIN"
+        assert frame.headers["x-content-type-options"] == "nosniff"  # the others stay
+        home = await client.get("/")
+        assert "frame-ancestors 'none'" in home.headers["content-security-policy"]
+        assert "script-src 'self'" in home.headers["content-security-policy"]
+        assert home.headers["x-frame-options"] == "DENY"
+    await lifespan.__aexit__(None, None, None)

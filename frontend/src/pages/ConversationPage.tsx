@@ -3,7 +3,7 @@ import { MAX_FILE_MB } from "../api/attachments.ts";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, TriangleAlert } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { artifactKeys, listArtifacts } from "../api/artifacts.ts";
 import { ApiError } from "../api/client.ts";
@@ -14,6 +14,8 @@ import {
   type Message,
   selectBranch,
 } from "../api/conversations.ts";
+import ArtifactPanel from "../chat/ArtifactPanel.tsx";
+import { ArtifactPanelContext, type ArtifactPanelState } from "../chat/artifactPanelContext.ts";
 import { ArtifactsContext } from "../chat/artifactsContext.ts";
 import { useChatStreams, useLiveAnswer } from "../chat/chatStreamsContext.ts";
 import Composer, { type ComposerHandle } from "../chat/Composer.tsx";
@@ -61,6 +63,17 @@ function ConversationView({ id }: { id: string }) {
   const [levelChoice, setLevel] = useState<ReasoningLevel | null>(null);
   // « Artefacts » switch (step 34): the conversation's saved choice until the user changes it.
   const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
+  // Artifact shown in the side panel (step 35), for this conversation only.
+  const [panel, setPanel] = useState<(ArtifactPanelState & { conversation: string }) | null>(null);
+  const shownArtifact = panel?.conversation === id ? panel : null;
+  const panelControl = useMemo(
+    () => ({
+      shown: shownArtifact,
+      open: (artifactId: string, version: number | null) =>
+        setPanel({ conversation: id, id: artifactId, version }),
+    }),
+    [shownArtifact, id],
+  );
   const followRef = useRef(true); // follow the end unless the user scrolled up
   const query = useQuery({
     queryKey: conversationKeys.detail(id),
@@ -109,6 +122,7 @@ function ConversationView({ id }: { id: string }) {
 
   const mcpTools = mcpChoice ?? query.data?.mcp_enabled ?? false;
   const level: ReasoningLevel = levelChoice ?? query.data?.reasoning_level ?? "auto";
+  const closePanel = useCallback(() => setPanel(null), []);
   const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
   function mcpField(): {
     mcp_tools?: boolean;
@@ -263,6 +277,7 @@ function ConversationView({ id }: { id: string }) {
           {query.isSuccess && messages.length === 0 && (
             <p className="py-10 text-center text-fg-muted">{t("page.empty")}</p>
           )}
+          <ArtifactPanelContext.Provider value={panelControl}>
           <ArtifactsContext.Provider value={artifactsById}>
           {messages.map((message, index) => (
             <MessageView
@@ -277,6 +292,7 @@ function ConversationView({ id }: { id: string }) {
             />
           ))}
           </ArtifactsContext.Provider>
+          </ArtifactPanelContext.Provider>
         </div>
       </div>
       <div className="shrink-0 px-4 pb-4">
@@ -320,6 +336,14 @@ function ConversationView({ id }: { id: string }) {
         />
       </div>
       </DropZone>
+      {shownArtifact && (
+        <ArtifactPanel
+          key={shownArtifact.id}
+          shown={shownArtifact}
+          onVersion={(version) => setPanel({ ...shownArtifact, version })}
+          onClose={closePanel}
+        />
+      )}
       {treeOpen && (
         <TreePanel
           conversationId={id}

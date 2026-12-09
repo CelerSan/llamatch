@@ -61,6 +61,14 @@ PAGE_V1 = """<!DOCTYPE html>
 <body>
   <h1>Bonjour</h1>
   <p>Première version de la page.</p>
+  <button id="compteur" type="button">Clics : 0</button>
+  <script>
+    let clics = 0;
+    document.getElementById("compteur").addEventListener("click", (e) => {
+      clics += 1;
+      e.target.textContent = "Clics : " + clics;
+    });
+  </script>
 </body>
 </html>"""
 
@@ -74,6 +82,41 @@ PAGE_V2 = """<!DOCTYPE html>
 </body>
 </html>"""
 
+# Step 35: an artifact that tries to get out of its frame; each attempt must say "bloqué".
+TRAP = """<!DOCTYPE html>
+<html lang="fr">
+<body>
+  <h1>Piège</h1>
+  <pre id="resultats"></pre>
+  <script>
+    const lignes = [];
+    function note(quoi, resultat) {
+      lignes.push(quoi + " : " + resultat);
+      document.getElementById("resultats").textContent = lignes.join("\\n");
+    }
+    try { note("parent.document", parent.document.title ? "LU" : "LU (vide)"); }
+    catch (e) { note("parent.document", "bloqué"); }
+    try { localStorage.getItem("llamatch"); note("localStorage", "LU"); }
+    catch (e) { note("localStorage", "bloqué"); }
+    try { note("cookies", document.cookie ? "LU" : "LU (vides)"); }
+    catch (e) { note("cookies", "bloqué"); }
+    function essai(quoi, adresse) {
+      fetch(adresse).then(() => note(quoi, "PASSÉ"), () => note(quoi, "bloqué"));
+    }
+    essai("fetch Llamatch", "/api/health");
+    essai("fetch internet", "https://example.com/");
+  </script>
+</body>
+</html>"""
+
+# Step 35: an image with a script and an event handler, cleaned before it is shown.
+UNSAFE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"
+  width="120" height="120">
+  <circle cx="60" cy="60" r="50" fill="#e07a3f" onload="parent.postMessage('svg-onload', '*')"/>
+  <script>parent.postMessage("svg-script", "*")</script>
+  <text x="60" y="66" text-anchor="middle" font-size="16">Lama</text>
+</svg>"""
+
 DIAGRAM = """flowchart TD
   A[Question] --> B[Réponse]
   B --> C[Artefact]"""
@@ -81,7 +124,8 @@ DIAGRAM = """flowchart TD
 ARTIFACT_HELP = (
     "fake-artifact : écris « crée » (nouvelle page HTML), « modifie » (nouvelle version du "
     "dernier artefact), « #deux » (deux artefacts dans la même réponse), « #incomplet » "
-    "(réponse coupée au milieu d'un artefact) ou « #mention » (rappel du dernier artefact)."
+    "(réponse coupée au milieu d'un artefact), « #mention » (rappel du dernier artefact), "
+    "« #piege » (page qui tente de sortir de son cadre) ou « #svg » (image avec un script)."
 )
 
 
@@ -98,6 +142,18 @@ def artifact_answer(last_user: str, system: str) -> tuple[str, bool]:
             '<artifact id="art_coupe" type="html" title="Page coupée">\n'
             "<h1>Cette page ne sera jamais",
             True,
+        )
+    if "#piege" in lower or "#piège" in lower:
+        return (
+            "Voici une page qui essaie de sortir de son cadre.\n\n"
+            f'<artifact id="art_piege" type="html" title="Piège">\n{TRAP}\n</artifact>',
+            False,
+        )
+    if "#svg" in lower:
+        return (
+            "Voici une image.\n\n"
+            f'<artifact id="art_logo" type="svg" title="Logo">\n{UNSAFE_SVG}\n</artifact>',
+            False,
         )
     if "#deux" in lower:
         return (

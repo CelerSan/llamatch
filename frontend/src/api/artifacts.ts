@@ -61,3 +61,37 @@ export function withoutReferences(content: string, titleOf: (id: string) => stri
     return title ? `« ${title} »` : "";
   });
 }
+
+/** One version of an artifact, with its content (step 35). */
+export interface ArtifactDetail extends ArtifactSummary {
+  version: number;
+  /** Untrusted data: shown only in a sandboxed frame or as text. */
+  content: string;
+  author: "llm" | "user";
+  message_id: number | null;
+  incomplete?: boolean;
+  version_created_at: string;
+}
+
+export interface ArtifactVersionSummary {
+  number: number;
+  author: "llm" | "user";
+  message_id: number | null;
+  incomplete?: boolean;
+  /** Characters. */
+  size: number;
+  created_at: string;
+}
+
+export const artifactDetailKeys = {
+  version: (id: string, version: number | null) => ["artifacts", id, "version", version] as const,
+  versions: (id: string) => ["artifacts", id, "versions"] as const,
+};
+
+/** Version `version` of an artifact, or its latest one (null). */
+export const readArtifact = (id: string, version: number | null = null) =>
+  apiRequest<ArtifactDetail>(`/artifacts/${id}${version ? `?version=${version}` : ""}`);
+
+/** Its history, oldest first, without the contents. */
+export const listVersions = (id: string) =>
+  apiRequest<ArtifactVersionSummary[]>(`/artifacts/${id}/versions`);

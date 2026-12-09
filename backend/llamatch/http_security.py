@@ -35,6 +35,30 @@ CONTENT_SECURITY_POLICY = "; ".join(
     ]
 )
 
+# The artifact frame page (step 35, frontend/public/artifact-frame.html): its own policy — the
+# artifact's inline scripts and styles run, nothing else is loaded and nothing goes out — and
+# framing by Llamatch only. Same text as frontend/src/artifacts/frameCsp.ts.
+ARTIFACT_FRAME_PATH = "artifact-frame.html"
+ARTIFACT_FRAME_CSP = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'unsafe-inline'",
+        "style-src 'unsafe-inline'",
+        "img-src data: blob:",
+        "font-src data:",
+        "media-src data: blob:",
+        "connect-src 'none'",
+        "frame-src 'none'",
+        "worker-src 'none'",
+        "form-action 'none'",
+        "base-uri 'none'",
+    ]
+)
+ARTIFACT_FRAME_HEADERS = {
+    "content-security-policy": f"{ARTIFACT_FRAME_CSP}; frame-ancestors 'self'",
+    "x-frame-options": "SAMEORIGIN",
+}
+
 HEADERS = {
     "content-security-policy": CONTENT_SECURITY_POLICY,
     "x-content-type-options": "nosniff",

@@ -11,6 +11,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, RedirectResponse
 
+from llamatch.http_security import ARTIFACT_FRAME_HEADERS, ARTIFACT_FRAME_PATH
+
 # Browsers keep cookies per host name: being logged in on https://localhost:3000 does not log
 # in on https://127.0.0.1:3000. Pages asked by IP address of this machine move to localhost
 # (step 9 note; the API, e.g. the health check, is not concerned).
@@ -39,6 +41,8 @@ def install_frontend(app: FastAPI, directory: Path | None) -> bool:
             candidate = (root / path).resolve()
             # Never outside the folder (../), never a folder.
             if candidate.is_relative_to(root) and candidate.is_file():
+                if path == ARTIFACT_FRAME_PATH:  # its own policy (step 35)
+                    return FileResponse(candidate, headers={**NO_CACHE, **ARTIFACT_FRAME_HEADERS})
                 cached = path.startswith("assets/")
                 return FileResponse(candidate, headers=IMMUTABLE if cached else NO_CACHE)
         return FileResponse(index, headers=NO_CACHE)

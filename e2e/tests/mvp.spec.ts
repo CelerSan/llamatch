@@ -308,6 +308,59 @@ test("outil MCP : serveur ajouté, détecté, puis utilisé dans le chat (étape
   await expect(answer.getByRole("button", { name: /^Outil mcp_test_echo réussi/ })).toBeVisible();
 });
 
+test("artefacts : panneau, iframe isolée, SVG nettoyé (étape 35)", async ({ page }) => {
+  // Every request the page makes: none may go to the internet.
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (!new URL(request.url()).hostname.match(/^(localhost|127\.0\.0\.1)$/)) outside.push(request.url());
+  });
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+
+  // A page with a script: it runs in its frame (the counter counts).
+  await send(page, "crée une page");
+  await page.getByRole("button", { name: "Ouvrir Page de bienvenue" }).click();
+  const panel = page.getByRole("complementary", { name: "Artefact : Page de bienvenue" });
+  const frame = panel.getByTitle("Aperçu : Page de bienvenue");
+  await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+  const bonjour = page.frameLocator('iframe[title="Aperçu : Page de bienvenue"]');
+  await bonjour.getByRole("button", { name: "Clics : 0" }).click();
+  await expect(bonjour.getByRole("button", { name: "Clics : 1" })).toBeVisible();
+  // Its code, coloured, beside.
+  await panel.getByRole("radio", { name: "Code" }).click();
+  await expect(panel.locator("pre")).toContainText("<h1>Bonjour</h1>");
+  await panel.getByRole("button", { name: "Fermer l\u2019artefact" }).click();
+
+  // A page that tries to get out of its frame: every attempt is blocked.
+  await send(page, "#piege");
+  const card = page.getByRole("group", { name: "Artefact : Piège" });
+  await card.getByRole("button", { name: "Afficher ici" }).click();
+  const trap = page.frameLocator('iframe[title="Aperçu : Piège"]').locator("#resultats");
+  for (const attempt of ["parent.document", "localStorage", "cookies", "fetch Llamatch", "fetch internet"])
+    await expect(trap).toContainText(`${attempt} : bloqué`);
+  await expect(trap).not.toContainText("LU");
+  await expect(trap).not.toContainText("PASSÉ");
+
+  // An image with a script and an event handler: drawn, without them.
+  const messages: unknown[] = [];
+  await page.exposeFunction("recordMessage", (data: unknown) => messages.push(data));
+  await page.evaluate(() =>
+    window.addEventListener("message", (e) => {
+      if (typeof e.data === "string") (window as unknown as { recordMessage(d: unknown): void }).recordMessage(e.data);
+    }),
+  );
+  await send(page, "#svg");
+  await page.getByRole("button", { name: "Ouvrir Logo" }).click();
+  const logo = page.frameLocator('iframe[title="Aperçu : Logo"]');
+  await expect(logo.locator("svg circle")).toHaveCount(1);
+  await expect(logo.locator("svg script")).toHaveCount(0);
+  await expect(logo.locator("[onload]")).toHaveCount(0);
+  expect(messages).toEqual([]);
+
+  expect(outside).toEqual([]);
+});
+
 
 test.describe("in English (step 33e)", () => {
   // A browser in English, Llamatch set to « automatic » (the default): everything in English,

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { artifactFrameHeadersPlugin } from "./artifactFrameHeaders.ts";
 import { closeBackendRequestWhenBrowserLeaves } from "./devProxy.ts";
 import { localhostRedirectPlugin } from "./devRedirect.ts";
 
@@ -39,7 +40,7 @@ const toBackend = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localhostRedirectPlugin()],
+  plugins: [react(), tailwindcss(), localhostRedirectPlugin(), artifactFrameHeadersPlugin()],
   server: {
     host: devHost,
     port: 5173,

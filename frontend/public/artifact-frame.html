@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Artifact</title>
+  </head>
+  <body>
+    <!--
+      Llamatch artifact frame (step 35). Loaded in an iframe sandbox="allow-scripts" (no
+      allow-same-origin: an opaque origin, no access to Llamatch, its cookies or its storage),
+      served with its own strict Content-Security-Policy header (no connection, no outside
+      resource). It waits for one message from the page that holds it, then replaces itself
+      with the artifact's document. Not srcdoc: a srcdoc frame inherits the application's
+      policy, which forbids inline scripts.
+    -->
+    <script>
+      (function () {
+        var done = false;
+        window.addEventListener("message", function (event) {
+          var data = event.data;
+          if (done || event.source !== window.parent) return;
+          if (!data || data.type !== "artifact:render" || typeof data.html !== "string") return;
+          done = true;
+          document.open();
+          document.write(data.html);
+          document.close();
+        });
+        window.parent.postMessage({ type: "artifact:ready" }, "*");
+      })();
+    </script>
+  </body>
+</html>
