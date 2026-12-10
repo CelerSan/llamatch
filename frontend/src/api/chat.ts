@@ -51,6 +51,13 @@ export function estimateVideo(
   return cost.max_tokens ? Math.min(tokens, cost.max_tokens) : tokens;
 }
 
+/** The ticked boxes of the `index`-th card (a « steps » card) of an answer (step 39b). */
+export const saveStepChecks = (messageId: number, index: number, checked: boolean[]) =>
+  apiRequest<void>(`/messages/${messageId}/cards/${index}/checks`, {
+    method: "PUT",
+    json: { checked },
+  });
+
 /** Models of every enabled provider the user may use. */
 export const listModels = () => apiRequest<AvailableModel[]>("/models");
 

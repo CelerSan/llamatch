@@ -11,7 +11,8 @@ import EditBox from "./EditBox.tsx";
 import { formatTokens } from "./fileBudget.ts";
 import { withoutReferences } from "../api/artifacts.ts";
 import { withoutVisuals } from "../artifacts/visualText.ts";
-import { withoutCards } from "../cards/cardData.ts";
+import { AnswerCardsContext, savedChecks } from "../cards/answerCards.ts";
+import { cardsOf, withoutCards } from "../cards/cardData.ts";
 import AnswerText from "./AnswerText.tsx";
 import {
   ArtifactProblemsContext,
@@ -165,6 +166,12 @@ export default function MessageView({
     ? (message.metadata.truncated_files as TruncatedFile[])
     : [];
   const rounds = toolRounds(message.metadata);
+  // Step 39b: the cards of the answer, numbered as the server numbers them.
+  const answerCards = {
+    messageId: message.id,
+    cards: cardsOf([...rounds.map((round) => round.content), message.content]),
+    checks: savedChecks(message.metadata),
+  };
   const problems = problemsOf(message.metadata);
   const writing =
     message.status === "streaming" ? writingArtifact(message.metadata) : null;
@@ -212,6 +219,7 @@ export default function MessageView({
         />
       )}
       <ArtifactProblemsContext.Provider value={problems}>
+        <AnswerCardsContext.Provider value={answerCards}>
         {rounds.map((round, index) => (
           <div key={index} className="space-y-3">
             {round.content && <AnswerText content={round.content} />}
@@ -219,6 +227,7 @@ export default function MessageView({
           </div>
         ))}
         {message.content && <AnswerText content={message.content} />}
+        </AnswerCardsContext.Provider>
       </ArtifactProblemsContext.Provider>
       {writing && (
         <ArtifactCard

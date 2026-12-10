@@ -345,4 +345,7 @@ async def test_instructions_come_after_the_models_system_prompt(app, admin_clien
     await send(admin_client, cid, "Bonjour", pid)
     system = chat_requests(app)[-1]["messages"][0]
     assert system["role"] == "system"
-    assert system["content"].startswith("Sois bref.\n\n# Artifacts\n")
+    # Step 39b: the cards come first (they win over an artifact when one fits), then the
+    # artifacts.
+    assert system["content"].startswith("Sois bref.\n\n# Cards\n")
+    assert system["content"].index("# Cards") < system["content"].index("\n# Artifacts\n")

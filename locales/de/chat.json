@@ -305,7 +305,10 @@
     "kinds": {
       "quiz": "Quiz",
       "recipe": "Rezept",
-      "chart": "Diagramm"
+      "chart": "Diagramm",
+      "comparison": "Vergleich",
+      "email": "E-Mail",
+      "steps": "Schritte"
     },
     "copy_text": "Als Text kopieren",
     "unreadable": "Diese Karte kann nicht gelesen werden.",
@@ -332,6 +335,15 @@
     "timer_reset": "Timer zurücksetzen",
     "timer_done": "Fertig!",
     "chart_label": "Diagramm: {{title}}",
-    "chart_data": "Diagrammdaten"
+    "chart_data": "Diagrammdaten",
+    "yes": "ja",
+    "no": "nein",
+    "email_variant": "Variante {{number}}",
+    "email_variants": "E-Mail-Varianten",
+    "email_subject": "Betreff",
+    "email_copy": "Kopieren",
+    "email_open": "In meinem Mailprogramm öffnen",
+    "steps_done": "{{done}} von {{total}} erledigt",
+    "steps_save_failed": "Die angehakten Kästchen konnten nicht gespeichert werden."
   }
 }

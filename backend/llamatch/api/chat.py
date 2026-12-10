@@ -26,7 +26,7 @@ from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
 from llamatch.attachments import attachments_of
 from llamatch.auth import CurrentUser, SessionDep
 from llamatch.cards import TOOL_NAME as CARD_TOOL
-from llamatch.cards import card_tool
+from llamatch.cards import answer_texts, card_tool, steps_count
 from llamatch.chat import ChatStreamResponse, ToolSession, answer_stream, history
 from llamatch.config import get_settings
 from llamatch.conversations import path_to
@@ -499,6 +499,32 @@ def artifact_check(
     request.app.state.artifact_checks.resolve(
         message_id, payload.artifact_id, payload.version, payload.error
     )
+
+
+class StepChecks(BaseModel):
+    checked: list[bool] = Field(max_length=30)
+
+
+@messages_router.put("/{message_id}/cards/{index}/checks", status_code=status.HTTP_204_NO_CONTENT)
+def save_step_checks(
+    message_id: int, index: int, payload: StepChecks, user: CurrentUser, db: SessionDep
+) -> None:
+    """The ticked boxes of a « steps » card (step 39b), kept with the answer: one per step."""
+    found = db.exec(
+        select(Message)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.id == message_id, Conversation.user_id == user.id)
+    ).first()
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("chat.message_not_found"))
+    count = steps_count(answer_texts(found.content, found.meta), index)
+    if count is None or count != len(payload.checked):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("cards.no_steps"))
+    checks = dict((found.meta or {}).get("card_checks") or {})
+    checks[str(index)] = payload.checked
+    found.meta = {**(found.meta or {}), "card_checks": checks}
+    db.add(found)
+    db.commit()
 
 
 @messages_router.post("/{message_id}/regenerate", **SSE_DOC)

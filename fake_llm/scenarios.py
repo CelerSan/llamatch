@@ -209,7 +209,19 @@ MINIAPP = json.dumps(
     indent=1,
 )
 
+# A page with its own white background whose buttons get no text colour (like Qwen's quiz of
+# the developer's conversation ZJsAJCtiAwZt): readable in dark mode too.
+WHITE_PAGE = """<!DOCTYPE html>
+<html lang="fr">
+<head><style>
+body { background-color: #f4f4f9; }
+button.option { background-color: #fff; border: 2px solid #e0e0e0; padding: 12px; }
+</style></head>
+<body><p>Quelle est la capitale ?</p><button class="option">Yamoussoukro</button></body>
+</html>"""
+
 _DRAWINGS = {
+    "#page-claire": ("art_claire", "html", "Page claire", WHITE_PAGE),
     "#mermaid-casse": ("art_casse", "mermaid", "Diagramme cassé", BROKEN_MERMAID),
     "#mermaid": ("art_flux", "mermaid", "Parcours d'une commande", MERMAID),
     "#chart": ("art_ventes", "chartjs", "Ventes du trimestre", CHART),
@@ -428,7 +440,42 @@ FIXED_QUIZ = {
         },
     ],
 }
+COMPARISON = {
+    "title": "Trois façons de cuire le poisson",
+    "items": [
+        {"name": "Vapeur", "attributes": {"Durée": "10 min", "Matière grasse": False}},
+        {"name": "Braisé", "attributes": {"Durée": "20 min", "Matière grasse": True}},
+        {"name": "En papillote", "attributes": {"Durée": "15 min", "Matière grasse": False}},
+    ],
+}
+EMAIL = {
+    "title": "Report de la réunion",
+    "variants": [
+        {
+            "label": "Formel",
+            "subject": "Report de la réunion du 12 & 13",
+            "body": "Bonjour,\n\nLa réunion est reportée à jeudi 10 h.\n\nCordialement,\nAya",
+        },
+        {
+            "label": "Amical",
+            "subject": "On décale la réunion ?",
+            "body": "Salut !\n\nOn se voit plutôt jeudi à 10 h ?\n\nAya",
+        },
+    ],
+}
+STEPS = {
+    "title": "Installer Llamatch",
+    "steps": [
+        {"title": "Installer Docker", "text": "Docker et Docker Compose."},
+        {"title": "Récupérer le projet"},
+        {"title": "Lancer make up", "text": "Puis ouvrir le navigateur."},
+    ],
+}
 _CARDS = {
+    "#comparatif": ("comparison", COMPARISON),
+    "#email": ("email", EMAIL),
+    "#etapes": ("steps", STEPS),
+    "#étapes": ("steps", STEPS),
     "#quiz-casse": ("quiz", BROKEN_QUIZ),
     "#quiz": ("quiz", QUIZ),
     "#recette": ("recipe", RECIPE),

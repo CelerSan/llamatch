@@ -3,7 +3,10 @@ import {
   ChartColumn,
   ChefHat,
   Copy,
+  Columns3,
   ListChecks,
+  ListOrdered,
+  Mail,
   TriangleAlert,
 } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
@@ -11,17 +14,34 @@ import IconButton from "../components/ui/IconButton.tsx";
 import Spinner from "../components/ui/Spinner.tsx";
 import { useToast } from "../components/ui/toastContext.ts";
 import { type Card, cardAsText } from "./cardData.ts";
+import ComparisonCard from "./ComparisonCard.tsx";
+import EmailCard from "./EmailCard.tsx";
 import QuizCard from "./QuizCard.tsx";
 import RecipeCard from "./RecipeCard.tsx";
+import StepsCard from "./StepsCard.tsx";
 
 // Chart.js is loaded only with the first chart card.
 const ChartCard = lazy(() => import("./ChartCard.tsx"));
 
-const ICONS = { quiz: ListChecks, recipe: ChefHat, chart: ChartColumn };
+const ICONS = {
+  quiz: ListChecks,
+  recipe: ChefHat,
+  chart: ChartColumn,
+  comparison: Columns3,
+  email: Mail,
+  steps: ListOrdered,
+};
 
 /** A structured card in the answer (step 39a): its title, « Copier en texte », and the
  * component made for its kind. */
-export default function CardBlock({ card }: { card: Card | null }) {
+export default function CardBlock({
+  card,
+  raw = "",
+}: {
+  card: Card | null;
+  /** Its JSON as written in the answer (a « steps » card finds its kept boxes with it). */
+  raw?: string;
+}) {
   const { t, i18n } = useTranslation("chat");
   const notify = useToast();
   const [servings, setServings] = useState(
@@ -74,6 +94,9 @@ export default function CardBlock({ card }: { card: Card | null }) {
         />
       </header>
       {card.kind === "quiz" && <QuizCard data={card.data} />}
+      {card.kind === "comparison" && <ComparisonCard data={card.data} />}
+      {card.kind === "email" && <EmailCard data={card.data} />}
+      {card.kind === "steps" && <StepsCard data={card.data} raw={raw} />}
       {card.kind === "recipe" && (
         <RecipeCard
           data={card.data}

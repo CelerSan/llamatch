@@ -11,7 +11,7 @@ import type { TFunction } from "i18next";
  * The components draw text only, never HTML from the model.
  */
 
-export type CardKind = "quiz" | "recipe" | "chart";
+export type CardKind = "quiz" | "recipe" | "chart" | "comparison" | "email" | "steps";
 
 export interface QuizData {
   title: string;
@@ -43,16 +43,35 @@ export interface ChartData {
   y_label?: string;
 }
 
+/** Step 39b. Every item has the same attributes, in the same order (checked by the server). */
+export interface ComparisonData {
+  title: string;
+  items: { name: string; attributes: Record<string, string | boolean> }[];
+}
+
+export interface EmailData {
+  title: string;
+  variants: { label?: string; subject: string; body: string }[];
+}
+
+export interface StepsData {
+  title: string;
+  steps: { title: string; text?: string }[];
+}
+
 export type Card =
   | { kind: "quiz"; data: QuizData }
   | { kind: "recipe"; data: RecipeData }
-  | { kind: "chart"; data: ChartData };
+  | { kind: "chart"; data: ChartData }
+  | { kind: "comparison"; data: ComparisonData }
+  | { kind: "email"; data: EmailData }
+  | { kind: "steps"; data: StepsData };
 
 export type CardPart = { kind: "card"; card: Card | null; raw: string };
 export type TextOrCard = { kind: "text"; text: string } | CardPart;
 
 const BLOCK =
-  /(?:^|\n)\[\[card:(quiz|recipe|chart)\]\]\n(.*?)\n\[\[\/card\]\]/gs;
+  /(?:^|\n)\[\[card:(quiz|recipe|chart|comparison|email|steps)\]\]\n(.*?)\n\[\[\/card\]\]/gs;
 
 /** A card's data (null when it cannot be read: never shown half). */
 export function readCard(kind: string, json: string): Card | null {
@@ -74,6 +93,12 @@ export function readCard(kind: string, json: string): Card | null {
       return { kind, data: data as RecipeData };
     if (kind === "chart" && Array.isArray((data as ChartData).series))
       return { kind, data: data as ChartData };
+    if (kind === "comparison" && Array.isArray((data as ComparisonData).items))
+      return { kind, data: data as ComparisonData };
+    if (kind === "email" && Array.isArray((data as EmailData).variants))
+      return { kind, data: data as EmailData };
+    if (kind === "steps" && Array.isArray((data as StepsData).steps))
+      return { kind, data: data as StepsData };
   } catch {
     // shown as unreadable
   }
@@ -98,6 +123,23 @@ export function splitCards(content: string): TextOrCard[] {
   if (last < content.length)
     parts.push({ kind: "text", text: content.slice(last) });
   return parts;
+}
+
+/** The JSON of every card of an answer, numbered as the server numbers them: the texts of the
+ * tool rounds, then the final text (backend/llamatch/cards.py, answer_texts). */
+export function cardsOf(texts: string[]): string[] {
+  return texts.flatMap((text) => [...text.matchAll(BLOCK)].map((m) => m[2]));
+}
+
+/** The names of a comparison's attributes (those of its first item). */
+export function attributeNames(data: ComparisonData): string[] {
+  return Object.keys(data.items[0]?.attributes ?? {});
+}
+
+/** A `mailto:` link with the subject and the body (nothing is sent by Llamatch: the user's
+ * mail app opens with them). */
+export function mailtoLink(subject: string, body: string): string {
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /** A quantity for `servings` people, from the recipe's (rounded so that it reads well). */
@@ -153,6 +195,39 @@ export function cardAsText(
         `${i + 1}. ${step.text}${step.minutes ? ` (${t("card.minutes", { count: step.minutes })})` : ""}`,
       ),
     );
+    return lines.join("\n");
+  }
+  if (card.kind === "comparison") {
+    const value = (v: string | boolean) =>
+      v === true ? t("card.yes") : v === false ? t("card.no") : v;
+    const lines = [card.data.title];
+    for (const item of card.data.items) {
+      lines.push("", item.name);
+      for (const [name, v] of Object.entries(item.attributes))
+        lines.push(`- ${name} : ${value(v)}`);
+    }
+    return lines.join("\n");
+  }
+  if (card.kind === "email") {
+    return card.data.variants
+      .map((v, i) =>
+        [
+          ...(card.data.variants.length > 1
+            ? [`--- ${v.label ?? t("card.email_variant", { number: i + 1 })} ---`]
+            : []),
+          `${t("card.email_subject")} : ${v.subject}`,
+          "",
+          v.body,
+        ].join("\n"),
+      )
+      .join("\n\n");
+  }
+  if (card.kind === "steps") {
+    const lines = [card.data.title, ""];
+    card.data.steps.forEach((step, i) => {
+      lines.push(`${i + 1}. ${step.title}`);
+      if (step.text) lines.push(`   ${step.text}`);
+    });
     return lines.join("\n");
   }
   const lines = [card.data.title];

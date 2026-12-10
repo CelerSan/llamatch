@@ -210,7 +210,7 @@
       "unknown": "Module inconnu : {{names}}. Modules disponibles : {{known}}."
     },
     "show_card": {
-      "description": "Affiche dans la réponse une carte interactive : un quiz, une recette (portions réglables, minuteurs) ou un graphique simple. Préfère-la à un visuel quand un de ces types convient."
+      "description": "Affiche dans la réponse une carte interactive : un quiz, une recette (portions réglables, minuteurs), un graphique simple, un comparatif, un e-mail (une à trois variantes) ou des étapes à cocher. Préfère-la à un visuel quand un de ces types convient."
     }
   },
   "model_settings": {
@@ -329,7 +329,10 @@
       "quiz": "Quiz",
       "recipe": "Recette",
       "chart": "Graphique",
-      "card": "Carte"
+      "card": "Carte",
+      "comparison": "Comparatif",
+      "email": "E-mail",
+      "steps": "Étapes"
     },
     "errors": {
       "kind": "type de carte « {{kind}} » inconnu (types : {{kinds}})",
@@ -340,9 +343,13 @@
       "options_repeated": "{{path}} contient deux fois la même option",
       "labels_missing": "{{path}} absent : un graphique en barres ou en courbe a besoin d'étiquettes",
       "values_count": "{{path}} : {{count}} valeurs pour {{labels}} étiquettes",
-      "points_missing": "{{path}} absent : un nuage de points a besoin de points x, y"
+      "points_missing": "{{path}} absent : un nuage de points a besoin de points x, y",
+      "attributes_differ": "{{path}} : mêmes attributs que le premier élément, dans le même ordre ({{expected}})",
+      "items_repeated": "{{path}} contient deux fois le même nom",
+      "attribute_name": "{{path}} : un nom d'attribut est vide ou dépasse 80 caractères"
     },
     "tool_invalid": "Carte invalide : {{error}}. Corrige les données et rappelle l'outil.",
-    "invalid_note": "Carte « {{title}} » impossible à afficher : {{error}}"
+    "invalid_note": "Carte « {{title}} » impossible à afficher : {{error}}",
+    "no_steps": "Carte d'étapes introuvable ou nombre de cases incorrect."
   }
 }

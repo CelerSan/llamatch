@@ -1,4 +1,5 @@
-"""Structured cards (step 39a): a quiz, a recipe or a simple chart the model *fills in* (a
+"""Structured cards (step 39a; comparison, e-mail and steps: step 39b): a quiz, a recipe, a
+simple chart… the model *fills in* (a
 JSON object) instead of drawing; the interface shows a component made for that JSON.
 
 Two ways in, one engine:
@@ -29,7 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from llamatch.i18n import t
 from llamatch.tools import Tool, ToolError
 
-KINDS = ("quiz", "recipe", "chart")
+KINDS = ("quiz", "recipe", "chart", "comparison", "email", "steps")
 MAX_CARD_CHARS = 30_000
 TOOL_NAME = "show_card"
 BLOCK = re.compile(r"\[\[card:(\w+)\]\]\n(.*?)\n\[\[/card\]\]", re.DOTALL)
@@ -100,7 +101,57 @@ class Chart(_Strict):
     y_label: Annotated[str, Field(max_length=80)] | None = None
 
 
-MODELS: dict[str, type[_Strict]] = {"quiz": Quiz, "recipe": Recipe, "chart": Chart}
+Short = Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class ComparedItem(_Strict):
+    name: Short
+    attributes: Annotated[
+        # Plain keys: llama.cpp's grammar does not know propertyNames (checked below).
+        dict[str, Annotated[str, Field(max_length=300)] | bool],
+        Field(
+            min_length=1,
+            max_length=15,
+            description="Same attribute names, in the same order, for every item; a text or "
+            "yes (true) / no (false).",
+        ),
+    ]
+
+
+class Comparison(_Strict):
+    title: Title
+    items: Annotated[list[ComparedItem], Field(min_length=2, max_length=8)]
+
+
+class EmailVariant(_Strict):
+    label: Annotated[str, Field(max_length=60, description="e.g. « Formel »")] | None = None
+    subject: Annotated[str, Field(min_length=1, max_length=200)]
+    body: Annotated[str, Field(min_length=1, max_length=6000)]
+
+
+class Email(_Strict):
+    title: Title
+    variants: Annotated[list[EmailVariant], Field(min_length=1, max_length=3)]
+
+
+class Step(_Strict):
+    title: Annotated[str, Field(min_length=1, max_length=200)]
+    text: Annotated[str, Field(max_length=2000)] | None = None
+
+
+class Steps(_Strict):
+    title: Title
+    steps: Annotated[list[Step], Field(min_length=1, max_length=30)]
+
+
+MODELS: dict[str, type[_Strict]] = {
+    "quiz": Quiz,
+    "recipe": Recipe,
+    "chart": Chart,
+    "comparison": Comparison,
+    "email": Email,
+    "steps": Steps,
+}
 
 
 def _path(location: tuple[int | str, ...]) -> str:
@@ -118,6 +169,23 @@ def _coherence(kind: str, card: BaseModel) -> list[str]:
                 errors.append(t("cards.errors.correct_missing", path=f"questions[{i}].correct"))
             if len(set(q.options)) != len(q.options):
                 errors.append(t("cards.errors.options_repeated", path=f"questions[{i}].options"))
+    elif isinstance(card, Comparison):
+        names = list(card.items[0].attributes)
+        for i, item in enumerate(card.items):
+            for name in item.attributes:
+                if not name.strip() or len(name) > 80:
+                    errors.append(t("cards.errors.attribute_name", path=f"items[{i}].attributes"))
+        for i, item in enumerate(card.items[1:], start=1):
+            if list(item.attributes) != names:
+                errors.append(
+                    t(
+                        "cards.errors.attributes_differ",
+                        path=f"items[{i}].attributes",
+                        expected=", ".join(names),
+                    )
+                )
+        if len({item.name for item in card.items}) != len(card.items):
+            errors.append(t("cards.errors.items_repeated", path="items"))
     elif isinstance(card, Chart):
         if card.type == "scatter":
             for i, s in enumerate(card.series):
@@ -227,9 +295,31 @@ async def _show(arguments: dict[str, Any]) -> str:
     return "The card is shown to the user, in your answer. Do not repeat its content."
 
 
+def answer_texts(content: str, meta: dict[str, Any] | None) -> list[str]:
+    """An answer's texts in the order they are shown: the text of each tool round (a card the
+    show_card tool showed may be there), then the final text. Cards are numbered across them."""
+    rounds = (meta or {}).get("tool_rounds") or []
+    return [r.get("content") or "" for r in rounds if isinstance(r, dict)] + [content]
+
+
+def steps_count(texts: list[str], index: int) -> int | None:
+    """How many steps the `index`-th card of an answer has (None: no such steps card)."""
+    found = (m for text in texts for m in BLOCK.finditer(text))
+    for i, m in enumerate(found):
+        if i == index:
+            if m.group(1) != "steps":
+                return None
+            try:
+                return len(json.loads(m.group(2))["steps"])
+            except (json.JSONDecodeError, KeyError, TypeError):
+                return None
+    return None
+
+
 def card_tool() -> Tool:
-    """show_card: shows a quiz, a recipe or a chart. Runs without asking by default (it only
-    shows what the model wrote); an administrator can change that."""
+    """show_card: shows a quiz, a recipe, a chart, a comparison, an e-mail or steps. Runs
+    without asking by default (it only shows what the model wrote); an administrator can
+    change that."""
     return Tool(
         name=TOOL_NAME,
         description=t("tools.show_card.description"),

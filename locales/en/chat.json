@@ -305,7 +305,10 @@
     "kinds": {
       "quiz": "Quiz",
       "recipe": "Recipe",
-      "chart": "Chart"
+      "chart": "Chart",
+      "comparison": "Comparison",
+      "email": "E-mail",
+      "steps": "Steps"
     },
     "copy_text": "Copy as text",
     "unreadable": "This card cannot be read.",
@@ -332,6 +335,15 @@
     "timer_reset": "Reset the timer",
     "timer_done": "Done!",
     "chart_label": "Chart: {{title}}",
-    "chart_data": "Chart data"
+    "chart_data": "Chart data",
+    "yes": "yes",
+    "no": "no",
+    "email_variant": "Variant {{number}}",
+    "email_variants": "E-mail variants",
+    "email_subject": "Subject",
+    "email_copy": "Copy",
+    "email_open": "Open in my mail app",
+    "steps_done": "{{done}} of {{total}} done",
+    "steps_save_failed": "The ticked boxes could not be saved."
   }
 }

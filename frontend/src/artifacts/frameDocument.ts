@@ -76,6 +76,28 @@ export function readFrameMessage(data: unknown): FrameMessage | null {
 
 // sendPrompt(text) of the visuals (step 36a): only asks; the application decides (see
 // ArtifactFrame: a real click in this frame, not too often, not while an answer is written).
+/** A page that paints its own background (body or html) in the other tone than Llamatch's
+ * theme takes that tone's colours: Llamatch's light text must not be inherited by the
+ * buttons and paragraphs of a white page in dark mode (and the reverse). */
+const ADAPT_TONE = `(function () {
+  function tone(colour) {
+    var m = /rgba?\\(([\\d.]+)[ ,]+([\\d.]+)[ ,]+([\\d.]+)(?:[ ,/]+([\\d.]+))?/.exec(colour || "");
+    if (!m || (m[4] !== undefined && Number(m[4]) < 0.5)) return null;
+    var light = (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255;
+    return light > 0.6 ? "light" : light < 0.4 ? "dark" : null;
+  }
+  function adapt() {
+    var root = document.documentElement;
+    var mode = root.getAttribute("data-mode");
+    root.classList.remove("llamatch-light", "llamatch-dark");
+    var own = document.body ? tone(getComputedStyle(document.body).backgroundColor) : null;
+    if (!own) own = tone(getComputedStyle(root).backgroundColor);
+    if (own && own !== mode) root.classList.add("llamatch-" + own);
+  }
+  document.addEventListener("DOMContentLoaded", adapt);
+  window.addEventListener("load", adapt);
+})();`;
+
 const BRIDGE = `window.sendPrompt = function (text) {
   if (typeof text !== "string") return false;
   try { parent.postMessage({ type: "artifact:prompt", text: text }, "*"); } catch (e) { return false; }
@@ -466,6 +488,7 @@ export function frameDocument(type: ArtifactType, content: string, options: Fram
     ...(title ? [`<title>${escapeText(title)}</title>`] : []),
     `<style>${themeCss(mode, font)}${extraStyle ? `\n${extraStyle}` : ""}</style>`,
     `<script>${REPORTER}</script>`,
+    `<script>${ADAPT_TONE}</script>`,
     ...(bridge ? [`<script>${BRIDGE}</script>`] : []),
     "</head>",
   ].join("\n");

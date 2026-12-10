@@ -19,6 +19,7 @@ from functools import cache
 from importlib.resources import files
 from typing import Any
 
+from llamatch import cards as card_engine
 from llamatch.i18n import t
 from llamatch.tools import Tool, ToolError
 
@@ -116,11 +117,13 @@ def instructions(
     """The bases (artifacts, visuals: the switches that are on), the modules asked for, then
     the conversation's artifacts, and the content of those the user is talking about (step
     38)."""
-    parts = [base()] if artifacts else []
+    # Cards first (step 39a): when one fits, it wins over an artifact or a visual, and Qwen
+    # follows best the first rules it reads (step 39b: 5/12 good choices with the cards last).
+    parts = [card_base(card_tool)] if cards else []
+    if artifacts:
+        parts.append(base())
     if visuals:
         parts.append(visual_base())
-    if cards:  # step 39a
-        parts.append(card_base(card_tool))
     if tools:
         offered = [
             m for m in MODULES if (m == "visual" and visuals) or (m != "visual" and artifacts)
@@ -129,7 +132,12 @@ def instructions(
             "Before writing an artifact or a visual whose rules are not below, call the "
             f"read_artifact_guide tool with its module ({', '.join(offered)})."
         )
-    parts.extend(module(name) for name in modules)
+    for name in modules:
+        if name == "chart" and cards:
+            # Step 39b: the word « graphique » brings these rules; without this line Qwen took
+            # them as an order and wrote a chartjs artifact for every simple chart (3/3).
+            parts.append(CHART_CARD_FIRST)
+        parts.append(module(name))
     if known_list and artifacts:
         parts.append(f"Artifacts of this conversation:\n{known_list}")
     if contents and artifacts:
@@ -137,15 +145,23 @@ def instructions(
     return "\n\n".join(parts)
 
 
+CHART_CARD_FIRST = (
+    "The rules below are for a chartjs artifact. A simple bar, line or scatter chart is a chart "
+    "card (see Cards), not an artifact; write a chartjs artifact only for a pie, doughnut, "
+    "radar, polar area or bubble chart, or when the user asks for an artifact or a file."
+)
+
+
 def card_base(tool: bool) -> str:
     """The rules of the cards (step 39a): with the show_card tool when it is offered (its
     arguments are then valid JSON by construction), else the <card> tag."""
+    kinds = ", ".join(card_engine.KINDS)
     how = (
         "To show one, call the show_card tool with its kind and its data (preferred); without "
         'it, write the JSON between <card kind="quiz"> and </card> in your answer.'
         if tool
         else 'To show one, write its JSON between <card kind="quiz"> and </card> (the kind: '
-        "quiz, recipe or chart) where it belongs in your answer, never in a code block."
+        f"{kinds}) where it belongs in your answer, never in a code block."
     )
     return f"{_text('card')}\n\n{how}"
 

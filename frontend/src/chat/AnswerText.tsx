@@ -33,7 +33,7 @@ function TextWithBlocks({ text }: { text: string }) {
     <>
       {parts.map((part, index) =>
         part.kind === "card" ? (
-          <CardBlock key={index} card={part.card} />
+          <CardBlock key={index} card={part.card} raw={part.raw} />
         ) : part.text.trim() ? (
           <TextWithBlocks key={index} text={part.text} />
         ) : null,
@@ -59,7 +59,7 @@ export default function AnswerText({ content }: { content: string }) {
             state={part.state}
           />
         ) : part.text.trim() ? (
-          <TextWithCards key={index} text={part.text} />
+          <TextWithBlocks key={index} text={part.text} />
         ) : null,
       )}
     </>

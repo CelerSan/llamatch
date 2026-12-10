@@ -210,7 +210,7 @@
       "unknown": "Módulo desconocido: {{names}}. Módulos disponibles: {{known}}."
     },
     "show_card": {
-      "description": "Muestra en la respuesta una tarjeta interactiva: un cuestionario, una receta (raciones ajustables, temporizadores) o un gráfico sencillo. Prefiérela a un visual cuando uno de estos tipos encaje."
+      "description": "Muestra en la respuesta una tarjeta interactiva: un cuestionario, una receta (raciones ajustables, temporizadores), un gráfico sencillo, una comparativa, un correo (de una a tres variantes) o pasos para marcar. Prefiérela a un visual cuando uno de estos tipos encaje."
     }
   },
   "model_settings": {
@@ -329,7 +329,10 @@
       "quiz": "Cuestionario",
       "recipe": "Receta",
       "chart": "Gráfico",
-      "card": "Tarjeta"
+      "card": "Tarjeta",
+      "comparison": "Comparativa",
+      "email": "Correo",
+      "steps": "Pasos"
     },
     "errors": {
       "kind": "tipo de tarjeta «{{kind}}» desconocido (tipos: {{kinds}})",
@@ -340,9 +343,13 @@
       "options_repeated": "{{path}} repite una opción",
       "labels_missing": "falta {{path}}: un gráfico de barras o de líneas necesita etiquetas",
       "values_count": "{{path}}: {{count}} valores para {{labels}} etiquetas",
-      "points_missing": "falta {{path}}: un gráfico de dispersión necesita puntos x, y"
+      "points_missing": "falta {{path}}: un gráfico de dispersión necesita puntos x, y",
+      "attributes_differ": "{{path}}: los mismos atributos que el primer elemento, en el mismo orden ({{expected}})",
+      "items_repeated": "{{path}} contiene dos veces el mismo nombre",
+      "attribute_name": "{{path}}: un nombre de atributo está vacío o supera 80 caracteres"
     },
     "tool_invalid": "Tarjeta no válida: {{error}}. Corrige los datos y vuelve a llamar a la herramienta.",
-    "invalid_note": "No se puede mostrar la tarjeta «{{title}}»: {{error}}"
+    "invalid_note": "No se puede mostrar la tarjeta «{{title}}»: {{error}}",
+    "no_steps": "Tarjeta de pasos no encontrada o número de casillas incorrecto."
   }
 }

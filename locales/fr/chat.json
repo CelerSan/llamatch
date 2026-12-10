@@ -305,7 +305,10 @@
     "kinds": {
       "quiz": "Quiz",
       "recipe": "Recette",
-      "chart": "Graphique"
+      "chart": "Graphique",
+      "comparison": "Comparatif",
+      "email": "E-mail",
+      "steps": "Étapes"
     },
     "copy_text": "Copier en texte",
     "unreadable": "Cette carte ne peut pas être lue.",
@@ -332,6 +335,15 @@
     "timer_reset": "Remettre le minuteur à zéro",
     "timer_done": "Terminé !",
     "chart_label": "Graphique : {{title}}",
-    "chart_data": "Données du graphique"
+    "chart_data": "Données du graphique",
+    "yes": "oui",
+    "no": "non",
+    "email_variant": "Variante {{number}}",
+    "email_variants": "Variantes de l'e-mail",
+    "email_subject": "Objet",
+    "email_copy": "Copier",
+    "email_open": "Ouvrir dans ma messagerie",
+    "steps_done": "{{done}} sur {{total}} fait(es)",
+    "steps_save_failed": "Impossible d'enregistrer les cases cochées."
   }
 }

@@ -1,11 +1,19 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TFunction } from "i18next";
 import i18n from "i18next";
-import { describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import { AnswerCardsContext } from "../src/cards/answerCards.ts";
 import CardBlock from "../src/cards/CardBlock.tsx";
 import {
+  type Card,
   type ChartData,
+  type ComparisonData,
+  type EmailData,
+  mailtoLink,
+  type StepsData,
   cardAsText,
   type QuizData,
   type RecipeData,
@@ -16,6 +24,7 @@ import {
 } from "../src/cards/cardData.ts";
 import { chartCardConfig } from "../src/cards/chartConfig.ts";
 import ToastProvider from "../src/components/ui/ToastProvider.tsx";
+import { server } from "./server.ts";
 
 const QUIZ: QuizData = {
   title: "Capitales",
@@ -52,7 +61,7 @@ function block(kind: string, data: unknown) {
   return `[[card:${kind}]]\n${JSON.stringify(data)}\n[[/card]]`;
 }
 
-function show(kind: "quiz" | "recipe" | "chart", data: unknown) {
+function show(kind: Card["kind"], data: unknown) {
   return render(
     <ToastProvider>
       <CardBlock card={readCard(kind, JSON.stringify(data))} />
@@ -201,4 +210,122 @@ it("an unreadable card says so", () => {
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Cette carte ne peut pas être lue.",
   );
+});
+
+// --- step 39b: comparison, e-mail, steps ---------------------------------------------------
+
+const COMPARISON: ComparisonData = {
+  title: "Cuissons",
+  items: [
+    { name: "Vapeur", attributes: { Durée: "10 min", Gras: false } },
+    { name: "Friture", attributes: { Durée: "5 min", Gras: true } },
+  ],
+};
+const EMAIL: EmailData = {
+  title: "Report",
+  variants: [
+    { label: "Formel", subject: "Report du 12 & 13", body: "Bonjour,\n\nC'est jeudi ?" },
+    { subject: "On décale ?", body: "Salut !" },
+  ],
+};
+const STEPS: StepsData = {
+  title: "Installer",
+  steps: [{ title: "Docker", text: "Installer Docker." }, { title: "Lancer" }, { title: "Ouvrir" }],
+};
+
+function inAnswer(card: Card, answer: { messageId: number; checks?: Record<string, boolean[]> }) {
+  const raw = JSON.stringify(card.data);
+  const queryClient = new QueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AnswerCardsContext.Provider
+          value={{ messageId: answer.messageId, cards: ["{}", raw], checks: answer.checks ?? {} }}
+        >
+          <CardBlock card={card} raw={raw} />
+        </AnswerCardsContext.Provider>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("comparison card (step 39b)", () => {
+  it("shows the same attributes for every item, yes / no in words", () => {
+    show("comparison", COMPARISON);
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Vapeur",
+      "Friture",
+    ]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual([
+      "Durée",
+      "Gras",
+    ]);
+    const fat = within(table).getByRole("rowheader", { name: "Gras" }).closest("tr")!;
+    expect(within(fat).getAllByRole("cell").map((c) => c.textContent)).toEqual(["non", "oui"]);
+    expect(cardAsText({ kind: "comparison", data: COMPARISON }, t)).toContain("- Gras : oui");
+  });
+});
+
+describe("e-mail card (step 39b)", () => {
+  it("switches variants, copies and opens the mail app without any network call", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    show("email", EMAIL);
+    expect(screen.getByRole("tab", { name: "Formel" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Report du 12 & 13")).toBeInTheDocument();
+    const open = screen.getByRole("link", { name: "Ouvrir dans ma messagerie" });
+    expect(open).toHaveAttribute(
+      "href",
+      "mailto:?subject=Report%20du%2012%20%26%2013&body=Bonjour%2C%0A%0AC'est%20jeudi%20%3F",
+    );
+    // Second variant (no label: numbered), with the keyboard too.
+    await user.click(screen.getByRole("tab", { name: "Variante 2" }));
+    expect(screen.getByText("On décale ?")).toBeInTheDocument();
+    expect(open).toHaveAttribute("href", "mailto:?subject=On%20d%C3%A9cale%20%3F&body=Salut%20!");
+    screen.getByRole("tab", { name: "Variante 2" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Formel" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Copier" }));
+    expect(writeText).toHaveBeenCalledWith("Objet : Report du 12 & 13\n\nBonjour,\n\nC'est jeudi ?");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    expect(mailtoLink("a b", "c\nd")).toBe("mailto:?subject=a%20b&body=c%0Ad");
+  });
+});
+
+describe("steps card (step 39b)", () => {
+  it("shows the boxes kept with the answer", () => {
+    inAnswer({ kind: "steps", data: STEPS }, { messageId: 7, checks: { "1": [true, false, true] } });
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, false, true]);
+    expect(screen.getByText("2 sur 3 fait(es)")).toBeInTheDocument();
+  });
+
+  it("saves the ticked boxes with the answer", async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    server.use(
+      http.put("/api/messages/7/cards/1/checks", async ({ request }) => {
+        saved.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    inAnswer({ kind: "steps", data: STEPS }, { messageId: 7 });
+    await user.click(screen.getByRole("checkbox", { name: /Lancer/ }));
+    await waitFor(() => expect(saved).toEqual([{ checked: [false, true, false] }]));
+    expect(screen.getByText("1 sur 3 fait(es)")).toBeInTheDocument();
+  });
+
+  it("keeps nothing for an answer still being written", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    inAnswer({ kind: "steps", data: STEPS }, { messageId: -1 });
+    await user.click(screen.getByRole("checkbox", { name: /Docker/ }));
+    expect(screen.getByRole("checkbox", { name: /Docker/ })).toBeChecked();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
 });

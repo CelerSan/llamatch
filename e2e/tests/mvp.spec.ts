@@ -706,6 +706,22 @@ test("télécharger un artefact : image, page autonome, archive (étape 39)", as
   expect(source.suggestedFilename()).toBe("taches-du-service-v1.json");
 });
 
+test("une page à fond clair reste lisible en thème sombre (après l'étape 39a)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+  await send(page, "#page-claire");
+  await page.getByRole("button", { name: "Ouvrir Page claire" }).click();
+  const frame = page.frameLocator('iframe[title="Aperçu : Page claire"]').first();
+  const option = frame.getByRole("button", { name: "Yamoussoukro" });
+  await expect(option).toBeVisible();
+  // Llamatch's light text of the dark theme is not inherited by the white page: dark text.
+  const colour = await option.evaluate((b) => getComputedStyle(b).color);
+  const [r, g, bl] = colour.match(/\d+/g)!.map(Number);
+  expect(0.2126 * r + 0.7152 * g + 0.0722 * bl).toBeLessThan(100);
+});
+
 test("cartes structurées : quiz, recette, graphique (étape 39a)", async ({ page }) => {
   await logIn(page, ADMIN);
   await page.goto("/");
@@ -770,4 +786,41 @@ test.describe("in English (step 33e)", () => {
       "Write your message…",
     );
   });
+});
+
+test("cartes comparatif, e-mail et étapes à cocher (étape 39b)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith(new URL(page.url()).origin) && !request.url().startsWith("data:"))
+      outside.push(request.url());
+  });
+
+  await send(page, "#comparatif");
+  const comparison = page.getByRole("region", { name: "Comparatif : Trois façons de cuire le poisson" });
+  await expect(comparison.getByRole("columnheader", { name: "En papillote" })).toBeVisible();
+  await expect(comparison.getByRole("rowheader", { name: "Matière grasse" })).toBeVisible();
+
+  await send(page, "#email");
+  const email = page.getByRole("region", { name: "E-mail : Report de la réunion" });
+  await expect(email.getByText("Report de la réunion du 12 & 13")).toBeVisible();
+  await email.getByRole("tab", { name: "Amical" }).click();
+  await expect(email.getByText("On décale la réunion ?")).toBeVisible();
+  await expect(email.getByRole("link", { name: "Ouvrir dans ma messagerie" })).toHaveAttribute(
+    "href",
+    /^mailto:\?subject=On%20d%C3%A9cale%20la%20r%C3%A9union%20%3F&body=Salut%20!/,
+  );
+
+  await send(page, "#etapes");
+  const steps = page.getByRole("region", { name: "Étapes : Installer Llamatch" });
+  const saved = page.waitForResponse((r) => r.url().includes("/checks") && r.status() === 204);
+  await steps.getByRole("checkbox", { name: /Récupérer le projet/ }).check();
+  await saved;
+  await page.reload();
+  const again = page.getByRole("region", { name: "Étapes : Installer Llamatch" });
+  await expect(again.getByRole("checkbox", { name: /Récupérer le projet/ })).toBeChecked();
+  await expect(again.getByRole("checkbox", { name: /Installer Docker/ })).not.toBeChecked();
+  expect(outside).toEqual([]);
 });

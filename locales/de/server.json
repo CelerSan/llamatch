@@ -210,7 +210,7 @@
       "unknown": "Unbekanntes Modul: {{names}}. Verfügbare Module: {{known}}."
     },
     "show_card": {
-      "description": "Zeigt in der Antwort eine interaktive Karte: ein Quiz, ein Rezept (einstellbare Portionen, Timer) oder ein einfaches Diagramm. Ziehe sie einem Visual vor, wenn eine dieser Arten passt."
+      "description": "Zeigt in der Antwort eine interaktive Karte: ein Quiz, ein Rezept (einstellbare Portionen, Timer), ein einfaches Diagramm, einen Vergleich, eine E-Mail (eine bis drei Varianten) oder abhakbare Schritte. Ziehe sie einem Visual vor, wenn eine dieser Arten passt."
     }
   },
   "model_settings": {
@@ -329,7 +329,10 @@
       "quiz": "Quiz",
       "recipe": "Rezept",
       "chart": "Diagramm",
-      "card": "Karte"
+      "card": "Karte",
+      "comparison": "Vergleich",
+      "email": "E-Mail",
+      "steps": "Schritte"
     },
     "errors": {
       "kind": "unbekannte Kartenart „{{kind}}“ (Arten: {{kinds}})",
@@ -340,9 +343,13 @@
       "options_repeated": "{{path}} enthält eine Option doppelt",
       "labels_missing": "{{path}} fehlt: ein Balken- oder Liniendiagramm braucht Beschriftungen",
       "values_count": "{{path}}: {{count}} Werte für {{labels}} Beschriftungen",
-      "points_missing": "{{path}} fehlt: ein Streudiagramm braucht x-, y-Punkte"
+      "points_missing": "{{path}} fehlt: ein Streudiagramm braucht x-, y-Punkte",
+      "attributes_differ": "{{path}}: dieselben Attribute wie das erste Element, in derselben Reihenfolge ({{expected}})",
+      "items_repeated": "{{path}} enthält zweimal denselben Namen",
+      "attribute_name": "{{path}}: ein Attributname ist leer oder länger als 80 Zeichen"
     },
     "tool_invalid": "Ungültige Karte: {{error}}. Korrigiere die Daten und rufe das Werkzeug erneut auf.",
-    "invalid_note": "Karte „{{title}}“ kann nicht angezeigt werden: {{error}}"
+    "invalid_note": "Karte „{{title}}“ kann nicht angezeigt werden: {{error}}",
+    "no_steps": "Schrittkarte nicht gefunden oder falsche Anzahl an Kästchen."
   }
 }

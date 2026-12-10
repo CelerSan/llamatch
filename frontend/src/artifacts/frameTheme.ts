@@ -91,6 +91,8 @@ export function chartColors(mode: FrameMode) {
  * cannot be loaded from Llamatch: the frame loads nothing). */
 export function themeCss(mode: FrameMode, font: string | null): string {
   const b = BASE[mode];
+  const other: FrameMode = mode === "dark" ? "light" : "dark";
+  const o = BASE[other];
   const swatches = PALETTE_NAMES.map((name) => {
     const s = PALETTE[mode][name];
     return [
@@ -108,6 +110,13 @@ export function themeCss(mode: FrameMode, font: string | null): string {
   --border: ${b.border}; --danger: ${b.danger}; --danger-soft: ${b.dangerSoft};
   --radius: 8px; --font-sans: ${FONT_FAMILY};
   ${swatches}
+}
+/* A page that paints its own background in the other tone (a white page in dark mode) gets
+   the colours of that tone: its unstyled text stays readable (see ADAPT_TONE). */
+:root.llamatch-${other} {
+  color-scheme: ${other};
+  --bg: ${o.bg}; --surface: ${o.surface}; --fg: ${o.fg}; --fg-muted: ${o.muted};
+  --border: ${o.border}; --danger: ${o.danger}; --danger-soft: ${o.dangerSoft};
 }
 html { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-sans); }
 body { margin: 0; }

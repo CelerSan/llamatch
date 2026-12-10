@@ -305,7 +305,10 @@
     "kinds": {
       "quiz": "Cuestionario",
       "recipe": "Receta",
-      "chart": "Gráfico"
+      "chart": "Gráfico",
+      "comparison": "Comparativa",
+      "email": "Correo",
+      "steps": "Pasos"
     },
     "copy_text": "Copiar como texto",
     "unreadable": "Esta tarjeta no se puede leer.",
@@ -332,6 +335,15 @@
     "timer_reset": "Reiniciar el temporizador",
     "timer_done": "¡Listo!",
     "chart_label": "Gráfico: {{title}}",
-    "chart_data": "Datos del gráfico"
+    "chart_data": "Datos del gráfico",
+    "yes": "sí",
+    "no": "no",
+    "email_variant": "Variante {{number}}",
+    "email_variants": "Variantes del correo",
+    "email_subject": "Asunto",
+    "email_copy": "Copiar",
+    "email_open": "Abrir en mi correo",
+    "steps_done": "{{done}} de {{total}} hechos",
+    "steps_save_failed": "No se pudieron guardar las casillas marcadas."
   }
 }

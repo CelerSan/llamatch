@@ -210,7 +210,7 @@
       "unknown": "Unknown module: {{names}}. Available modules: {{known}}."
     },
     "show_card": {
-      "description": "Shows an interactive card in the answer: a quiz, a recipe (adjustable servings, timers) or a simple chart. Prefer it to a visual when one of these kinds fits."
+      "description": "Shows an interactive card in the answer: a quiz, a recipe (adjustable servings, timers), a simple chart, a comparison, an e-mail (one to three variants) or steps to tick. Prefer it to a visual when one of these kinds fits."
     }
   },
   "model_settings": {
@@ -329,7 +329,10 @@
       "quiz": "Quiz",
       "recipe": "Recipe",
       "chart": "Chart",
-      "card": "Card"
+      "card": "Card",
+      "comparison": "Comparison",
+      "email": "E-mail",
+      "steps": "Steps"
     },
     "errors": {
       "kind": "unknown card kind “{{kind}}” (kinds: {{kinds}})",
@@ -340,9 +343,13 @@
       "options_repeated": "{{path}} has the same option twice",
       "labels_missing": "{{path}} missing: a bar or line chart needs labels",
       "values_count": "{{path}}: {{count}} values for {{labels}} labels",
-      "points_missing": "{{path}} missing: a scatter chart needs x, y points"
+      "points_missing": "{{path}} missing: a scatter chart needs x, y points",
+      "attributes_differ": "{{path}}: same attributes as the first item, in the same order ({{expected}})",
+      "items_repeated": "{{path}} holds the same name twice",
+      "attribute_name": "{{path}}: an attribute name is empty or longer than 80 characters"
     },
     "tool_invalid": "Invalid card: {{error}}. Fix the data and call the tool again.",
-    "invalid_note": "Card “{{title}}” cannot be shown: {{error}}"
+    "invalid_note": "Card “{{title}}” cannot be shown: {{error}}",
+    "no_steps": "Steps card not found or wrong number of boxes."
   }
 }
