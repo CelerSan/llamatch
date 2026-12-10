@@ -24,6 +24,9 @@
 - **Conversations en arbre** : régénérer, modifier une question, passer d'une variante à l'autre, voir tout l'arbre, dupliquer une branche.
 - **Réponses riches** : Markdown, coloration du code, formules LaTeX, tableaux, réflexions repliables, affichage en direct avec bouton stop.
 - **Fichiers** : images, texte et code, PDF, Word, PowerPoint, audio (transcrit en local avec Whisper) et vidéo.
+- **Artefacts** : pages web, composants React, mini-applications, diagrammes Mermaid, graphiques (Chart.js, Vega-Lite), images SVG, tableaux et documents dans un panneau à côté de la conversation, avec leurs versions ; exécutés dans un cadre isolé, sans accès au réseau ni à l'application ; modifiables par toi ou par le modèle (modifications ciblées), corrigés automatiquement quand ils sont invalides ; téléchargeables (source, page autonome, ZIP, PNG, SVG, CSV).
+- **Visuels** : schémas et petits outils interactifs dessinés directement dans la réponse.
+- **Cartes interactives** : quiz avec score, recette aux portions réglables avec minuteurs, graphique, comparatif, e-mail (variantes, copie, ouverture dans ta messagerie) et étapes à cocher ; le modèle les choisit seul quand elles conviennent.
 - **Outils** : outils intégrés et serveurs MCP (Streamable HTTP et SSE), chacun avec un mode d'approbation (demander, automatique, interdit).
 - **Lecture à voix haute** par un serveur de synthèse vocale compatible OpenAI (Piper, Kokoro…).
 - **Multi-utilisateur** : comptes, administrateurs, validation des nouveaux comptes, accès par modèle, clés API chiffrées.
@@ -34,7 +37,8 @@
 
 - [x] Base minimale : chat, modèles, fichiers, comptes
 - [x] Outils et MCP
-- [ ] Artefacts, espaces de travail, RAG
+- [x] Artefacts, visuels et cartes interactives
+- [ ] Espaces de travail, RAG
 - [ ] Agents
 
 ### Installation

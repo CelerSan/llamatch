@@ -24,6 +24,9 @@
 - **Conversaciones en árbol**: regenerar, editar una pregunta, recorrer las variantes, ver todo el árbol, duplicar una rama.
 - **Respuestas ricas**: Markdown, resaltado de código, fórmulas LaTeX, tablas, razonamiento plegable, respuesta en directo con botón de parada.
 - **Archivos**: imágenes, texto y código, PDF, Word, PowerPoint, audio (transcrito en local con Whisper) y vídeo.
+- **Artefactos**: páginas web, componentes React, miniaplicaciones, diagramas Mermaid, gráficos (Chart.js, Vega-Lite), imágenes SVG, tablas y documentos en un panel junto a la conversación, con sus versiones; se ejecutan en un marco aislado, sin acceso a la red ni a la aplicación; los puedes modificar tú o el modelo (cambios precisos), se corrigen solos cuando no son válidos; se pueden descargar (fuente, página independiente, ZIP, PNG, SVG, CSV).
+- **Visuales**: esquemas y pequeñas herramientas interactivas dibujados directamente en la respuesta.
+- **Tarjetas interactivas**: cuestionario con puntuación, receta con raciones ajustables y temporizadores, gráfico, comparativa, correo (variantes, copiar, abrir en tu correo) y pasos para marcar; el modelo las elige solo cuando encajan.
 - **Herramientas**: herramientas integradas y servidores MCP (Streamable HTTP y SSE), cada una con un modo de aprobación (preguntar, automático, prohibido).
 - **Lectura en voz alta** mediante un servidor de síntesis de voz compatible con OpenAI (Piper, Kokoro…).
 - **Multiusuario**: cuentas, administradores, validación de cuentas nuevas, acceso por modelo, claves API cifradas.
@@ -34,7 +37,8 @@
 
 - [x] Base mínima: chat, modelos, archivos, cuentas
 - [x] Herramientas y MCP
-- [ ] Artefactos, espacios de trabajo, RAG
+- [x] Artefactos, visuales y tarjetas interactivas
+- [ ] Espacios de trabajo, RAG
 - [ ] Agentes
 
 ### Instalación

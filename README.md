@@ -24,6 +24,9 @@
 - **Conversations as trees**: regenerate, edit a question, browse the variants, see the whole tree, duplicate a branch.
 - **Rich answers**: Markdown, code highlighting, LaTeX formulas, tables, foldable reasoning, live streaming with a stop button.
 - **Files**: images, text and code, PDF, Word, PowerPoint, audio (transcribed locally with Whisper) and video.
+- **Artifacts**: web pages, React components, mini-apps, Mermaid diagrams, charts (Chart.js, Vega-Lite), SVG images, tables and documents in a panel beside the conversation, with their versions; run in an isolated frame, with no access to the network or to the app; editable by you or by the model (targeted edits), fixed automatically when invalid; downloadable (source, standalone page, ZIP, PNG, SVG, CSV).
+- **Visuals**: diagrams and small interactive tools drawn right in the answer.
+- **Interactive cards**: quiz with a score, recipe with adjustable servings and timers, chart, comparison, e-mail (variants, copy, open in your mail app) and steps to tick; the model picks them by itself when they fit.
 - **Tools**: built-in tools and MCP servers (Streamable HTTP and SSE), each with an approval mode (ask, automatic, forbidden).
 - **Reading aloud** through an OpenAI-compatible speech server (Piper, Kokoro…).
 - **Multi-user**: accounts, administrators, approval of new accounts, per-model access, encrypted API keys.
@@ -34,7 +37,8 @@
 
 - [x] Minimal base: chat, models, files, accounts
 - [x] Tools and MCP
-- [ ] Artifacts, workspaces, RAG
+- [x] Artifacts, visuals and interactive cards
+- [ ] Workspaces, RAG
 - [ ] Agents
 
 ### Installation

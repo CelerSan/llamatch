@@ -24,6 +24,9 @@
 - **Unterhaltungen als Baum**: neu erzeugen, eine Frage bearbeiten, zwischen Varianten wechseln, den ganzen Baum sehen, einen Zweig duplizieren.
 - **Reichhaltige Antworten**: Markdown, Syntaxhervorhebung, LaTeX-Formeln, Tabellen, einklappbare Überlegungen, Live-Ausgabe mit Stopp-Taste.
 - **Dateien**: Bilder, Text und Code, PDF, Word, PowerPoint, Audio (lokal mit Whisper transkribiert) und Video.
+- **Artefakte**: Webseiten, React-Komponenten, Mini-Apps, Mermaid-Diagramme, Diagramme (Chart.js, Vega-Lite), SVG-Bilder, Tabellen und Dokumente in einem Bereich neben der Unterhaltung, mit ihren Versionen; laufen in einem isolierten Rahmen, ohne Zugriff auf das Netzwerk oder die App; von dir oder vom Modell änderbar (gezielte Änderungen), bei Fehlern automatisch korrigiert; herunterladbar (Quelle, eigenständige Seite, ZIP, PNG, SVG, CSV).
+- **Visuals**: Schemata und kleine interaktive Werkzeuge direkt in der Antwort.
+- **Interaktive Karten**: Quiz mit Punktestand, Rezept mit einstellbaren Portionen und Timern, Diagramm, Vergleich, E-Mail (Varianten, kopieren, im Mailprogramm öffnen) und abhakbare Schritte; das Modell wählt sie selbst, wenn sie passen.
 - **Werkzeuge**: eingebaute Werkzeuge und MCP-Server (Streamable HTTP und SSE), jeweils mit einem Freigabemodus (fragen, automatisch, verboten).
 - **Vorlesen** über einen OpenAI-kompatiblen Sprachsynthese-Server (Piper, Kokoro…).
 - **Mehrbenutzerfähig**: Konten, Administratoren, Freigabe neuer Konten, Zugriff pro Modell, verschlüsselte API-Schlüssel.
@@ -34,7 +37,8 @@
 
 - [x] Minimale Basis: Chat, Modelle, Dateien, Konten
 - [x] Werkzeuge und MCP
-- [ ] Artefakte, Arbeitsbereiche, RAG
+- [x] Artefakte, Visuals und interaktive Karten
+- [ ] Arbeitsbereiche, RAG
 - [ ] Agenten
 
 ### Installation
