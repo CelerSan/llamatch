@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -48,9 +48,9 @@ describe("reasoning level in the composer (step 32d)", () => {
     const bodies = capture();
     conversation(null);
     renderAppAt("/");
-    // A pill opening a menu (radio items); « Réflexion » alone: automatic.
-    const picker = await screen.findByRole("button", { name: "Niveau de réflexion" });
-    expect(picker).toHaveTextContent("Réflexion");
+    // A button opening a menu (radio items), always saying the level.
+    const picker = await screen.findByRole("button", { name: /^Réflexion : / });
+    expect(picker).toHaveTextContent("Réflexion : Auto");
     await user.click(picker);
     await user.click(await screen.findByRole("menuitemradio", { name: "Désactivée" }));
     expect(picker).toHaveTextContent("Désactivée");
@@ -63,7 +63,7 @@ describe("reasoning level in the composer (step 32d)", () => {
     const bodies = capture();
     conversation("high");
     renderAppAt("/c/7");
-    const picker = await screen.findByRole("button", { name: "Niveau de réflexion" });
+    const picker = await screen.findByRole("button", { name: /^Réflexion : / });
     await waitFor(() => expect(picker).toHaveTextContent("Haute"));
     await user.type(screen.getByRole("textbox", { name: "Message" }), "Un{Enter}");
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -80,28 +80,18 @@ describe("reasoning level in the composer (step 32d)", () => {
 });
 
 describe("composer toolbar (redesign)", () => {
-  it("[+] | Réglages · Réflexion · Outils, the model next to « Envoyer »", async () => {
+  it("[+] · Réflexion · Envoyer; the model is above the conversation", async () => {
     conversation(null);
     server.use(http.get("*/api/mcp/available", () => HttpResponse.json({ available: true })));
     renderAppAt("/");
     const model = await screen.findByRole("button", { name: /^Modèle : / });
-    const order = [
-      screen.getByRole("button", { name: "Joindre un fichier" }),
-      await screen.findByRole("button", { name: "Réglages du modèle" }),
-      screen.getByRole("button", { name: "Niveau de réflexion" }),
-      await screen.findByRole("button", { name: "Outils" }),
-      model,
-      screen.getByRole("button", { name: "Envoyer" }),
-    ];
-    for (let i = 1; i < order.length; i++)
-      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Same pill everywhere; on a phone only the icon shows (the text stays for screen readers).
-    for (const pill of order.slice(1, 4)) {
-      expect(pill).toHaveClass("h-8", "rounded-full", "px-2.5", "gap-1.5", "text-sm");
-      expect(pill.querySelector("span")).toHaveClass("max-sm:sr-only");
-    }
-    // « Outils MCP » is on by default: the « Outils » pill looks active.
-    expect(order[3]).toHaveClass("bg-accent-soft");
-    expect(order[2]).not.toHaveClass("bg-accent-soft");
+    const form = screen.getByRole("textbox", { name: "Message" }).closest("form")!;
+    expect(within(form).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual([
+      "Ajouter",
+      "Réflexion : Auto",
+      "Envoyer",
+    ]);
+    expect(form).not.toContainElement(model);
+    expect(model.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

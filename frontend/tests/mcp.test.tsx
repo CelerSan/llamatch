@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Conversation } from "../src/api/conversations.ts";
 import type { McpServer } from "../src/api/mcp.ts";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, PLUS } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-11-21T10:00:00Z";
@@ -114,7 +114,7 @@ describe("Administration > MCP (step 32c)", () => {
     );
   });
 
-  it("a failed test lists what was tried; a local (stdio) server waits for step 59", async () => {
+  it("a failed test lists what was tried; a local (stdio) server is said not to be supported", async () => {
     const user = userEvent.setup();
     server.use(
       http.get("*/api/admin/mcp", () =>
@@ -136,7 +136,7 @@ describe("Administration > MCP (step 32c)", () => {
     await user.click(within(card).getByRole("button", { name: "Tester" }));
     expect(await within(card).findByRole("status")).toHaveTextContent("Essais : Streamable HTTP sur /");
     const local = screen.getByRole("region", { name: "Serveur fichiers" });
-    expect(within(local).getByText("Local (stdio) : disponible à l'étape 59")).toBeInTheDocument();
+    expect(within(local).getByText("Local (stdio) : non pris en charge")).toBeInTheDocument();
     expect(within(local).queryByRole("button", { name: "Tester" })).not.toBeInTheDocument();
     expect(within(local).getByText("npx -y fs")).toBeInTheDocument();
   });
@@ -254,7 +254,7 @@ describe("« Outils MCP » switch in the composer (step 32c)", () => {
     await screen.findByRole("button", { name: /^Modèle : / });
     // No MCP server: the « Outils » panel (always there since step 34, for the « Artefacts »
     // switch) has no « Outils MCP » switch.
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     await screen.findByRole("switch", { name: "Artefacts" });
     expect(screen.queryByRole("switch", { name: "Outils MCP" })).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -270,11 +270,11 @@ describe("« Outils MCP » switch in the composer (step 32c)", () => {
     const bodies = capture();
     renderAppAt("/c/7");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await screen.findByRole("button", { name: "Outils" });
+    await screen.findByRole("button", { name: PLUS });
     await user.type(screen.getByRole("textbox", { name: "Message" }), "Bonjour{Enter}");
     await waitFor(() => expect(bodies[0]).toMatchObject({ mcp_tools: true }));
     // The switch is in the « Outils » panel.
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Outils MCP" });
     expect(toggle).toBeChecked();
     await user.click(toggle);
@@ -296,7 +296,7 @@ describe("« Outils MCP » switch in the composer (step 32c)", () => {
     );
     conversation(false);
     renderAppAt("/");
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Outils MCP" });
     expect(toggle).toBeChecked();
     await user.click(toggle);

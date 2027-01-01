@@ -1,48 +1,29 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { type Browser, expect, type Locator, type Page } from "@playwright/test";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ADMIN, ALICE, answers, change, chooseModel, LLM_URL, logIn, MCP_URL, send, SETUP_CODE, test } from "./helpers.ts";
 
 /**
  * MVP acceptance (step 32): a brand new installation, used like a first time, in a real
  * browser. The scenarios run in order and share the installation (see playwright.config.ts).
- * Test-only accounts and passwords (rule 12).
  */
 
-const LLM_URL = process.env.E2E_LLM_URL ?? "http://localhost:9998/v1";
-const MCP_URL = process.env.E2E_MCP_URL ?? "http://localhost:9995";
-const SETUP_CODE = process.env.E2E_SETUP_CODE ?? "recette-e2e-code";
-const ADMIN = { username: "admin", name: "Camille", password: "recette-admin-2026" };
-const ALICE = { username: "alice", name: "Alice", password: "recette-alice-2026" };
+/** The button « + » of the message input (its name also says when tools were changed). */
+const PLUS = /^Ajouter(, outils modifiés)?$/;
+
+/** Opens the "…" menu of an answer (model, persona, figures), checks it, then closes it. */
+async function inDetails(page: Page, answer: Locator, check: (details: Locator) => Promise<void>) {
+  await answer.getByRole("button", { name: "Plus d'actions" }).click();
+  await check(page.getByRole("menu"));
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
 
 test.describe.configure({ mode: "serial" });
 
-async function logIn(
-  page: Page,
-  account: { username: string; password: string },
-  { expectHome = true } = {},
-) {
-  await page.goto("/login");
-  await page.getByLabel("Identifiant").fill(account.username);
-  await page.getByLabel("Mot de passe", { exact: true }).fill(account.password);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-  // Logged in only once the home page is shown (else the next address would race the login).
-  if (expectHome) await expect(page.getByTestId("splash")).toBeVisible();
-}
-
-async function chooseModel(page: Page, model: string) {
-  await page.getByRole("button", { name: /^Modèle : / }).click();
-  await page.getByRole("option", { name: new RegExp(`^${model}`) }).click();
-  await expect(page.getByRole("button", { name: new RegExp(`^Modèle : ${model} `) })).toBeVisible();
-}
-
-async function send(page: Page, text: string) {
-  const field = page.getByRole("textbox", { name: "Message" });
-  await field.fill(text);
-  await field.press("Enter");
-}
-
-const answers = (page: Page) => page.getByRole("article", { name: "Réponse de l'assistant" });
+/** Bottom of the sidebar: who is logged in, and the menu of the account. */
+const USER_MENU = / @\w+$/;
 
 let adminConversationUrl = "";
 let alicePassword = "";
@@ -58,7 +39,8 @@ test("premier lancement : création du compte administrateur", async ({ page }) 
   await page.getByLabel("Confirmation du mot de passe").fill(ADMIN.password);
   await page.getByRole("button", { name: /Créer/ }).click();
   await expect(page.getByTestId("splash")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
+  await page.getByRole("button", { name: USER_MENU }).click();
+  await expect(page.getByRole("menuitem", { name: "Administration" })).toBeVisible();
 });
 
 test("connexion et déconnexion, en HTTPS avec un cookie sécurisé", async ({ page, context }) => {
@@ -66,7 +48,7 @@ test("connexion et déconnexion, en HTTPS avec un cookie sécurisé", async ({ p
   expect(new URL(page.url()).protocol).toBe("https:");
   const session = (await context.cookies()).find((c) => c.name === "llamatch_session");
   expect(session).toMatchObject({ secure: true, httpOnly: true, sameSite: "Strict" });
-  await page.getByRole("button", { name: new RegExp(ADMIN.name) }).last().click();
+  await page.getByRole("button", { name: USER_MENU }).click();
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await expect(page.getByRole("heading", { name: "Connexion à Llamatch" })).toBeVisible();
   // A wrong password is refused, in French.
@@ -79,7 +61,11 @@ test("connexion et déconnexion, en HTTPS avec un cookie sécurisé", async ({ p
 
 test("ajout d'un fournisseur (le faux LLM) et test de connexion", async ({ page }) => {
   await logIn(page, ADMIN);
-  await page.goto("/admin/providers");
+  // Nothing can answer yet: the welcome screen says what to do, in place of the input (U03).
+  await expect(page.getByRole("heading", { name: "Ajoute un fournisseur pour commencer" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ajouter un fournisseur" }).click();
+  await expect(page).toHaveURL(/\/admin\/providers$/);
   await page.getByRole("button", { name: "Ajouter un fournisseur" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Ajouter un fournisseur" });
   await dialog.getByRole("button", { name: /Compatible OpenAI/ }).click();
@@ -90,6 +76,8 @@ test("ajout d'un fournisseur (le faux LLM) et test de connexion", async ({ page 
   const card = page.getByRole("article", { name: "Faux LLM" });
   await expect(card.getByRole("status")).toContainText("Connecté · 5 modèles");
   await expect(card.getByText("fake-echo")).toBeVisible();
+  await page.getByRole("link", { name: "Nouvelle conversation" }).first().click();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeEnabled();
 });
 
 test("création d'un utilisateur par l'administrateur", async ({ page }) => {
@@ -143,8 +131,8 @@ test("réflexion repliable, puis changement de modèle en cours de conversation"
   await chooseModel(page, "fake-echo");
   await send(page, "Et maintenant ?");
   await expect(answers(page).last()).toContainText("Écho : Et maintenant ?");
-  await expect(answers(page).last()).toContainText("fake-echo");
-  await expect(answers(page).first()).toContainText("fake-thinker");
+  await inDetails(page, answers(page).last(), (details) => expect(details).toContainText("fake-echo"));
+  await inDetails(page, answers(page).first(), (details) => expect(details).toContainText("fake-thinker"));
 });
 
 test("régénération, édition d'une question, arbre de la conversation", async ({ page }) => {
@@ -155,7 +143,7 @@ test("régénération, édition d'une question, arbre de la conversation", async
 
   // Regenerate: a second variant of the answer.
   await answers(page).last().getByRole("button", { name: "Régénérer" }).click();
-  const variants = answers(page).last().getByRole("group", { name: "Variantes" });
+  const variants = answers(page).last().getByRole("group", { name: "Versions" });
   await expect(variants).toContainText("2/2");
 
   // Edit the question: a new branch with its own answer.
@@ -164,10 +152,11 @@ test("régénération, édition d'une question, arbre de la conversation", async
   await page.getByRole("textbox", { name: "Modifier le message" }).fill("Bonsoir le lama");
   await page.getByRole("button", { name: "Envoyer", exact: true }).first().click();
   await expect(answers(page).last()).toContainText("Écho : Bonsoir le lama");
-  await expect(page.locator("[data-role=user-message]").first().getByRole("group", { name: "Variantes" })).toContainText("2/2");
+  await expect(page.locator("[data-role=user-message]").first().getByRole("group", { name: "Versions" })).toContainText("2/2");
 
   // The tree shows both questions.
-  await page.getByRole("button", { name: "Afficher l'arbre" }).click();
+  await page.getByRole("button", { name: /, actions de la conversation$/ }).click();
+  await page.getByRole("menuitem", { name: "Voir l'arbre" }).click();
   const tree = page.getByRole("complementary", { name: "Arbre de la conversation" });
   await expect(tree.getByRole("button", { name: "Question : Bonjour le lama" })).toBeVisible();
   await expect(tree.getByRole("button", { name: "Question : Bonsoir le lama" })).toBeVisible();
@@ -180,9 +169,10 @@ test("export JSON de la conversation", async ({ page }) => {
   await page.goto(adminConversationUrl);
   const list = page.getByRole("navigation", { name: "Conversations" });
   await list.getByRole("button", { name: "Actions pour « Bonjour le lama »" }).click();
+  await page.getByRole("menuitem", { name: "Exporter…" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("menuitem", { name: "Exporter en JSON" }).click(),
+    page.getByRole("dialog").getByRole("button", { name: /^JSON/ }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^llamatch-bonjour-le-lama.*\.json$/);
   const exported = JSON.parse(await readFile((await download.path())!, "utf-8"));
@@ -224,7 +214,14 @@ async function aliceFirstLogin(browser: Browser) {
 test("isolation de deux utilisateurs dans deux navigateurs", async ({ browser, page }) => {
   // Alice, in her own browser: first login with the temporary password, then her own chat.
   const alice = await aliceFirstLogin(browser);
-  await expect(alice.page.getByRole("link", { name: "Administration" })).toHaveCount(0);
+  await alice.page.getByRole("button", { name: USER_MENU }).click();
+  await expect(alice.page.getByRole("menuitem", { name: "Paramètres" })).toBeVisible();
+  await expect(alice.page.getByRole("menuitem", { name: "Administration" })).toHaveCount(0);
+  await alice.page.keyboard.press("Escape");
+  // Not even by its address.
+  await alice.page.goto("/admin/providers");
+  await expect(alice.page.getByRole("heading", { name: "Accès réservé aux administrateurs" })).toBeVisible();
+  await alice.page.goto("/");
   await chooseModel(alice.page, "fake-echo");
   await send(alice.page, "Secret d'Alice");
   await expect(answers(alice.page).last()).toContainText("Écho : Secret d'Alice");
@@ -298,8 +295,8 @@ test("outil MCP : serveur ajouté, détecté, puis utilisé dans le chat (étape
   // the model are offered by default, then the call.
   await page.goto("/");
   await chooseModel(page, "fake-tools");
-  // The « Outils MCP » switch is in the « Outils » panel of the composer (redesign).
-  await page.getByRole("button", { name: "Outils", exact: true }).click();
+  // The « Outils MCP » switch is in the menu « + » of the composer (redesign).
+  await page.getByRole("button", { name: PLUS }).click();
   await expect(page.getByRole("switch", { name: "Outils MCP" })).toBeChecked(); // on by default (32d)
   await page.keyboard.press("Escape");
   await send(page, '#outil mcp_test_echo {"text": "bonjour"}');
@@ -502,7 +499,7 @@ test("artefact invalide corrigé automatiquement, une seule fois (étape 36b)", 
   await expect(page.getByRole("button", { name: "Ouvrir Flux à corriger" })).toHaveCount(2);
 
   // Switched off: the error stays, said under the card.
-  await page.getByRole("button", { name: "Outils" }).click();
+  await page.getByRole("button", { name: PLUS }).click();
   await page.getByRole("switch", { name: "Corriger automatiquement" }).click();
   await page.keyboard.press("Escape");
   await send(page, "#casse-json-toujours");
@@ -628,6 +625,60 @@ async function downloadFrom(page: Page, panelName: string, format: RegExp) {
   ]);
   return download;
 }
+
+test("la saisie garde sa place à côté d'un artefact (U31, U32)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-artifact");
+  await send(page, "crée une page");
+  const open = page.getByRole("button", { name: "Ouvrir Page de bienvenue" });
+  const panel = page.getByRole("complementary", { name: "Artefact : Page de bienvenue" });
+  const field = page.getByRole("main").getByRole("textbox").first();
+  const form = page.getByRole("main").locator("form").filter({ has: page.getByRole("textbox") });
+  await open.click();
+
+  for (const width of [1280, 1024, 800]) {
+    await page.setViewportSize({ width, height: 800 });
+    // The sidebar is folded where the room is missing.
+    await expect(page.getByRole("button", { name: "Ouvrir la barre latérale" })).toBeVisible({ visible: width < 1232 });
+    await expect(panel.getByRole("separator")).toBeVisible();
+    // The title of the artifact and its closing button stay on the first line.
+    const title = (await panel.getByRole("heading").first().boundingBox())!;
+    const cross = (await panel.getByRole("button", { name: "Fermer l\u2019artefact" }).boundingBox())!;
+    expect(title.width).toBeGreaterThan(100);
+    expect(cross.y).toBeLessThan(title.y + title.height);
+    await expect.poll(async () => (await form.boundingBox())!.width).toBeGreaterThanOrEqual(360);
+    // The buttons of the input are beside each other, inside it.
+    const boxes = await form.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((b) => b.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+    );
+    const edge = (await form.boundingBox())!;
+    boxes.forEach((box, i) => {
+      expect(box.left).toBeGreaterThanOrEqual(i ? boxes[i - 1].right : edge.x);
+      expect(box.right).toBeLessThanOrEqual(edge.x + edge.width);
+    });
+  }
+  // The name of the button shortens with the input, in a window that is not a phone.
+  const label = form.getByText("Réflexion :", { exact: true });
+  await expect(label).toHaveCSS("position", "absolute");
+
+  // A wide phone: the title of the artifact keeps its own line.
+  await page.setViewportSize({ width: 480, height: 900 });
+  await expect.poll(async () => (await panel.getByRole("heading").first().boundingBox())!.width).toBeGreaterThan(200);
+
+  // No room for both: the artifact covers the conversation, closing it gives the input back.
+  await page.setViewportSize({ width: 770, height: 800 });
+  await expect(panel.getByRole("separator")).toBeHidden();
+  await panel.getByRole("button", { name: "Demander une modification" }).click();
+  await expect(panel).toBeHidden();
+  await expect(field).toHaveValue(/^@art_/);
+  await expect(field).toBeFocused();
+
+  // The sidebar comes back by itself.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(page.getByRole("button", { name: "Replier la barre latérale" })).toBeVisible();
+  await expect(label).toHaveCSS("position", "static");
+});
 
 test("télécharger un artefact : image, page autonome, archive (étape 39)", async ({ page, browser }) => {
   await logIn(page, ADMIN);
@@ -823,4 +874,762 @@ test("cartes comparatif, e-mail et étapes à cocher (étape 39b)", async ({ pag
   await expect(again.getByRole("checkbox", { name: /Récupérer le projet/ })).toBeChecked();
   await expect(again.getByRole("checkbox", { name: /Installer Docker/ })).not.toBeChecked();
   expect(outside).toEqual([]);
+});
+
+test("workspaces : création, réglages, isolation et déplacement (étape 41)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await expect(page).toHaveURL(/\/w\/[A-Za-z0-9]{12}$/);
+  const personal = new URL(page.url()).pathname;
+  const list = page.getByRole("navigation", { name: "Conversations" });
+  const switcher = (name: string) => page.getByRole("button", { name: `Workspace : ${name}` });
+  await expect(list.getByRole("link").first()).toBeVisible(); // the earlier conversations
+
+  // Created from the menu, then set on its page.
+  await switcher("Personnel").click();
+  await page.getByRole("menuitem", { name: "Nouveau workspace" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nouveau workspace" });
+  await dialog.getByLabel("Nom").fill("Code");
+  await dialog.getByRole("radio", { name: "Code" }).click();
+  await dialog.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/w\/[A-Za-z0-9]{12}\/settings$/);
+  await page.getByLabel("Instructions partagées").fill("Réponds uniquement en Python");
+  await page.getByLabel("Modèle par défaut").selectOption("fake-thinker");
+  await page
+    .getByRole("region", { name: "Général" })
+    .getByRole("button", { name: "Enregistrer", exact: true })
+    .click();
+  await expect(page.getByText("Workspace enregistré").first()).toBeVisible();
+  const visuals = page.getByRole("switch", { name: "Visuels" });
+  await visuals.click();
+  await expect(visuals).not.toBeChecked();
+  await expect(visuals).toBeEnabled(); // saved
+
+  // Its new conversation: default model and switches, in an empty list.
+  await page.getByRole("link", { name: "Nouvelle conversation" }).click();
+  await expect(page.getByRole("button", { name: /^Modèle : fake-thinker / })).toBeVisible();
+  await page.getByRole("button", { name: PLUS }).click();
+  await expect(page.getByRole("switch", { name: "Visuels" })).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Artefacts" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("link")).toHaveCount(0);
+  await chooseModel(page, "fake-echo");
+  await send(page, "Additionner deux nombres");
+  await expect(answers(page).last()).toContainText("Écho : Additionner deux nombres");
+  await expect(page).toHaveURL(/\/w\/[A-Za-z0-9]{12}\/c\/[A-Za-z0-9]{12}$/);
+  const inCode = new URL(page.url()).pathname;
+  await expect(list.getByRole("link")).toHaveCount(1);
+  const title = (await list.getByRole("link").textContent()) ?? "";
+
+  // « Personnel » does not show it.
+  await switcher("Code").click();
+  await page.getByRole("menuitemradio", { name: "Personnel" }).click();
+  await expect(page).toHaveURL(new RegExp(`${personal}$`));
+  await expect(list.getByRole("link").first()).toBeVisible();
+  await expect(list.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+
+  // Reloading keeps the workspace; the short address still works.
+  await page.goto(`/c/${inCode.split("/").pop()}`);
+  await expect(page).toHaveURL(new RegExp(`${inCode}$`));
+  await expect(switcher("Code")).toBeVisible();
+  await page.goto("/");
+  await expect(switcher("Code")).toBeVisible();
+
+  // Moved to « Personnel ».
+  await list.getByRole("link", { name: title, exact: true }).hover();
+  await list.getByRole("button", { name: `Actions pour « ${title} »` }).click();
+  await page.getByRole("menuitem", { name: "Déplacer vers un workspace…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Personnel" }).click();
+  await expect(list.getByRole("link")).toHaveCount(0);
+  await page.goto(personal);
+  await expect(list.getByRole("link", { name: title, exact: true })).toBeVisible();
+});
+
+test("actions sensibles confirmées, formulaire gardé après un clic à côté (U14, U42)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/settings/personas");
+  await page.getByRole("button", { name: "Nouvelle persona" }).click();
+  const form = page.getByRole("dialog", { name: "Nouvelle persona" });
+  await form.getByLabel("Prompt système").fill("Un long texte.");
+  const question = page.getByRole("dialog", { name: "Modifications non enregistrées" });
+  await page.mouse.click(5, 5);
+  await question.getByRole("button", { name: "Revenir à ma saisie" }).click();
+  await expect(form.getByLabel("Prompt système")).toHaveValue("Un long texte.");
+  await page.keyboard.press("Escape");
+  await question.getByRole("button", { name: "Ne pas enregistrer" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto("/admin/users");
+  const role = page.getByLabel(`Rôle de ${ALICE.username}`);
+  await role.selectOption("admin");
+  const rights = page.getByRole("dialog", { name: `Donner les droits d'administrateur à ${ALICE.username} ?` });
+  await expect(rights).toContainText("les clés API");
+  await rights.getByRole("button", { name: "Annuler" }).click();
+  await expect(rights).toBeHidden();
+  await expect(role).toHaveValue("user");
+  await page.reload();
+  await expect(role).toHaveValue("user");
+
+  // On a phone: nothing of an account is out of the screen (U33).
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const card = page.getByTestId(`user-${ALICE.username}`);
+    const more = card.getByRole("button", { name: `Actions pour ${ALICE.username}` });
+    await expect(more).toBeVisible();
+    for (const part of [role, more]) {
+      const box = (await part.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+    }
+    await more.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Désactiver", "Réinitialiser le mot de passe", "Supprimer"]);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("serveur injoignable : annoncé, puis la page se remet toute seule (U35)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await chooseModel(page, "fake-echo");
+  await send(page, "avant la panne");
+  await expect(answers(page).first()).toContainText("avant la panne");
+  const address = page.url();
+  const banner = page.getByText("Serveur injoignable, nouvelle tentative…");
+
+  await page.goto("/settings/personas");
+  await page.route("**/api/**", (route) => route.abort("connectionrefused"));
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(banner).toBeVisible();
+  // Nothing is pushed out of the screen.
+  const over = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(await over()).toBeLessThanOrEqual(0);
+  // A conversation opened meanwhile cannot be read…
+  await page.getByRole("link", { name: "avant la panne" }).first().click();
+  await expect(page.getByText("Le serveur est injoignable.").first()).toBeVisible();
+
+  // …and shows up by itself once the server is back.
+  await page.unroute("**/api/**");
+  await expect(banner).toBeHidden();
+  expect(page.url()).toBe(address);
+  await expect(answers(page).first()).toContainText("avant la panne");
+});
+
+test("personas : création, choix dans le chat, persona par défaut (étape 42)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/settings/personas");
+  await page.getByRole("button", { name: "Nouvelle persona" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nouvelle persona" });
+  await dialog.getByLabel("Nom", { exact: true }).fill("Prof de maths");
+  await dialog.getByLabel("Modèle", { exact: true }).selectOption("fake-echo");
+  await dialog.getByLabel("Prompt système").fill("Explique simplement.");
+  // A 1×1 PNG, enlarged by the server.
+  await dialog.getByLabel("Choisir une image").setInputFiles({
+    name: "prof.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Persona créée").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Prof de maths" })).toHaveJSProperty("naturalWidth", 256);
+
+  // Default persona of a new workspace: it answers without being chosen.
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Workspace : / }).click();
+  await page.getByRole("menuitem", { name: "Nouveau workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Nouveau workspace" });
+  await workspace.getByLabel("Nom").fill("Cours");
+  await workspace.getByRole("button", { name: "Créer" }).click();
+  await page.getByLabel("Persona par défaut").selectOption("Prof de maths");
+  await page
+    .getByRole("region", { name: "Général" })
+    .getByRole("button", { name: "Enregistrer", exact: true })
+    .click();
+  await expect(page.getByText("Workspace enregistré").first()).toBeVisible();
+  await page.getByRole("link", { name: "Nouvelle conversation" }).click();
+  await expect(page.getByRole("button", { name: /^Persona : Prof de maths / })).toBeVisible();
+  await send(page, "Bonjour");
+  await expect(answers(page).last()).toContainText("Écho : Bonjour");
+  await inDetails(page, answers(page).last(), (details) =>
+    expect(details.getByTestId("answer-persona")).toContainText("Prof de maths"),
+  );
+
+  // Leaving it for a model, then coming back; the choice is kept after a reload.
+  await page.getByRole("button", { name: /^Persona : / }).click();
+  await page.getByRole("option", { name: /^fake-echo/ }).click();
+  await send(page, "Sans persona");
+  await expect(answers(page).last()).toContainText("Écho : Sans persona");
+  await inDetails(page, answers(page).last(), (details) =>
+    expect(details.getByTestId("answer-persona")).toHaveCount(0),
+  );
+  await page.getByRole("button", { name: /^Modèle : / }).click();
+  await page.getByRole("option", { name: "Prof de maths" }).click();
+  await send(page, "Avec persona");
+  await inDetails(page, answers(page).last(), (details) =>
+    expect(details.getByTestId("answer-persona")).toContainText("Prof de maths"),
+  );
+  await expect(page.getByRole("button", { name: "Envoyer", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Persona : Prof de maths / })).toBeVisible();
+});
+
+test("documents : fichiers, dossier, page web, indexation, recherche et citations (étapes 44 à 48)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Workspace : / }).click();
+  await page.getByRole("menuitem", { name: "Nouveau workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Nouveau workspace" });
+  await workspace.getByLabel("Nom").fill("Bibliothèque");
+  await workspace.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  // This image has no local model: the fake LLM computes the embeddings (step 45).
+  const settings = page.getByRole("region", { name: "Documents" });
+  await settings.getByLabel("Modèle d'embeddings").selectOption("fake-echo");
+  await settings.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Réglages des documents enregistrés").first()).toBeVisible();
+  await page.getByRole("link", { name: "Documents" }).click();
+  await expect(page.getByText("Aucun document pour l'instant.")).toBeVisible();
+  const list = page.getByRole("list", { name: "Documents" });
+
+  await page.getByTestId("files-input").setInputFiles([
+    { name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("Le code du coffre est 7319.") },
+    { name: "abime.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 rien") },
+  ]);
+  await expect(list.getByText("Traité")).toBeVisible();
+  await expect(list.getByText(/· 1 passage$/)).toBeVisible();
+  await expect(list.getByText("Le PDF est abîmé ou illisible.")).toBeVisible();
+  await list.getByRole("button", { name: "Voir le texte de « note.txt »" }).click();
+  await expect(page.getByRole("dialog").getByText("Le code du coffre est 7319.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A real folder: only the ticked types, never the hidden files.
+  const folder = join(await mkdtemp(join(tmpdir(), "dossier-")), "Projet");
+  await mkdir(join(folder, "sous-dossier"), { recursive: true });
+  await mkdir(join(folder, ".cache"));
+  await writeFile(join(folder, "lisez-moi.md"), "# Projet\n\nBonjour.");
+  await writeFile(join(folder, "sous-dossier", "villes.csv"), "ville\nTulle\n");
+  await writeFile(join(folder, "script.py"), "print(1)");
+  await writeFile(join(folder, "photo.bin"), "x");
+  await writeFile(join(folder, ".cache", "secret.txt"), "non");
+  await page.getByTestId("folder-input").setInputFiles(folder);
+  const chooser = page.getByRole("dialog", { name: "Importer le dossier « Projet »" });
+  await expect(chooser.getByRole("checkbox")).toHaveCount(3);
+  await chooser.getByRole("button", { name: "Importer 2 fichiers" }).click();
+  await expect(page.getByText("2 fichiers ajoutés")).toBeVisible();
+  await expect(list.getByText("Projet/sous-dossier/villes.csv")).toBeVisible();
+  await expect(list.getByText("Traité")).toHaveCount(3);
+
+  // The right passage comes first, and opens highlighted in its document (step 46).
+  await page.getByRole("searchbox").fill("Quel est le code du coffre ?");
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  const found = page.getByRole("list", { name: "Passages trouvés" }).getByRole("button").first();
+  await expect(found).toContainText("note.txt");
+  await found.click();
+  await expect(page.getByRole("dialog").locator("mark")).toHaveText("Le code du coffre est 7319.");
+  await page.keyboard.press("Escape");
+
+  // This machine's own pages are refused.
+  await page.getByRole("button", { name: "Ajouter une page web" }).click();
+  await page.getByLabel("Adresse de la page").fill("http://127.0.0.1:9998/v1/models");
+  await page.getByRole("dialog").getByRole("button", { name: "Ajouter" }).click();
+  await expect(list.getByText(/interdite|refusée|réseau local/i)).toBeVisible();
+
+  // An answer given with the passages, whose numbers open them (step 48).
+  await page.getByRole("link", { name: "Nouvelle conversation" }).click();
+  await page.getByRole("button", { name: /^Modèle : / }).click();
+  await page.getByRole("option", { name: /fake-echo/ }).first().click();
+  await send(page, "Quel est le code du coffre ?");
+  const answer = page.getByRole("article", { name: "Réponse de l'assistant" }).last();
+  await expect(answer.getByRole("button", { name: /^Documents consultés/ })).toBeVisible();
+  await expect(answer.getByRole("list", { name: "Documents cités" })).toContainText("note.txt");
+  await answer.getByRole("button", { name: /^Passage 1 : note\.txt/ }).first().click();
+  await expect(page.getByRole("dialog").locator("mark")).toHaveText("Le code du coffre est 7319.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Switched off for this conversation: the question goes alone.
+  await page.getByRole("button", { name: PLUS }).click();
+  await page.getByRole("switch", { name: "Documents" }).click();
+  await expect(page.getByRole("switch", { name: "Documents" })).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await send(page, "Et le code du coffre ?");
+  await expect(page.getByText("Écho : Et le code du coffre ?")).toBeVisible();
+});
+
+test("outils autorisés par workspace et par persona (étape 60)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.getByRole("button", { name: /^Workspace : / }).click();
+  await page.getByRole("menuitem", { name: "Nouveau workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Nouveau workspace" });
+  await workspace.getByLabel("Nom").fill("Un seul outil");
+  await workspace.getByRole("button", { name: "Créer" }).click();
+  const tools = page.getByRole("region", { name: "Autorisation des outils" });
+  await tools.getByLabel("Outils proposés").selectOption("Seulement ceux que je coche");
+  // Saved at once: shown checked as soon as the request leaves, not in the click itself.
+  await tools.getByRole("checkbox", { name: "echo", exact: true }).click();
+  await expect(tools.getByRole("checkbox", { name: "echo", exact: true })).toBeChecked();
+  await tools.getByLabel("Autorisation de echo").selectOption("Automatique");
+  await expect(tools.getByLabel("Autorisation de echo")).toBeEnabled();
+
+  // Only this tool is offered in its conversations, and it runs without asking.
+  await page.getByRole("link", { name: "Nouvelle conversation" }).click();
+  await chooseModel(page, "fake-tools");
+  await page.getByRole("button", { name: PLUS }).click();
+  const list = page.getByRole("list", { name: "Outils attribués" });
+  await expect(list.getByText("1/1")).toBeVisible();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await send(page, '#outil mcp_test_echo {"text": "permis"}');
+  await expect(answers(page).last()).toContainText("écho MCP : permis");
+  const home = new URL(page.url()).pathname.replace(/\/c\/.*/, "");
+
+  // A persona that only has the calculator: nothing is allowed by both.
+  await page.goto("/settings/personas");
+  await page.getByRole("button", { name: "Nouvelle persona" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nouvelle persona" });
+  await dialog.getByLabel("Nom", { exact: true }).fill("Comptable");
+  await dialog.getByLabel("Modèle", { exact: true }).selectOption("fake-tools");
+  await dialog.getByLabel("Outils proposés").selectOption("Seulement ceux que je coche");
+  await dialog.getByRole("checkbox", { name: "calculator" }).check();
+  await dialog.getByLabel("Autorisation de calculator").selectOption("Automatique");
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Persona créée").first()).toBeVisible();
+  await page.goto(home);
+  await page.getByRole("button", { name: /^(Modèle|Persona) : / }).click();
+  await page.getByRole("option", { name: "Comptable" }).click();
+  await page.getByRole("button", { name: PLUS }).click();
+  await expect(page.getByText("Aucun outil disponible.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Every tool allowed again in the workspace: the persona keeps only its own, without asking.
+  await page.goto(`${home}/settings`);
+  await tools.getByLabel("Outils proposés").selectOption("Tous les outils");
+  await expect(tools.getByLabel("Autorisation de calculator")).toBeEnabled();
+  await page.getByRole("link", { name: "Nouvelle conversation" }).click();
+  await page.getByRole("button", { name: /^(Modèle|Persona) : / }).click();
+  await page.getByRole("option", { name: "Comptable" }).click();
+  await send(page, "Combien font 1234 * 5678 ?");
+  await expect(answers(page).last()).toContainText("1234 * 5678 = 7006652");
+});
+
+test("commandes « / » : création, liste au clavier, un seul message (étape 62)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/settings/commands");
+  await page.getByRole("button", { name: "Nouvelle commande" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nouvelle commande" });
+  await dialog.getByLabel("Nom", { exact: true }).fill("pirate");
+  await dialog.getByLabel("Consigne", { exact: true }).fill("Réponds comme un pirate.");
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("/pirate", { exact: true })).toBeVisible();
+
+  await page.goto("/");
+  await chooseModel(page, "fake-echo");
+  const field = page.getByRole("textbox", { name: "Message" });
+  await field.pressSequentially("/pi");
+  await expect(page.getByRole("option", { name: /^\/pirate/ })).toBeVisible();
+  await field.press("Enter");
+  await expect(field).toHaveValue("/pirate ");
+  await field.pressSequentially("bonjour");
+  await field.press("Enter");
+  // The fake model repeats what it receives: the instructions, then the text.
+  await expect(answers(page).last()).toContainText("Réponds comme un pirate.");
+  await expect(answers(page).last()).toContainText("bonjour");
+  const question = page.locator('[data-role="user"]').last();
+  await expect(question).not.toContainText("Réponds comme un pirate.");
+  await question.getByRole("button", { name: "Consigne de /pirate" }).click();
+  await expect(question).toContainText("Réponds comme un pirate.");
+
+  // The next message is an ordinary one; so is an unknown "/word".
+  await send(page, "/inconnu merci");
+  await expect(answers(page)).toHaveCount(2);
+  await expect(answers(page).last()).toContainText("/inconnu merci");
+  await expect(answers(page).last()).not.toContainText("Réponds comme un pirate.");
+});
+
+test("dictée : micro, transcription insérée sans être envoyée (étape 65)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.goto("/admin/audio");
+  await page.getByLabel("Moteur de transcription").selectOption("api");
+  await page.getByLabel("Adresse du serveur de transcription").fill(LLM_URL);
+  const form = page.locator("form").filter({ has: page.getByLabel("Moteur de transcription") });
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Réglages de transcription enregistrés").first()).toBeVisible();
+
+  await page.goto("/");
+  await chooseModel(page, "fake-echo");
+  await page.getByRole("button", { name: "Dicter" }).click();
+  await expect(page.getByText("Je t'écoute")).toBeVisible();
+  // The fake microphone beeps twice a second: the meter moves. Read often: once a second, as
+  // `poll` does by default, could always fall between two beeps.
+  const level = page.getByRole("meter", { name: "Niveau sonore" });
+  await expect
+    .poll(() => level.getAttribute("aria-valuenow").then(Number), { intervals: [70] })
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Terminer la dictée" }).click();
+  const field = page.getByRole("textbox", { name: "Message" });
+  await expect(field).toHaveValue(/^Transcription factice \(fr\) de dictation\.webm : \d+ octets\.$/);
+  await expect(answers(page)).toHaveCount(0); // not sent
+  await field.press("Enter");
+  await expect(answers(page).last()).toContainText("Transcription factice");
+});
+
+test("recette V1 : workspace, persona, documents, citation, artefact, export et isolation (étape 50)", async ({
+  page,
+}) => {
+  await logIn(page, ADMIN);
+  // An embeddings server, tried before it is saved. This image has no local engine: said so.
+  await page.goto("/admin/embeddings");
+  await expect(page.getByText(/construite sans moteur local/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Télécharger « bge-m3 »" })).toBeDisabled();
+  await page.getByRole("button", { name: "Ajouter un serveur" }).click();
+  const added = page.getByRole("dialog", { name: "Ajouter un serveur" });
+  await added.getByLabel("Nom").fill("Embeddings");
+  await added.getByLabel("Adresse").fill("http://127.0.0.1:1/v1");
+  await added.getByLabel("Modèle d'embeddings").fill("fake-echo");
+  await added.getByRole("button", { name: "Tester et enregistrer" }).click();
+  await expect(added.getByRole("alert")).toBeVisible();
+  await added.getByLabel("Adresse").fill(LLM_URL);
+  await added.getByRole("button", { name: "Tester et enregistrer" }).click();
+  await expect(page.getByText("Serveur enregistré").first()).toBeVisible();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Workspace : / }).click();
+  await page.getByRole("menuitem", { name: "Nouveau workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Nouveau workspace" });
+  await workspace.getByLabel("Nom").fill("Recette V1");
+  await workspace.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  const home = new URL(page.url()).pathname.replace(/\/settings$/, "");
+
+  // Its persona (made in step 42's scenario) and its documents.
+  await page.getByLabel("Persona par défaut").selectOption("Prof de maths");
+  await page
+    .getByRole("region", { name: "Général" })
+    .getByRole("button", { name: "Enregistrer", exact: true })
+    .click();
+  await expect(page.getByText("Workspace enregistré").first()).toBeVisible();
+  const settings = page.getByRole("region", { name: "Documents" });
+  await settings.getByLabel("Modèle d'embeddings").selectOption("Serveur Embeddings : fake-echo");
+  await settings.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Réglages des documents enregistrés").first()).toBeVisible();
+  await page.goto(`${home}/documents`);
+  await page.getByTestId("files-input").setInputFiles([
+    { name: "voyage.txt", mimeType: "text/plain", buffer: Buffer.from("Le train pour Tulle part à 6 h 42.") },
+    { name: "recette.md", mimeType: "text/markdown", buffer: Buffer.from("# Gâteau\n\nCuire 35 minutes.") },
+  ]);
+  await expect(page.getByRole("list", { name: "Documents" }).getByText("Traité")).toHaveCount(2);
+
+  // The persona answers with the right document, cited; still there after a reload.
+  await page.goto(home);
+  await expect(page.getByRole("button", { name: /^Persona : Prof de maths / })).toBeVisible();
+  await send(page, "À quelle heure part le train pour Tulle ?");
+  const cited = answers(page).last().getByRole("list", { name: "Documents cités" });
+  await expect(cited).toContainText("voyage.txt");
+  await inDetails(page, answers(page).last(), (details) =>
+    expect(details.getByTestId("answer-persona")).toContainText("Prof de maths"),
+  );
+  await expect(page).toHaveURL(/\/c\/[A-Za-z0-9]{12}$/);
+  await expect(page.getByRole("button", { name: "Envoyer", exact: true })).toBeVisible();
+  const conversationUrl = new URL(page.url()).pathname;
+  await page.reload();
+  await expect(cited).toContainText("voyage.txt");
+
+  // An artifact in the same conversation, with another model.
+  await page.getByRole("button", { name: /^Persona : / }).click();
+  await page.getByRole("option", { name: /^fake-artifact/ }).click();
+  await send(page, "crée une page");
+  await page.getByRole("button", { name: "Ouvrir Page de bienvenue" }).click();
+  await expect(
+    page.frameLocator('iframe[title="Aperçu : Page de bienvenue"]').getByRole("button", { name: "Clics : 0" }),
+  ).toBeVisible();
+
+  // The Markdown export keeps the source.
+  const exported = await page.request.get(`/api/conversations/${conversationUrl.split("/").pop()}/export?format=md`);
+  expect(exported.ok()).toBe(true);
+  expect(await exported.text()).toMatch(/Sources[\s\S]*voyage\.txt/);
+
+  // Alice sees nothing of it: neither the workspace, nor its documents, nor the conversation.
+  const id = home.split("/").pop();
+  await page.context().clearCookies();
+  await logIn(page, ALICE);
+  for (const path of [
+    `/api/workspaces/${id}/documents`,
+    `/api/workspaces/${id}/documents/settings`,
+    `/api/conversations/${conversationUrl.split("/").pop()}`,
+  ])
+    expect((await page.request.get(path)).status(), path).toBe(404);
+});
+
+test("exports et import : page web, PDF, workspace aller et retour (étape 66)", async ({ page, browser }) => {
+  await logIn(page, ADMIN);
+  const workspaces = async () =>
+    (await (await page.request.get("/api/workspaces")).json()) as { id: string; name: string }[];
+  const original = (await workspaces()).find((w) => w.name === "Recette V1")!;
+  const conversations = async (workspace: string) =>
+    ((await (await page.request.get("/api/conversations")).json()) as { id: string; workspace_id: string }[]).filter(
+      (c) => c.workspace_id === workspace,
+    );
+  const [conversation] = await conversations(original.id);
+
+  // The conversation as a web page, its artifact drawn in an image.
+  await page.goto(`/w/${original.id}/c/${conversation.id}`);
+  const list = page.getByRole("navigation", { name: "Conversations" });
+  await list.getByRole("button", { name: /^Actions pour / }).first().click();
+  await page.getByRole("menuitem", { name: "Exporter…" }).click();
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("dialog").getByRole("button", { name: /^Page web/ }).click(),
+  ]);
+  const folder = await mkdtemp(join(tmpdir(), "llamatch-export-"));
+  const file = join(folder, saved.suggestedFilename());
+  expect(file).toMatch(/\.html$/);
+  await saved.saveAs(file);
+
+  // Opened elsewhere: it asks for nothing, and breaks none of its own rules.
+  const outside = await browser.newContext({ offline: true });
+  const alone = await outside.newPage();
+  const requested: string[] = [];
+  const problems: string[] = [];
+  alone.on("request", (request) => requested.push(request.url()));
+  alone.on("console", (message) => problems.push(message.text()));
+  await alone.goto(`file://${file}`);
+  const picture = alone.getByRole("img", { name: "Page de bienvenue" });
+  await expect(picture).toBeVisible();
+  expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1800);
+  // Something is really drawn: several colours, not a blank image.
+  const colours = await picture.evaluate((image: HTMLImageElement) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const found = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) found.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    return found.size;
+  });
+  expect(colours).toBeGreaterThan(10);
+  await expect(alone.getByRole("listitem").filter({ hasText: "voyage.txt" })).toBeVisible();
+  expect(requested.filter((url) => !/^(file|data):/.test(url))).toEqual([]);
+  expect(problems).toEqual([]);
+  expect((await alone.pdf()).subarray(0, 5).toString()).toBe("%PDF-");
+  await outside.close();
+
+  // The workspace as a ZIP, imported: a copy appears beside the original.
+  await page.goto(`/w/${original.id}/settings`);
+  const [zip] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exporter en ZIP" }).click(),
+  ]);
+  const archive = join(folder, zip.suggestedFilename());
+  await zip.saveAs(archive);
+  await page.getByRole("button", { name: USER_MENU }).click();
+  await page.getByRole("menuitem", { name: "Paramètres" }).click();
+  await page.getByRole("link", { name: "Importer" }).click();
+  await expect(page.getByRole("button", { name: "Choisir des fichiers" })).toBeEnabled();
+  await page.locator('input[type="file"]').setInputFiles(archive);
+  const report = page.getByRole("list", { name: "Contenu importé" });
+  await expect(report).toContainText("1 conversation");
+  await expect(report).toContainText("1 artefact");
+  await expect(report).toContainText("2 documents");
+  await page.getByRole("link", { name: "Ouvrir le workspace" }).click();
+  const copy = (await workspaces()).find((w) => w.name === "Recette V1 (importé)")!;
+  await expect(page).toHaveURL(new RegExp(`/w/${copy.id}$`));
+  const [copied] = await conversations(copy.id);
+  const contents = async (id: string) =>
+    (
+      (await (await page.request.get(`/api/conversations/${id}/export`)).json()) as {
+        messages: { content: string }[];
+      }
+    ).messages.map((m) => m.content.replace(/art_[a-z0-9]+/g, "art_x"));
+  expect(await contents(copied.id)).toEqual(await contents(conversation.id));
+  // Its artifact is its own and works; its documents are indexed again.
+  await page.goto(`/w/${copy.id}/c/${copied.id}`);
+  await page.getByRole("button", { name: "Ouvrir Page de bienvenue" }).click();
+  await expect(
+    page.frameLocator('iframe[title="Aperçu : Page de bienvenue"]').getByRole("button", { name: "Clics : 0" }),
+  ).toBeVisible();
+  await page.goto(`/w/${copy.id}/documents`);
+  await expect(page.getByRole("list", { name: "Documents" }).getByText("Traité")).toHaveCount(2);
+
+  // A file that is not an export changes nothing.
+  const before = (await workspaces()).length;
+  await page.goto("/import");
+  await expect(page.getByRole("button", { name: "Choisir des fichiers" })).toBeEnabled();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "faux.zip", mimeType: "application/zip", buffer: Buffer.from("PK\u0003\u0004faux") });
+  await expect(page.getByRole("alert")).toContainText("Rien n'a été importé");
+  expect((await workspaces()).length).toBe(before);
+});
+
+test("recherche dans les messages et épingles (étape 69)", async ({ page }) => {
+  await logIn(page, ADMIN);
+  const post = async (path: string, data: object) => {
+    const response = await page.request.post(`/api${path}`, { data, headers: { Origin: new URL(page.url()).origin } });
+    expect(response.ok()).toBe(true);
+    return (await response.json()) as { id: string };
+  };
+  const workspace = await post("/workspaces", { name: "Recherche e2e" });
+  const conversation = await post("/conversations", { title: "Sujet du jour", workspace_id: workspace.id });
+  await post("/conversations", { title: "Un autre sujet", workspace_id: workspace.id });
+  const list = page.getByRole("navigation", { name: "Conversations" });
+
+  // A long conversation, whose first message is out of sight when it opens.
+  await page.goto(`/w/${workspace.id}/c/${conversation.id}`);
+  await chooseModel(page, "fake-echo");
+  await send(page, "Une panne du réseau électrique");
+  await expect(answers(page)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Arrêter" })).toHaveCount(0);
+  await send(page, Array.from({ length: 80 }, (_, i) => `ligne ${i}`).join("\n\n"));
+  await expect(answers(page)).toHaveCount(2);
+  const question = page.locator('[data-role="user-message"]').first();
+
+  // From another workspace, without the accent.
+  await page.goto("/");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("reseau electrique");
+  const option = page.getByRole("option").filter({ hasText: "Recherche e2e" });
+  await expect(option.locator("mark").filter({ hasText: "réseau" })).toBeVisible();
+  await option.click();
+  await expect(page).toHaveURL(new RegExp(`/w/${workspace.id}/c/${conversation.id}$`));
+  await expect(page.locator("[data-message-id].outline-accent")).toBeInViewport();
+  await expect(page.locator("[data-message-id].outline-accent")).toContainText("réseau électrique");
+  await expect(question).toBeInViewport();
+
+  // Pinned: first of the list, also after reloading.
+  const other = list.getByRole("link", { name: "Un autre sujet" });
+  await other.hover();
+  await list.getByRole("button", { name: "Actions pour « Un autre sujet »" }).click();
+  await page.getByRole("menuitem", { name: "Épingler" }).click();
+  await expect(list.getByRole("region", { name: "Épinglées" }).getByRole("link")).toHaveText("Un autre sujet");
+  await page.reload();
+  await expect(list.getByRole("link").first()).toHaveText("Un autre sujet");
+});
+
+test("rien de ce qui est écrit n'est perdu sans prévenir", async ({ page }) => {
+  await logIn(page, ADMIN);
+  const made = await change(page, "POST", "/workspaces", { name: "Pertes", icon: "folder" });
+  expect(made.ok()).toBe(true);
+  const home = `/w/${((await made.json()) as { id: string }).id}`;
+  const box = page.getByRole("textbox", { name: "Message", exact: true });
+  const newChat = page.getByRole("link", { name: "Nouvelle conversation" }).first();
+  const asked = page.getByRole("dialog", { name: "Modifications non enregistrées" });
+
+  // The message being written is found again, even when the page is loaded again.
+  await page.goto(home);
+  await chooseModel(page, "fake-artifact");
+  await box.fill("Brouillon à garder");
+  await page.getByRole("link", { name: "Documents", exact: true }).first().click();
+  await expect(box).toHaveCount(0);
+  await newChat.click();
+  await expect(box).toHaveValue("Brouillon à garder");
+  await page.reload();
+  await expect(box).toHaveValue("Brouillon à garder");
+
+  // An edited question keeps its file.
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("contenu"),
+  });
+  await expect(page.getByText("note.txt", { exact: true })).toBeVisible();
+  await send(page, "#svg");
+  await expect(answers(page)).toHaveCount(1);
+  const question = page.locator("[data-role=user-message]").first();
+  await question.getByRole("button", { name: "Modifier" }).click();
+  await page.getByRole("textbox", { name: "Modifier le message" }).fill("#svg encore");
+  await page.keyboard.press("Enter");
+  await expect(question.getByRole("group", { name: "Versions" })).toContainText("2/2");
+  await expect(question.getByText("note.txt", { exact: true })).toBeVisible();
+  await newChat.click();
+  await expect(box).toHaveValue(""); // sent: no draft left
+  await page.goBack();
+
+  // Closing an artifact being edited asks first.
+  const close = page.getByRole("button", { name: "Fermer l’artefact" });
+  await expect(answers(page)).toHaveCount(1);
+  if ((await close.count()) === 0) await page.locator("[data-artifact-id] button[aria-pressed]").first().click();
+  const panel = page.getByRole("complementary", { name: /^Artefact/ });
+  await panel.getByRole("radio", { name: "Code" }).click();
+  await panel.getByRole("button", { name: "Modifier" }).click();
+  await panel.locator(".cm-content").click();
+  await page.keyboard.type("à ne pas perdre");
+  await close.click();
+  await asked.getByRole("button", { name: "Revenir à ma saisie" }).click();
+  await expect(panel.locator(".cm-content")).toContainText("à ne pas perdre");
+  // Turning a phone (the layout changes) keeps it too.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: "Ouvrir le menu" })).toBeVisible();
+  await expect(panel.locator(".cm-content")).toContainText("à ne pas perdre");
+  await page.setViewportSize(size);
+  await expect(page.getByRole("complementary", { name: "Barre latérale" })).toBeVisible();
+  await expect(panel.locator(".cm-content")).toContainText("à ne pas perdre");
+  await close.click();
+  await asked.getByRole("button", { name: "Ne pas enregistrer" }).click();
+  await expect(panel).toHaveCount(0);
+
+  // So does leaving the settings of a workspace, by a link or the browser's « back » and « forward ».
+  const instructions = page.getByRole("textbox", { name: "Instructions partagées" });
+  await page.goto(`${home}/settings`);
+  await newChat.click();
+  await page.goBack();
+  await instructions.fill("Réponds en vers.");
+  await page.goForward();
+  await asked.getByRole("button", { name: "Revenir à ma saisie" }).click();
+  await expect(instructions).toHaveValue("Réponds en vers.");
+  await newChat.click();
+  await asked.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${home}$`));
+  await page.goto(`${home}/settings`);
+  await expect(instructions).toHaveValue("Réponds en vers.");
+
+  // Deleting a workspace that is not empty says what goes and wants its name.
+  await page.getByRole("button", { name: "Supprimer le workspace" }).click();
+  const dialog = page.getByRole("dialog", { name: "Supprimer « Pertes » ?" });
+  await expect(dialog.getByRole("listitem")).toHaveText(["1 conversation et tous ses messages"]);
+  const remove = dialog.getByRole("button", { name: "Supprimer" });
+  await expect(remove).toBeDisabled();
+  await dialog.getByRole("textbox").fill("Pertes");
+  await remove.click();
+  await expect(page).not.toHaveURL(new RegExp(home));
+});
+
+test("téléphone : rien ne déborde, tout se touche, et l'interface s'utilise au clavier", async ({ page }) => {
+  await logIn(page, ADMIN);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const home = new URL(page.url()).pathname;
+  const addresses = [
+    home, new URL(adminConversationUrl, page.url()).pathname, `${home}/documents`, `${home}/settings`,
+    "/account", "/settings/personas", "/settings/commands", "/import",
+    "/admin/users", "/admin/settings", "/admin/providers", "/admin/models", "/admin/embeddings",
+    "/admin/tools", "/admin/mcp", "/admin/audio", "/admin/audit",
+  ];
+  for (const address of addresses) {
+    await page.goto(address);
+    await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
+    const defects = await page.evaluate(() => {
+      const small = [...document.querySelectorAll<HTMLElement>("button:not([role=switch]), select, input:not([type=checkbox], [type=radio], [type=file])")]
+        // Numbers of passages sit inside a sentence, like links.
+        .filter((e) => !e.closest("p, li.prose") && e.getBoundingClientRect().width > 1)
+        .filter((e) => { const box = e.getBoundingClientRect(); return box.width < 43.5 || box.height < 43.5; })
+        .map((e) => e.getAttribute("aria-label") ?? e.textContent);
+      const root = document.documentElement;
+      return { small, wide: root.scrollWidth - root.clientWidth };
+    });
+    expect(defects, address).toEqual({ small: [], wide: 0 });
+  }
+
+  // The drawer, then the settings, without touching the screen.
+  await page.goto(home);
+  await page.getByRole("button", { name: "Ouvrir le menu" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: USER_MENU }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Paramètres" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
 });

@@ -26,7 +26,7 @@ export default function PendingPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-4 text-fg">
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-8 text-center shadow-card">
+      <div className="w-full max-w-md space-y-4 rounded-xl bg-surface p-8 text-center shadow-card">
         <h1 className="text-2xl font-semibold tracking-tight">{t("pending.title")}</h1>
         <p className="text-fg-muted">
           {t("pending.text", { name: user?.display_name ?? "" })}

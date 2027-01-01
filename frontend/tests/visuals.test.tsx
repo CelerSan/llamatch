@@ -7,7 +7,7 @@ import type { Conversation, Message } from "../src/api/conversations.ts";
 import { frameDocument, MAX_PROMPT_CHARS, readFrameMessage } from "../src/artifacts/frameDocument.ts";
 import { splitVisuals, visualType, withoutVisuals } from "../src/artifacts/visualText.ts";
 import ArtifactFrame, { PROMPT_INTERVAL_MS } from "../src/chat/ArtifactFrame.tsx";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, PLUS } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-12-09T10:00:00Z";
@@ -280,7 +280,7 @@ describe("visuals in the thread (step 36a)", () => {
     const state = backend("Bonjour.", { visuals_enabled: false });
     renderAppAt("/c/7");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Visuels" });
     await waitFor(() => expect(toggle).not.toBeChecked());
     await user.click(toggle);

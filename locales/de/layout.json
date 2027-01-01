@@ -2,7 +2,10 @@
   "nav": {
     "new_conversation": "Neue Unterhaltung",
     "search": "Suchen",
+    "documents": "Dokumente",
     "account": "Mein Konto",
+    "personas": "Personas",
+    "commands": "Befehle",
     "admin": "Verwaltung",
     "design": "Design",
     "open_menu": "Menü öffnen",
@@ -11,14 +14,15 @@
     "home": "Llamatch, Startseite",
     "sidebar": "Seitenleiste",
     "open_sidebar": "Seitenleiste öffnen",
-    "collapse_sidebar": "Seitenleiste einklappen"
+    "collapse_sidebar": "Seitenleiste einklappen",
+    "import": "Importieren",
+    "settings": "Einstellungen"
   },
   "conversations": {
     "list": "Unterhaltungen",
     "new_title": "Neuer Titel",
     "actions": "Aktionen für „{{title}}“",
-    "export_json": "Als JSON exportieren",
-    "export_markdown": "Als Markdown exportieren",
+    "move": "In einen Arbeitsbereich verschieben…",
     "rename_failed": "Der Titel konnte nicht geändert werden",
     "exported": "Export heruntergeladen",
     "export_failed": "Der Export konnte nicht heruntergeladen werden",
@@ -26,9 +30,27 @@
     "delete_failed": "Die Unterhaltung konnte nicht gelöscht werden",
     "delete_title": "Diese Unterhaltung löschen?",
     "delete_text": "„{{title}}“ und alle ihre Nachrichten werden endgültig gelöscht.",
-    "none": "Noch keine Unterhaltung."
+    "none": "Noch keine Unterhaltung.",
+    "export_preparing": "Seite wird vorbereitet…",
+    "exported_on": "Aus Llamatch exportiert am {{date}}",
+    "pin": "Anheften",
+    "unpin": "Nicht mehr anheften",
+    "pin_failed": "Das Anheften konnte nicht geändert werden",
+    "one": "Unterhaltung",
+    "actions_suffix": ", Aktionen der Unterhaltung",
+    "export": "Exportieren…",
+    "export_title": "Unterhaltung exportieren",
+    "formats": {
+      "html": "Webseite (HTML)",
+      "html_hint": "Zum Lesen oder Drucken, auch ohne Llamatch.",
+      "md": "Markdown",
+      "md_hint": "Einfacher Text, überall lesbar.",
+      "json": "JSON",
+      "json_hint": "Vollständig, zum Importieren in Llamatch."
+    }
   },
   "dates": {
+    "pinned": "Angeheftet",
     "today": "Heute",
     "yesterday": "Gestern",
     "week": "Letzte 7 Tage",
@@ -36,8 +58,8 @@
   },
   "search": {
     "title": "Unterhaltung suchen",
-    "field": "Titel der Unterhaltung",
-    "placeholder": "Titel…",
+    "field": "Suchbegriffe",
+    "placeholder": "Ein Titel oder Wörter aus einer Nachricht…",
     "results": "Gefundene Unterhaltungen",
     "none": "Keine Unterhaltung passt."
   },
@@ -54,5 +76,8 @@
     "shift": "Umschalt",
     "escape": "Esc",
     "enter": "Eingabe"
+  },
+  "settings": {
+    "for_you": "Für dich"
   }
 }

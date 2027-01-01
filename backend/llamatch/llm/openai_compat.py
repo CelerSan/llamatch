@@ -128,6 +128,29 @@ class OpenAICompatClient(LLMProvider):
             raise ProviderError("invalid", t("llm.no_usage"))
         return tokens
 
+    async def embeddings(self, model: str, texts: list[str]) -> list[list[float]]:
+        """One vector per text, in the same order (POST /embeddings, step 45)."""
+        try:
+            response = await self._client.post(
+                "/embeddings",
+                json={"model": model, "input": texts, "encoding_format": "float"},
+                timeout=self.timeouts.httpx_stream(),
+            )
+        except httpx.TimeoutException as exc:
+            raise ProviderError("timeout", t("llm.timeout")) from exc
+        except httpx.TransportError as exc:
+            raise ProviderError("unreachable", unreachable_message(exc)) from exc
+        if response.status_code >= 400:
+            raise ProviderError(*_http_error(response))
+        try:
+            data = sorted(response.json()["data"], key=lambda item: item["index"])
+            vectors = [[float(value) for value in item["embedding"]] for item in data]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ProviderError("invalid", t("embeddings.invalid")) from exc
+        if len(vectors) != len(texts) or len({len(vector) for vector in vectors}) != 1:
+            raise ProviderError("invalid", t("embeddings.invalid"))
+        return vectors
+
     async def speech(
         self, model: str, voice: str, text: str, speed: float = 1.0
     ) -> tuple[bytes, str]:

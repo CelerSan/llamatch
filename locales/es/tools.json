@@ -1,0 +1,10 @@
+{
+  "allowed": "Herramientas ofrecidas",
+  "all": "Todas las herramientas",
+  "only": "Solo las que marco",
+  "only_hint": "Una herramienta añadida más tarde no se ofrece hasta que la marques.",
+  "only_none": "Ninguna herramienta marcada: el modelo responde sin herramientas.",
+  "details": "Autorización de cada herramienta",
+  "mode_of": "Autorización de {{tool}}",
+  "none": "Ninguna herramienta disponible."
+}

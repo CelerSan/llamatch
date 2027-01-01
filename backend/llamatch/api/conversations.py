@@ -23,7 +23,17 @@ from llamatch.conversations import (
 )
 from llamatch.export import export_json, export_markdown, file_name
 from llamatch.i18n import t
-from llamatch.models import Conversation, Message, MessageRole, MessageStatus, Provider
+from llamatch.models import (
+    Conversation,
+    Message,
+    MessageRole,
+    MessageStatus,
+    Provider,
+    User,
+    Workspace,
+)
+from llamatch.personas import default_persona, persona_in
+from llamatch.workspaces import chosen_switches, default_workspace, find_workspace
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -41,6 +51,7 @@ class ConversationCreate(BaseModel):
 
     title: str | None = None
     auto_title: bool = False
+    workspace_id: str | None = None  # omitted: the user's first workspace (step 40)
 
     @field_validator("title")
     @classmethod
@@ -50,10 +61,13 @@ class ConversationCreate(BaseModel):
 
 class ConversationUpdate(BaseModel):
     """Omitted fields are unchanged. current_leaf_id selects the branch to show: any message of
-    this conversation; the branch then goes on to that message's latest continuation."""
+    this conversation; the branch then goes on to that message's latest continuation.
+    workspace_id moves the conversation to another workspace of the user (step 41)."""
 
     title: str | None = None
     current_leaf_id: int | None = None
+    workspace_id: str | None = None
+    pinned: bool | None = None  # kept at the top of the list (step 69)
 
     @field_validator("title")
     @classmethod
@@ -64,6 +78,8 @@ class ConversationUpdate(BaseModel):
 class ConversationSummary(BaseModel):
     id: str  # the public id (step 33a), never the internal number
     title: str
+    workspace_id: str  # public id of its workspace (step 40)
+    pinned: bool  # kept at the top of its workspace's list (step 69)
     created_at: datetime
     updated_at: datetime
 
@@ -99,6 +115,8 @@ class ConversationDetail(ConversationSummary):
     # Model of the last message sent, offered again when the conversation is reopened.
     last_provider_id: int | None
     last_model: str | None
+    # Persona that answers (step 42); null: the model itself.
+    persona_id: str | None = None
     # « Outils MCP » switch of the composer (step 32c).
     mcp_enabled: bool = False
     # « Artefacts » switch of the composer (step 34).
@@ -109,15 +127,32 @@ class ConversationDetail(ConversationSummary):
     autofix_enabled: bool = True
     # « Cartes » switch of the composer (step 39a).
     cards_enabled: bool = True
+    # « Documents » switch of the composer (step 48).
+    documents_enabled: bool = True
     # Reasoning level of the composer (step 32d): off | low | medium | high; null = automatic.
     reasoning_level: str | None = None
     messages: list[MessageView]  # the active path, from the first message to the leaf
 
 
-def summary(c: Conversation) -> ConversationSummary:
+def summary(c: Conversation, workspace: Workspace) -> ConversationSummary:
     return ConversationSummary(
-        id=c.public_id, title=c.title, created_at=c.created_at, updated_at=c.updated_at
+        id=c.public_id,
+        title=c.title,
+        workspace_id=workspace.public_id,
+        pinned=c.pinned,
+        created_at=c.created_at,
+        updated_at=c.updated_at,
     )
+
+
+def own_workspace(db: SessionDep, user: User, public_id: str | None) -> Workspace:
+    """The workspace named (404 when it is not the user's), else their first one."""
+    if public_id is None:
+        return default_workspace(db, user.id)
+    workspace = find_workspace(db, user.id, public_id)
+    if workspace is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("workspaces.not_found"))
+    return workspace
 
 
 def message_view(
@@ -156,13 +191,17 @@ def detail(db: SessionDep, c: Conversation) -> ConversationDetail:
         if ids
         else {}
     )
+    workspace = db.get(Workspace, c.workspace_id)
+    persona = persona_in(db, c.persona_id, workspace)
     return ConversationDetail(
-        **summary(c).model_dump(),
+        **summary(c, workspace).model_dump(),
+        persona_id=persona.public_id if persona else None,
         current_leaf_id=c.current_leaf_id,
         mcp_enabled=c.mcp_enabled,
         artifacts_enabled=c.artifacts_enabled,
         visuals_enabled=c.visuals_enabled,
         cards_enabled=c.cards_enabled,
+        documents_enabled=c.documents_enabled,
         autofix_enabled=c.autofix_enabled,
         reasoning_level=c.reasoning_level,
         last_provider_id=c.last_provider_id,
@@ -187,14 +226,19 @@ OwnConversation = Annotated[Conversation, Depends(get_own_conversation)]
 
 
 @router.get("")
-def list_conversations(user: CurrentUser, db: SessionDep) -> list[ConversationSummary]:
-    """Most recently active first."""
-    rows = db.exec(
-        select(Conversation)
+def list_conversations(
+    user: CurrentUser, db: SessionDep, workspace_id: str | None = None
+) -> list[ConversationSummary]:
+    """Most recently active first: those of one workspace, or all of them."""
+    query = (
+        select(Conversation, Workspace)
+        .join(Workspace, col(Workspace.id) == col(Conversation.workspace_id))
         .where(Conversation.user_id == user.id)
         .order_by(col(Conversation.updated_at).desc(), col(Conversation.id).desc())
-    ).all()
-    return [summary(c) for c in rows]
+    )
+    if workspace_id is not None:
+        query = query.where(Workspace.id == own_workspace(db, user, workspace_id).id)
+    return [summary(c, w) for c, w in db.exec(query).all()]
 
 
 # « Artefacts » switch of a new conversation (step 34). The tests of earlier steps turn it off
@@ -209,13 +253,20 @@ CARDS_ON_BY_DEFAULT = True  # step 39a
 def create_conversation(
     payload: ConversationCreate, user: CurrentUser, db: SessionDep
 ) -> ConversationDetail:
+    workspace = own_workspace(db, user, payload.workspace_id)
+    switches = chosen_switches(workspace)  # the workspace's own defaults (step 41)
+    persona = default_persona(db, workspace)  # step 42
     conversation = Conversation(
         user_id=user.id,
+        workspace_id=workspace.id,
+        persona_id=persona.id if persona else None,
         title=payload.title or t("conversations.default_title"),
         title_is_auto=payload.auto_title or payload.title is None,
-        artifacts_enabled=ARTIFACTS_ON_BY_DEFAULT,
-        visuals_enabled=VISUALS_ON_BY_DEFAULT,
-        cards_enabled=CARDS_ON_BY_DEFAULT,
+        artifacts_enabled=switches.get("artifacts", ARTIFACTS_ON_BY_DEFAULT),
+        visuals_enabled=switches.get("visuals", VISUALS_ON_BY_DEFAULT),
+        cards_enabled=switches.get("cards", CARDS_ON_BY_DEFAULT),
+        documents_enabled=switches.get("documents", True),
+        mcp_enabled=switches.get("mcp", False),  # the composer says it with each message
     )
     db.add(conversation)
     db.commit()
@@ -230,9 +281,16 @@ def read_conversation(conversation: OwnConversation, db: SessionDep) -> Conversa
 
 @router.patch("/{conversation_id}")
 def update_conversation(
-    payload: ConversationUpdate, conversation: OwnConversation, db: SessionDep
+    payload: ConversationUpdate,
+    conversation: OwnConversation,
+    user: CurrentUser,
+    db: SessionDep,
 ) -> ConversationDetail:
     changed = payload.model_fields_set
+    if payload.workspace_id is not None:
+        conversation.workspace_id = own_workspace(db, user, payload.workspace_id).id
+    if payload.pinned is not None:
+        conversation.pinned = payload.pinned
     if "title" in changed and payload.title is not None:
         conversation.title = payload.title
         conversation.title_is_auto = False  # chosen by the user: never replaced

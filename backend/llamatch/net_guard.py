@@ -170,6 +170,56 @@ class GuardedTransport2(httpx2.AsyncHTTPTransport):
         return await super().handle_async_request(request)
 
 
+class PinnedTransport(httpx.AsyncBaseTransport):
+    """For addresses typed by any user (web pages, step 44). Stricter than GuardedTransport:
+    connects to the very address it checked (a DNS server cannot answer something else the
+    second time), refuses names it cannot resolve, and refuses every address that is not a
+    public one unless `allow_private`. Redirects come back here: each one is checked."""
+
+    def __init__(self, allow_private: bool) -> None:
+        self.private_blocked = not allow_private
+        self.inner = httpx.AsyncHTTPTransport()
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        url = request.url
+        host = url.raw_host.decode("ascii")
+        if _literal(host) is not None:
+            addresses = [host.strip("[]")]
+        else:
+            try:
+                addresses = await resolve(host, url.port or DEFAULT_PORTS.get(url.scheme, 443))
+            except (OSError, UnicodeError) as exc:
+                raise httpx.ConnectError(t("addresses.unreachable")) from exc
+        for address in addresses:
+            ip = _literal(address)
+            if ip is None:  # never seen: resolve() gives numbers
+                raise httpx.ConnectError(t("addresses.unreachable"))
+            reason = reason_for(ip, private_blocked=False)
+            if reason is None and self.private_blocked and not ip.is_global:
+                reason = t("addresses.internal_page")
+            if reason:
+                shown = host if address == host.strip("[]") else f"{host} → {address}"
+                raise BlockedAddressError(t("addresses.forbidden", reason=reason, host=shown))
+        failure: httpx.TransportError = httpx.ConnectError(t("addresses.unreachable"))
+        for address in dict.fromkeys(addresses):
+            # The Host header is already set; the certificate is checked for the real name.
+            pinned = httpx.Request(
+                request.method,
+                url.copy_with(host=address),
+                headers=request.headers,
+                stream=request.stream,
+                extensions={**request.extensions, "sni_hostname": host},
+            )
+            try:
+                return await self.inner.handle_async_request(pinned)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                failure = exc
+        raise failure
+
+    async def aclose(self) -> None:
+        await self.inner.aclose()
+
+
 def guarded(transport: httpx.AsyncBaseTransport | None) -> httpx.AsyncBaseTransport:
     """The transport to use: the one given (tests: an in-memory fake), else the guarded one."""
     return transport if transport is not None else GuardedTransport()

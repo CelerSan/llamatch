@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n/index.ts";
 import { formatDate } from "../i18n/format.ts";
 
-import { KeyRound, Languages, Laptop, LogOut, MonitorSmartphone, Palette, Smartphone, UserRound } from "lucide-react";
+import { KeyRound, Languages, Laptop, LogOut, Mic, MonitorSmartphone, Palette, Smartphone, UserRound } from "lucide-react";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import {
   changePassword,
@@ -17,10 +17,12 @@ import { MIN_PASSWORD_LENGTH } from "../auth/passwords.ts";
 import Avatar from "../components/ui/Avatar.tsx";
 import Badge from "../components/ui/Badge.tsx";
 import Button from "../components/ui/Button.tsx";
+import ConfirmDialog, { type Question } from "../components/ui/ConfirmDialog.tsx";
 import { cn } from "../components/ui/cn.ts";
 import TextField from "../components/ui/TextField.tsx";
 import { errorClass, successClass } from "../components/ui.ts";
 import AppearanceSection from "./AppearanceSection.tsx";
+import DictationSection from "./DictationSection.tsx";
 import LanguageSection from "./LanguageSection.tsx";
 import { readableAgent } from "./userAgent.ts";
 
@@ -218,7 +220,7 @@ function PasswordSection({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-function SessionRow({ session, onClose }: { session: SessionInfo; onClose: (id: number) => void }) {
+function SessionRow({ session, onClose }: { session: SessionInfo; onClose: (session: SessionInfo) => void }) {
   const { t } = useTranslation(["account", "common"]);
   const agent = readableAgent(session.user_agent);
   const Icon = agent.mobile ? Smartphone : Laptop;
@@ -247,7 +249,7 @@ function SessionRow({ session, onClose }: { session: SessionInfo; onClose: (id: 
         </p>
       </div>
       {!session.current && (
-        <Button size="sm" variant="ghost" className="text-danger" onClick={() => onClose(session.id)}>
+        <Button size="sm" variant="ghost" className="text-danger" onClick={() => onClose(session)}>
           {t("sessions.close")}
         </Button>
       )}
@@ -262,7 +264,7 @@ function SessionsSection({
   closingOthers,
 }: {
   sessions: SessionInfo[] | null;
-  onClose: (id: number) => void;
+  onClose: (session: SessionInfo) => void;
   onCloseOthers: () => void;
   closingOthers: boolean;
 }) {
@@ -312,6 +314,7 @@ export default function AccountPage() {
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [closingOthers, setClosingOthers] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
 
   const refresh = useCallback(() => {
     listSessions()
@@ -348,7 +351,7 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="max-w-3xl space-y-6 pt-4 xl:pt-8">
       <div className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-fg-muted">{t("subtitle")}</p>
@@ -370,6 +373,14 @@ export default function AccountPage() {
       >
         <LanguageSection />
       </AccountCard>
+      <AccountCard
+        titleId="dictation-title"
+        title={t("dictation.title")}
+        description={t("dictation.description")}
+        icon={<Mic aria-hidden />}
+      >
+        <DictationSection />
+      </AccountCard>
       <PasswordSection onChanged={refresh} />
       {error && (
         <p role="alert" className={errorClass}>
@@ -378,10 +389,25 @@ export default function AccountPage() {
       )}
       <SessionsSection
         sessions={sessions}
-        onClose={handleClose}
-        onCloseOthers={() => void handleCloseOthers()}
+        onClose={(session) =>
+          setQuestion({
+            title: t("sessions.confirm.one_title"),
+            text: t("sessions.confirm.one_text", { device: readableAgent(session.user_agent).label }),
+            yes: t("sessions.confirm.one_yes"),
+            action: () => handleClose(session.id),
+          })
+        }
+        onCloseOthers={() =>
+          setQuestion({
+            title: t("sessions.confirm.others_title"),
+            text: t("sessions.confirm.others_text"),
+            yes: t("sessions.confirm.others_yes"),
+            action: handleCloseOthers,
+          })
+        }
         closingOthers={closingOthers}
       />
-    </main>
+      <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
+    </div>
   );
 }

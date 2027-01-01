@@ -22,6 +22,7 @@ import {
   kindOf,
   listProviderModels,
   listProviders,
+  PROVIDERS_KEY,
   removeManualModel,
   setAllModelsVisibility,
   setModelVisibility,
@@ -30,6 +31,7 @@ import {
 } from "../../api/providers.ts";
 import { LIBRARY_KEY } from "../../api/library.ts";
 import Button from "../../components/ui/Button.tsx";
+import ConfirmDialog, { type Question } from "../../components/ui/ConfirmDialog.tsx";
 import { cn } from "../../components/ui/cn.ts";
 import Dialog from "../../components/ui/Dialog.tsx";
 import IconButton from "../../components/ui/IconButton.tsx";
@@ -38,7 +40,6 @@ import Switch from "../../components/ui/Switch.tsx";
 import TextField from "../../components/ui/TextField.tsx";
 import { useToast } from "../../components/ui/toastContext.ts";
 
-const PROVIDERS_KEY = ["admin", "providers"];
 const modelsKey = (id: number) => ["admin", "providers", id, "models"];
 
 // Names: admin:providers.kinds.<kind> (lists), admin:providers.tags.<kind> (badges),
@@ -146,17 +147,17 @@ export default function ProvidersPage() {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)] md:items-start">
+    <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
       <nav
         aria-label={t("providers.configured")}
-        className="rounded-xl bg-surface p-2 ring-1 ring-border md:sticky md:top-[calc(var(--admin-header,0px)+1rem)]"
+        className="rounded-xl bg-surface p-2 ring-1 ring-border lg:sticky lg:top-[calc(var(--admin-header,0px)+1rem)]"
       >
         {(["local", "cloud", "custom"] as const).map((kind) => {
           const group = list.filter((p) => kindOf(p) === kind);
           if (!group.length && kind === "custom") return null;
           return (
             <div key={kind}>
-              <p className="px-2 pt-3 pb-1 text-[0.6875rem] font-semibold tracking-wider text-fg-muted uppercase">
+              <p className="px-2 pt-3 pb-1 text-xs font-semibold tracking-wider text-fg-muted uppercase">
                 {t(`providers.kinds.${kind}`)}
               </p>
               {group.length === 0 && <p className="px-2 text-sm text-fg-muted">{t("providers.none_in_group")}</p>}
@@ -337,7 +338,7 @@ function AddProviderDialog({
             ] as const
           ).map(([kind, title]) => (
             <section key={kind} aria-label={title}>
-              <h2 className="mb-2 text-[0.6875rem] font-semibold tracking-wider text-fg-muted uppercase">
+              <h2 className="mb-2 text-xs font-semibold tracking-wider text-fg-muted uppercase">
                 {title}
               </h2>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -385,6 +386,7 @@ function ProviderDetail({
   const [baseUrl, setBaseUrl] = useState(provider.base_url);
   const [newKey, setNewKey] = useState<string | null>(null); // null: keep the saved key
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
 
   const update = useMutation({
     mutationFn: (changes: Parameters<typeof updateProvider>[1]) => updateProvider(provider.id, changes),
@@ -509,7 +511,15 @@ function ProviderDetail({
                   size="sm"
                   variant="ghost"
                   type="button"
-                  onClick={() => update.mutate({ api_key: null })}
+                  onClick={() =>
+                    setQuestion({
+                      title: t("providers.remove_key_title", { name: provider.name }),
+                      text: t("providers.remove_key_text"),
+                      yes: t("providers.remove_key"),
+                      danger: true,
+                      action: () => update.mutate({ api_key: null }),
+                    })
+                  }
                 >
                   {t("providers.remove_key")}
                 </Button>
@@ -567,6 +577,7 @@ function ProviderDetail({
           {t("providers.delete")}
         </Button>
       </div>
+      <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
       <Dialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
@@ -700,7 +711,7 @@ function ProviderModels({ provider }: { provider: Provider }) {
                 </span>
                 {m.manual && (
                   <>
-                    <span className="rounded bg-surface-muted px-1.5 text-[0.6875rem] text-fg-muted">{t("providers.manual")}</span>
+                    <span className="rounded bg-surface-muted px-1.5 text-xs text-fg-muted">{t("providers.manual")}</span>
                     <IconButton
                       size="sm"
                       label={t("providers.remove_model", { id: m.id })}

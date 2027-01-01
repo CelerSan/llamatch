@@ -96,6 +96,7 @@ describe("the interface in another language", () => {
     await chooseLanguage("fr");
     expect(formatNumber(1.5, { minimumFractionDigits: 1 })).toBe("1,5");
     expect(formatSize(1536 * 1024)).toBe("1,5 Mo");
+    expect(formatSize(2.1 * 1024 ** 3)).toBe("2,1 Go");
   });
 
   it("the account page switches the language at once and saves it", async () => {

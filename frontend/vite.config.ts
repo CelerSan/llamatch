@@ -65,6 +65,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Styles are left out of the tests, but not those read as text (src/export).
+    css: { include: [/\.css\?raw$/] },
     // Long interface scenarios run beside the backend tests (make test): 5 s was too short
     // under that load (a timeout, not a failed check).
     testTimeout: 15000,

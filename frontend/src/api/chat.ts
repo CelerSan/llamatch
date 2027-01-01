@@ -1,5 +1,7 @@
+import type { Source } from "../chat/citations.ts";
 import i18n from "../i18n/index.ts";
 import { ApiError, apiRequest, errorFromResponse, languageHeader, unreachable } from "./client.ts";
+import { suspectServer } from "./serverLink.ts";
 import type { ConversationSummary, MessageStatus } from "./conversations.ts";
 import type { ArtifactType } from "./artifacts.ts";
 import { createSseParser } from "./sse.ts";
@@ -70,16 +72,18 @@ export interface ModelRef {
 export const getDefaultModel = () => apiRequest<ModelRef | null>("/models/default");
 
 /** `title` is shown at once; with `autoTitle`, the model replaces it after the first answer. */
-export const createConversation = (title: string, autoTitle = false) =>
+export const createConversation = (title: string, autoTitle = false, workspaceId?: string) =>
   apiRequest<ConversationSummary>("/conversations", {
     method: "POST",
-    json: { title, auto_title: autoTitle },
+    json: { title, auto_title: autoTitle, ...(workspaceId ? { workspace_id: workspaceId } : {}) },
   });
 
 export interface SendMessageInput {
   content: string;
   provider_id: number;
   model: string;
+  /** Persona that answers, with its own model (step 42); null: the model above. */
+  persona_id?: string | null;
   /** Omitted: after the branch being shown. */
   parent_id?: number | null;
   /** Files uploaded with uploadFile(). */
@@ -94,6 +98,8 @@ export interface SendMessageInput {
   visuals?: boolean;
   /** « Cartes » switch (step 39a), saved with the conversation; omitted: unchanged. */
   cards?: boolean;
+  /** « Documents » switch (step 48), saved with the conversation; omitted: unchanged. */
+  documents?: boolean;
   /** « Corriger automatiquement » switch (step 36b), saved with the conversation. */
   autofix?: boolean;
   /** The artifact open in the side panel (step 38). */
@@ -144,9 +150,18 @@ export function toolRounds(metadata: Record<string, unknown>): ToolRound[] {
 /** Events of a streamed answer (see backend/llamatch/chat.py). */
 export type ChatEvent =
   | { type: "user_message"; id: number; parent_id: number | null }
-  | { type: "assistant_start"; id: number; parent_id: number; provider_id: number; model: string }
+  | {
+      type: "assistant_start";
+      id: number;
+      parent_id: number;
+      provider_id: number;
+      model: string;
+      persona?: { id: string; name: string };
+    }
   | { type: "context_trimmed"; removed: number; max_context: number }
   | { type: "files_truncated"; files: TruncatedFile[]; max_context: number }
+  /** Every passage of the documents given so far (step 48), or why they were not searched. */
+  | { type: "sources"; sources: Source[]; error: string | null }
   | { type: "reasoning_delta"; text: string }
   | { type: "content_delta"; text: string }
   | { type: "error"; kind: string; message: string }
@@ -177,6 +192,7 @@ const KNOWN = new Set([
   "assistant_start",
   "context_trimmed",
   "files_truncated",
+  "sources",
   "reasoning_delta",
   "content_delta",
   "error",
@@ -212,11 +228,13 @@ export function regenerateMessage(
   model: {
     provider_id: number;
     model: string;
+    persona_id?: string | null;
     mcp_tools?: boolean;
     reasoning_level?: SendMessageInput["reasoning_level"];
     artifacts?: boolean;
     visuals?: boolean;
     cards?: boolean;
+    documents?: boolean;
     autofix?: boolean;
     open_artifact?: string;
   },
@@ -300,6 +318,9 @@ async function streamAnswer(
     if (signal?.aborted) throw new DOMException("Answer stopped.", "AbortError");
     parser.push(decoder.decode());
     parser.flush();
+  } catch (error) {
+    if (!signal?.aborted) void suspectServer();
+    throw error;
   } finally {
     signal?.removeEventListener("abort", cancel);
     reader.releaseLock();

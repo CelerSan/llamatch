@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { getHealth } from "../api/client.ts";
+import { useServerDown } from "../api/serverLink.ts";
 
 type Status = "loading" | "connected" | "unreachable";
 
@@ -14,6 +15,9 @@ export default function ServerStatus() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status>("loading");
 
+  const down = useServerDown();
+
+  // Read again when the server goes away or comes back.
   useEffect(() => {
     let cancelled = false;
     getHealth()
@@ -26,7 +30,7 @@ export default function ServerStatus() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [down]);
 
   return (
     <div

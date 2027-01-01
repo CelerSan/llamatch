@@ -105,7 +105,7 @@ describe("regenerating an answer", () => {
     );
     renderAppAt("/c/7");
     await screen.findByText("Écho : Alice");
-    expect(screen.queryByRole("group", { name: "Variantes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Versions" })).not.toBeInTheDocument();
     await screen.findByRole("button", { name: /^Modèle : / });
 
     await user.click(screen.getByRole("button", { name: "Régénérer" }));
@@ -115,22 +115,22 @@ describe("regenerating an answer", () => {
       { url: expect.stringContaining("/api/messages/2/regenerate"), body: { provider_id: 3, model: "fake-echo", client: CLIENT, checks: true } },
     ]);
     // …while it is written, variants and regeneration wait.
-    const nav = screen.getByRole("group", { name: "Variantes" });
-    expect(within(nav).getByText("Variante 2 sur 2")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Variante précédente" })).toBeDisabled();
+    const nav = screen.getByRole("group", { name: "Versions" });
+    expect(within(nav).getByText("Version 2 sur 2")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Version précédente" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Régénérer" })).toBeDisabled();
 
     done.open();
     await waitFor(() => expect(screen.getByRole("button", { name: "Régénérer" })).toBeEnabled());
     expect(screen.getAllByRole("article", { name: "Réponse de l'assistant" })).toHaveLength(1);
-    expect(within(screen.getByRole("group", { name: "Variantes" })).getByText("2/2")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Versions" })).getByText("Version 2/2")).toBeInTheDocument();
   });
 });
 
-describe("retrying from the question", () => {
-  it("« Réessayer » under the question writes a new variant of its answer", async () => {
+describe("an answer in error", () => {
+  it("« Régénérer » is under it; the question no longer has « Réessayer » (same effect)", async () => {
     const user = userEvent.setup();
-    const state = backend([QUESTION, variant(2, "Écho : Alice", [2])]);
+    const state = backend([QUESTION, { ...variant(2, "", [2]), status: "error", metadata: { error: "Serveur éteint." } }]);
     server.use(
       http.post("*/api/messages/2/regenerate", async ({ request }) => {
         state.regenerated.push(await request.json());
@@ -148,19 +148,14 @@ describe("retrying from the question", () => {
       "[data-role=user-message]",
     ) as HTMLElement;
     await screen.findByRole("button", { name: /^Modèle : / });
-    expect(within(question).queryByRole("button", { name: /Dupliquer/ })).not.toBeInTheDocument();
-    await user.click(within(question).getByRole("button", { name: "Réessayer" }));
+    expect(within(question).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Copier",
+      "Modifier",
+    ]);
+    expect(screen.getByText("La réponse a échoué : Serveur éteint.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Régénérer" }));
     expect(await screen.findByText("Écho : Bérénice")).toBeInTheDocument();
     expect(state.regenerated).toEqual([{ provider_id: 3, model: "fake-echo", client: CLIENT, checks: true }]);
-  });
-
-  it("is unavailable while the question has no saved answer", async () => {
-    backend([QUESTION]);
-    renderAppAt("/c/7");
-    const question = (await screen.findByText("Donne-moi un prénom")).closest(
-      "[data-role=user-message]",
-    ) as HTMLElement;
-    expect(within(question).getByRole("button", { name: "Réessayer" })).toBeDisabled();
   });
 });
 
@@ -195,23 +190,23 @@ describe("moving between variants", () => {
       }),
     );
     renderAppAt("/c/7");
-    const nav = await screen.findByRole("group", { name: "Variantes" });
-    expect(within(nav).getByText("3/3")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Variante suivante" })).toBeDisabled();
+    const nav = await screen.findByRole("group", { name: "Versions" });
+    expect(within(nav).getByText("Version 3/3")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Version suivante" })).toBeDisabled();
 
-    await user.click(within(nav).getByRole("button", { name: "Variante précédente" }));
+    await user.click(within(nav).getByRole("button", { name: "Version précédente" }));
     expect(await screen.findByText("Écho : Bérénice")).toBeInTheDocument();
     expect(state.patched).toEqual([{ current_leaf_id: 5 }]);
     expect(screen.getByText("Écho : Et un autre ?")).toBeInTheDocument(); // its follow-up
-    const current = screen.getAllByRole("group", { name: "Variantes" })[0];
-    expect(within(current).getByText("2/3")).toBeInTheDocument();
+    const current = screen.getAllByRole("group", { name: "Versions" })[0];
+    expect(within(current).getByText("Version 2/3")).toBeInTheDocument();
 
-    await user.click(within(current).getByRole("button", { name: "Variante précédente" }));
+    await user.click(within(current).getByRole("button", { name: "Version précédente" }));
     expect(await screen.findByText("Écho : Alice")).toBeInTheDocument();
     expect(screen.queryByText("Écho : Et un autre ?")).not.toBeInTheDocument();
-    const first = screen.getByRole("group", { name: "Variantes" });
-    expect(within(first).getByText("1/3")).toBeInTheDocument();
-    expect(within(first).getByRole("button", { name: "Variante précédente" })).toBeDisabled();
+    const first = screen.getByRole("group", { name: "Versions" });
+    expect(within(first).getByText("Version 1/3")).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Version précédente" })).toBeDisabled();
     expect(state.patched).toEqual([{ current_leaf_id: 5 }, { current_leaf_id: 2 }]);
   });
 });

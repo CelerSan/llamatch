@@ -1,22 +1,29 @@
 import { useTranslation } from "react-i18next";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type Attachment, thumbnailUrl } from "../api/attachments.ts";
 import Button from "../components/ui/Button.tsx";
+import AttachmentCard from "./AttachmentCard.tsx";
 
 const MAX_HEIGHT = 320;
 
 type EditBoxProps = {
   initial: string;
-  onSend: (text: string) => void;
+  /** The files of the message: kept, unless the user takes them off. */
+  attachments?: Attachment[];
+  onSend: (text: string, attachments: Attachment[]) => void;
   onCancel: () => void;
 };
 
 /** In-place editing of a sent message. Sending creates a new branch (the original message and
  * what followed it are kept). Enter sends, Shift + Enter goes to a new line, Escape cancels. */
-export default function EditBox({ initial, onSend, onCancel }: EditBoxProps) {
+export default function EditBox({ initial, attachments = [], onSend, onCancel }: EditBoxProps) {
   const { t } = useTranslation(["chat", "common"]);
   const [text, setText] = useState(initial);
+  const [files, setFiles] = useState(attachments);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const canSend = text.trim().length > 0 && text !== initial;
+  const canSend =
+    (text.trim().length > 0 || files.length > 0) &&
+    (text !== initial || files.length !== attachments.length);
 
   useLayoutEffect(() => {
     const field = fieldRef.current;
@@ -37,7 +44,7 @@ export default function EditBox({ initial, onSend, onCancel }: EditBoxProps) {
       onCancel();
     } else if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      if (canSend) onSend(text);
+      if (canSend) onSend(text, files);
     }
   }
 
@@ -46,9 +53,27 @@ export default function EditBox({ initial, onSend, onCancel }: EditBoxProps) {
       className="w-full max-w-[85%] rounded-xl border border-border-strong bg-surface p-2 shadow-card"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSend) onSend(text);
+        if (canSend) onSend(text, files);
       }}
     >
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2 px-1 pt-1 pb-2" aria-label={t("composer.files")}>
+          {files.map((file) => (
+            <li key={file.id}>
+              <AttachmentCard
+                name={file.filename}
+                mimeType={file.mime_type}
+                size={file.size}
+                preview={thumbnailUrl(file)}
+                onRemove={() => {
+                  setFiles((list) => list.filter((f) => f.id !== file.id));
+                  fieldRef.current?.focus();
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
         ref={fieldRef}
         aria-label={t("edit.field")}

@@ -200,7 +200,7 @@ async def test_import_of_a_mcp_servers_configuration(app, admin_client, mcp_serv
         "detected_transport"
     ] == "sse"
     stdio = await admin_client.post(f"{ADMIN}/{servers['fichiers']['id']}/test")
-    assert stdio.status_code == 422 and "étape 59" in stdio.json()["detail"]
+    assert stdio.status_code == 422 and "non pris en charge" in stdio.json()["detail"]
     bad = await admin_client.post(f"{ADMIN}/import", json={"config": "{oups"})
     assert bad.status_code == 422
 

@@ -1,0 +1,97 @@
+{
+  "switcher": {
+    "label": "Workspace: {{name}}",
+    "menu": "Change workspace",
+    "settings": "Workspace settings",
+    "new": "New workspace"
+  },
+  "new": {
+    "title": "New workspace",
+    "description": "A separate space, with its own conversations and settings.",
+    "create": "Create"
+  },
+  "fields": {
+    "name": "Name",
+    "icon": "Icon",
+    "instructions": "Shared instructions",
+    "instructions_hint": "Given to the model in every conversation of this workspace, already started or not.",
+    "instructions_placeholder": "For example: always answer in Python.",
+    "model": "Default model",
+    "model_hint": "Selected in its new conversations; you can change it at any time.",
+    "model_none": "None (last model used)",
+    "model_missing": "{{model}} (unavailable)",
+    "persona": "Default persona",
+    "persona_hint": "Answers in its new conversations, with its own model.",
+    "persona_none": "None (the model alone)"
+  },
+  "icons": {
+    "folder": "Folder",
+    "user": "Person",
+    "house": "House",
+    "briefcase": "Briefcase",
+    "code": "Code",
+    "wrench": "Tool",
+    "flask-conical": "Laboratory",
+    "graduation-cap": "Studies",
+    "book-open": "Book",
+    "pen-line": "Writing",
+    "globe": "World",
+    "rocket": "Rocket",
+    "heart": "Heart",
+    "music": "Music",
+    "camera": "Photo",
+    "gamepad-2": "Games"
+  },
+  "settings": {
+    "title": "Workspace settings",
+    "general": "General",
+    "general_text": "Its name, its icon and what all its conversations share.",
+    "saved": "Workspace saved",
+    "save_failed": "The workspace was not saved"
+  },
+  "switches": {
+    "title": "“Tools” panel to start with",
+    "text": "The state of the switches in a new conversation. Saved at once.",
+    "mcp_scope": "Tools of the MCP servers added by an administrator."
+  },
+  "tool_modes": {
+    "title": "Tool approval",
+    "text": "Replaces the general setting in this workspace only. Saved at once.",
+    "general": "General setting ({{mode}})"
+  },
+  "move": {
+    "title": "Move the conversation",
+    "text": "Choose the workspace for “{{title}}”.",
+    "done": "Conversation moved to “{{name}}”",
+    "failed": "The conversation could not be moved"
+  },
+  "delete": {
+    "section": "Delete this workspace",
+    "text": "Its conversations, its documents and the personas kept for it are deleted with it, permanently.",
+    "last": "This is your only workspace: it cannot be deleted.",
+    "button": "Delete the workspace",
+    "title": "Delete “{{name}}”?",
+    "confirm": "Everything in it will be permanently deleted:",
+    "confirm_empty": "It holds no conversation, document or persona of its own.",
+    "confirm_unknown": "Its content could not be counted. Everything in it will be permanently deleted: conversations, documents and personas kept for it.",
+    "counts": {
+      "conversations_one": "{{count}} conversation and all its messages",
+      "conversations_other": "{{count}} conversations and all their messages",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "personas_one": "{{count}} persona kept for this workspace",
+      "personas_other": "{{count}} personas kept for this workspace"
+    },
+    "export_first": "Export first",
+    "type_name": "To confirm, type the name of the workspace: {{name}}",
+    "done": "Workspace deleted",
+    "failed": "The workspace could not be deleted"
+  },
+  "export": {
+    "title": "Export this workspace",
+    "text": "A ZIP file with its conversations, artifacts, documents, personas and settings, without any API key. The “Import” page can read it back.",
+    "button": "Export as ZIP",
+    "done": "Workspace exported",
+    "failed": "The workspace could not be exported"
+  }
+}

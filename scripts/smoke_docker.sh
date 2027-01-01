@@ -12,6 +12,7 @@ IMAGE="llamatch:smoke"
 NAME="llamatch-smoke-$$"
 PORT="${SMOKE_PORT:-3999}"
 WHISPER_MODEL="${WHISPER_MODEL:-none}"
+EMBEDDING_MODEL="${EMBEDDING_MODEL:-none}"
 DATA="$(mktemp -d)"
 
 cleanup() {
@@ -30,6 +31,7 @@ echo "▶ Construction de l'image de production (WHISPER_MODEL=$WHISPER_MODEL)�
 docker build --network host --target prod \
     --build-arg "UID=$(id -u)" --build-arg "GID=$(id -g)" \
     --build-arg "WHISPER_MODEL=$WHISPER_MODEL" \
+    --build-arg "EMBEDDING_MODEL=$EMBEDDING_MODEL" \
     -t "$IMAGE" . >/dev/null
 
 echo "▶ Démarrage sur https://localhost:$PORT (réglages par défaut, données temporaires)…"

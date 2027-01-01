@@ -33,7 +33,7 @@ export default function ForcePasswordPage() {
     <main className="flex min-h-screen items-center justify-center bg-bg px-4 text-fg">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-surface p-8 shadow-card"
+        className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-8 shadow-card"
         noValidate
       >
         <h1 className="text-2xl font-semibold tracking-tight">{t("force.title")}</h1>

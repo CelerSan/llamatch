@@ -125,10 +125,10 @@ export default function ArtifactCard({ id, version, writing }: ArtifactCardProps
             type="button"
             onClick={() => setInline((v) => !v)}
             aria-expanded={inline}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             {inline ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
-            {inline ? t("artifact.hide_here") : t("artifact.show_here")}
+            <span className="max-md:sr-only">{inline ? t("artifact.hide_here") : t("artifact.show_here")}</span>
           </button>
         )}
         {openable && panel.ask && (
@@ -137,7 +137,7 @@ export default function ArtifactCard({ id, version, writing }: ArtifactCardProps
             onClick={() => panel.ask?.(id)}
             aria-label={t("artifact.ask_change_of", { title: title ?? id })}
             title={t("artifact.ask_change")}
-            className="inline-flex shrink-0 items-center rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <MessageSquareCode size={16} aria-hidden />
           </button>

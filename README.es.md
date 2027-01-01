@@ -27,19 +27,28 @@
 - **Artefactos**: páginas web, componentes React, miniaplicaciones, diagramas Mermaid, gráficos (Chart.js, Vega-Lite), imágenes SVG, tablas y documentos en un panel junto a la conversación, con sus versiones; se ejecutan en un marco aislado, sin acceso a la red ni a la aplicación; los puedes modificar tú o el modelo (cambios precisos), se corrigen solos cuando no son válidos; se pueden descargar (fuente, página independiente, ZIP, PNG, SVG, CSV).
 - **Visuales**: esquemas y pequeñas herramientas interactivas dibujados directamente en la respuesta.
 - **Tarjetas interactivas**: cuestionario con puntuación, receta con raciones ajustables y temporizadores, gráfico, comparativa, correo (variantes, copiar, abrir en tu correo) y pasos para marcar; el modelo las elige solo cuando encajan.
+- **Espacios de trabajo**: espacios separados, con sus conversaciones, instrucciones compartidas, modelo predeterminado, interruptores y autorizaciones de herramientas.
+- **Personas**: personajes reutilizables (nombre, imagen, modelo, prompt, ajustes) que se eligen junto a los modelos, o por defecto en un espacio de trabajo. Las instrucciones se envían en este orden: modelo, espacio de trabajo, persona. Los workspaces y las personas pueden permitir solo algunas herramientas y elegir cuáles piden confirmación.
+- **Comandos «/»**: instrucciones guardadas que se usan escribiendo `/nombre` al principio de un mensaje; solo valen para ese mensaje y no dan ningún permiso adicional.
+- **Dictado por voz**: haz clic en el micrófono, habla, y el texto aparece en el campo de mensaje (Whisper en local, o un servidor compatible con OpenAI); 10 minutos como máximo, y la grabación nunca se conserva. Los navegadores solo dan el micrófono a páginas abiertas con HTTPS o en `localhost`.
+- **Documentos**: cada espacio de trabajo tiene los suyos (PDF, Word, PowerPoint, texto, CSV, carpetas enteras, páginas web), leídos en segundo plano y luego indexados en tu máquina (o por un servidor de embeddings) para buscarlos por el sentido y por las palabras. En una conversación, la respuesta se apoya en los pasajes encontrados y los cita con números en los que se puede hacer clic; el interruptor «Documentos» permite prescindir de ellos. Un administrador también puede descargar otros modelos (Administración > Embeddings: un clic obtiene uno de Hugging Face, nunca por sí solo) o añadir un servidor de embeddings.
 - **Herramientas**: herramientas integradas y servidores MCP (Streamable HTTP y SSE), cada una con un modo de aprobación (preguntar, automático, prohibido).
 - **Lectura en voz alta** mediante un servidor de síntesis de voz compatible con OpenAI (Piper, Kokoro…).
 - **Multiusuario**: cuentas, administradores, validación de cuentas nuevas, acceso por modelo, claves API cifradas.
 - **Cuatro idiomas**: español, inglés, francés y alemán (y es fácil añadir más, ver [Idiomas](#idiomas-y-traducción)).
-- **Exportación** de conversaciones en JSON (todas las ramas) o Markdown; tema claro y oscuro; atajos de teclado; vista móvil.
+- **Búsqueda** (`Ctrl` + `K`) en los títulos y mensajes de todos los espacios, sin tener en cuenta los acentos: el extracto aparece resaltado y la conversación se abre en el mensaje; las conversaciones **fijadas** quedan al principio de la lista.
+- **Exportación** de conversaciones como página web autónoma (lista para imprimir o guardar en PDF), en JSON (todas las ramas) o Markdown; **exportación e importación** de espacios completos (ZIP, sin claves API); tema claro y oscuro; atajos de teclado; vista móvil.
 
 ### Hoja de ruta
 
 - [x] Base mínima: chat, modelos, archivos, cuentas
 - [x] Herramientas y MCP
 - [x] Artefactos, visuales y tarjetas interactivas
-- [ ] Espacios de trabajo, RAG
-- [ ] Agentes
+- [x] Espacios de trabajo
+- [x] Documentos (RAG)
+- [x] Personas, comandos « / », dictado, búsqueda, exportación e importación
+
+Consulta el [registro de cambios](CHANGELOG.md) (en francés).
 
 ### Instalación
 
@@ -55,12 +64,14 @@ Después abre [https://localhost:3000](https://localhost:3000).
 
 - La primera vez, el navegador avisa por el **certificado autofirmado** que crea Llamatch («Configuración avanzada» → «Continuar»). Ver [HTTPS](#https) para evitarlo.
 - Crear la cuenta de administrador pide un **código de instalación** escrito en el registro: ejecuta `make prod-logs` y busca la línea «Aucun compte : pour créer l'administrateur, saisis le code d'installation …». Así solo alguien con acceso a la máquina puede crear esta cuenta.
-- Después añade tus proveedores en **Administración > Proveedores**, p. ej. `http://localhost:8080/v1` para un `llama-server` que funcione en esta máquina.
+- Después añade tus proveedores en **Administración > Modelos > Proveedores**, p. ej. `http://localhost:8080/v1` para un `llama-server` que funcione en esta máquina.
 
 | Comando          | Función                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | `make prod-up`   | Construye la imagen si hace falta y arranca Llamatch en segundo plano (se reinicia con Docker) |
 | `make prod-down` | Lo detiene (los datos se quedan en `data-prod/`)                                               |
+| `make prod-backup` | Guarda los datos en `backups/prod/`, incluso con Llamatch en marcha                          |
+| `make prod-restore` | Restaura una copia (elección y confirmación; los datos actuales se guardan antes)          |
 | `make prod-logs` | Muestra su registro (Ctrl + C para salir)                                                      |
 | `make smoke`     | Comprueba la imagen: la construye, la arranca en HTTPS con datos temporales, la consulta, la detiene |
 
@@ -71,14 +82,16 @@ Los ajustes van en un archivo `.env` (copia `.env.example`). Los principales:
 | `LLAMATCH_PROD_PORT=3000`          | Puerto de Llamatch                                                                                         |
 | `LLAMATCH_PROD_HOST=127.0.0.1`     | `127.0.0.1`: solo esta máquina (por defecto); `0.0.0.0`: también la red local (abre el puerto en el cortafuegos) |
 | `WHISPER_MODEL=small`              | Modelo Whisper incluido en la imagen para la transcripción local: `tiny`, `base`, `small`, `medium`, `large-v3`… o `none` |
+| `EMBEDDING_MODEL=multilingual-e5-small` | Modelo de embeddings incluido en la imagen para buscar en los documentos: `multilingual-e5-small`, `multilingual-e5-base`, `multilingual-e5-large` o `none` |
 | `LLAMATCH_PROD_TLS_HOSTS=`         | Otros nombres o direcciones que debe cubrir el certificado autofirmado, p. ej. `llamatch.casa,192.168.1.50` |
 | `LLAMATCH_PROD_BLOCK_PRIVATE_URLS=false` | `true`: las direcciones de proveedores, servidores MCP, de síntesis de voz y de transcripción no pueden apuntar a esta máquina ni a la red local (recomendado para una instancia abierta a Internet) |
 | `LLAMATCH_PROD_SETUP_CODE=`        | Impone el código de instalación en lugar de uno aleatorio (instalaciones automatizadas)                     |
 | `LLAMATCH_MAX_UPLOAD_MB=10`        | Archivo más grande aceptado                                                                                 |
+| `LLAMATCH_MAX_IMPORT_MB=500`       | Exportación más grande (conversación o espacio) que se puede importar                                       |
 
 **Actualizar**: `git pull` y luego `make prod-up` (la imagen se reconstruye y la base de datos se actualiza sola, con una copia de seguridad en `data-prod/backups/`).
 
-**Copia de seguridad**: copia toda la carpeta `data-prod/` (base de datos, archivos adjuntos, certificado y `secret.key`, sin la cual las claves API guardadas no se pueden leer).
+**Copia de seguridad**: `make prod-backup` guarda todo (base de datos, archivos adjuntos, certificado y `secret.key`, sin la cual las claves API guardadas no se pueden leer) en un solo archivo de `backups/prod/`. Mantenlo privado y cópialo en otro disco. `make prod-restore` restaura una copia y `make prod-up` vuelve a arrancar Llamatch. Tu archivo `.env` no está incluido. En desarrollo: `make backup` y `make restore` (`backups/dev/`).
 
 **Red**: el contenedor usa la red de la máquina (`network_mode: host`), así que tus servidores locales siguen en `localhost`. En `compose.yml` se describe una variante «bridge» (red aislada, puerto publicado).
 
@@ -133,7 +146,7 @@ http:
 
 ### Idiomas y traducción
 
-Cada usuario elige su idioma en **Mi cuenta > Idioma**. **Automático** (por defecto) sigue al navegador; un idioma que Llamatch no conoce da el inglés. Los mensajes del servidor siguen el mismo idioma.
+Cada usuario elige su idioma en **Ajustes > Mi cuenta > Idioma**. **Automático** (por defecto) sigue al navegador; un idioma que Llamatch no conoce da el inglés. Los mensajes del servidor siguen el mismo idioma.
 
 Los textos están en `locales/`, una carpeta por idioma, en formato JSON [i18next](https://www.i18next.com/) (legible en cualquier editor y compatible con plataformas de traducción como Weblate, Crowdin o Tolgee). El francés es el idioma de referencia.
 

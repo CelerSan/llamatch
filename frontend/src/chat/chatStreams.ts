@@ -12,6 +12,7 @@ import {
 import { artifactDetailKeys, artifactKeys, type ArtifactSummary } from "../api/artifacts.ts";
 import { checkArtifact } from "../artifacts/browserCheck.ts";
 import { ApiError } from "../api/client.ts";
+import { suspectServer } from "../api/serverLink.ts";
 import {
   type Conversation,
   conversationKeys,
@@ -60,7 +61,7 @@ export interface LiveAnswer {
 /** What to stream: a new message, or a new variant of an answer. */
 export type StreamRequest =
   | { kind: "send"; input: SendMessageInput; attachments?: Attachment[] }
-  | { kind: "edit"; input: SendMessageInput; siblingIds: number[] }
+  | { kind: "edit"; input: SendMessageInput; siblingIds: number[]; attachments?: Attachment[] }
   | {
       kind: "regenerate";
       messageId: number;
@@ -68,11 +69,13 @@ export type StreamRequest =
       siblingIds: number[];
       provider_id: number;
       model: string;
+      persona_id?: string | null;
       mcp_tools?: boolean;
       reasoning_level?: SendMessageInput["reasoning_level"];
       artifacts?: boolean;
       visuals?: boolean;
       cards?: boolean;
+      documents?: boolean;
       autofix?: boolean;
       open_artifact?: string;
     };
@@ -121,7 +124,11 @@ export class ChatStreams {
       case "user_message":
         return this.set(conversationId, { userId: event.id });
       case "assistant_start":
-        return this.set(conversationId, { assistantId: event.id, model: event.model });
+        return this.set(conversationId, {
+          assistantId: event.id,
+          model: event.model,
+          ...(event.persona ? { metadata: { ...current.metadata, persona: event.persona } } : {}),
+        });
       case "context_trimmed":
         return this.set(conversationId, {
           metadata: { ...current.metadata, trimmed_messages: event.removed, max_context: event.max_context },
@@ -129,6 +136,14 @@ export class ChatStreams {
       case "files_truncated":
         return this.set(conversationId, {
           metadata: { ...current.metadata, truncated_files: event.files, max_context: event.max_context },
+        });
+      case "sources":
+        return this.set(conversationId, {
+          metadata: {
+            ...current.metadata,
+            sources: event.sources,
+            ...(event.error ? { documents_error: event.error } : {}),
+          },
         });
       case "reasoning_delta":
         return this.set(conversationId, { reasoning: current.reasoning + event.text });
@@ -272,7 +287,7 @@ export class ChatStreams {
     this.live.set(conversationId, {
       conversationId,
       userText: request.kind === "regenerate" ? "" : request.input.content,
-      userAttachments: request.kind === "send" ? (request.attachments ?? []) : [],
+      userAttachments: request.kind === "regenerate" ? [] : (request.attachments ?? []),
       userId: request.kind === "regenerate" ? request.questionId : null,
       assistantId: null,
       providerId: model.provider_id,
@@ -305,11 +320,13 @@ export class ChatStreams {
           {
             provider_id: request.provider_id,
             model: request.model,
+            ...(request.persona_id !== undefined ? { persona_id: request.persona_id } : {}),
             ...(request.mcp_tools !== undefined ? { mcp_tools: request.mcp_tools } : {}),
             ...(request.reasoning_level ? { reasoning_level: request.reasoning_level } : {}),
             ...(request.artifacts !== undefined ? { artifacts: request.artifacts } : {}),
             ...(request.visuals !== undefined ? { visuals: request.visuals } : {}),
             ...(request.cards !== undefined ? { cards: request.cards } : {}),
+            ...(request.documents !== undefined ? { documents: request.documents } : {}),
             ...(request.autofix !== undefined ? { autofix: request.autofix } : {}),
             ...(request.open_artifact !== undefined ? { open_artifact: request.open_artifact } : {}),
           },
@@ -319,6 +336,7 @@ export class ChatStreams {
       }
       if (this.live.get(conversationId)?.status === "streaming") {
         // The stream ended without its last event.
+        void suspectServer();
         this.set(conversationId, { status: "error", error: i18n.t("chat:stream.cut") });
       }
     } catch (error) {

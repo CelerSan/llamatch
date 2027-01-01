@@ -1,12 +1,21 @@
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import Dialog from "../components/ui/Dialog.tsx";
 import { SHORTCUTS } from "./shortcuts.ts";
 
 /** Ctrl + /: the list of keyboard shortcuts. */
-export default function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function ShortcutsDialog({
+  open,
+  onOpenChange,
+  fallbackFocus,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  fallbackFocus?: RefObject<HTMLElement | null>;
+}) {
   const { t } = useTranslation("layout");
   return (
-    <Dialog title={t("shortcuts.title")} open={open} onOpenChange={onOpenChange}>
+    <Dialog title={t("shortcuts.title")} open={open} onOpenChange={onOpenChange} fallbackFocus={fallbackFocus}>
       <dl className="divide-y divide-border">
         {SHORTCUTS.map((shortcut) => (
           <div key={shortcut.label} className="flex items-center justify-between gap-4 py-2 text-sm">

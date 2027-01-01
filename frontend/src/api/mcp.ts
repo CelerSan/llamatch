@@ -15,7 +15,7 @@ export interface McpToolInfo {
 export interface McpServer {
   id: number;
   name: string;
-  /** "stdio": a local server (command), usable from step 59. */
+  /** "stdio": a local server (command), kept but not supported. */
   kind: "http" | "stdio";
   transport: McpTransport;
   url: string | null;

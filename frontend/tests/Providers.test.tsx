@@ -253,6 +253,9 @@ describe("providers page (step 30 design)", () => {
     );
     expect(await within(renamed).findByText("••••••••5678")).toBeInTheDocument();
     fireEvent.click(within(renamed).getByRole("button", { name: "Supprimer la clé" }));
+    const question = await screen.findByRole("dialog", { name: /^Supprimer la clé de/ });
+    expect(sent.at(-1)?.body).not.toEqual({ api_key: null });
+    fireEvent.click(within(question).getByRole("button", { name: "Supprimer la clé" }));
     await waitFor(() => expect(sent.at(-1)).toEqual({ method: "PATCH", body: { api_key: null } }));
     expect(await within(renamed).findByText("Aucune clé")).toBeInTheDocument();
   });
@@ -320,6 +323,7 @@ describe("providers page (step 30 design)", () => {
     providersBackend();
     server.use(http.get("*/api/admin/users", () => HttpResponse.json([])));
     renderAppAt("/admin/users");
+    fireEvent.click(await screen.findByRole("link", { name: "Modèles" })); // the section
     fireEvent.click(await screen.findByRole("link", { name: "Fournisseurs" }));
     expect(await screen.findByRole("article", { name: "Qwen 35B" })).toBeInTheDocument();
   });

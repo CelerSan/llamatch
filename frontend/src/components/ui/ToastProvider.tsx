@@ -33,7 +33,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
             type={toast.tone === "error" ? "foreground" : "background"}
             onOpenChange={(open) => !open && remove(toast.id)}
             className={cn(
-              "flex items-start gap-3 rounded-lg border border-border bg-surface p-4 text-fg shadow-pop animate-pop",
+              "flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-fg shadow-pop animate-pop",
             )}
           >
             {ICONS[toast.tone ?? "info"]}

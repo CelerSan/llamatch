@@ -9,7 +9,7 @@ import Button from "../src/components/ui/Button.tsx";
 import { MOBILE } from "../src/layout/useMediaQuery.ts";
 import { applyTheme, loadRememberedTheme } from "../src/theme/theme.ts";
 import { renderAppAt } from "./render.tsx";
-import { server } from "./server.ts";
+import { PERSONAL, server } from "./server.ts";
 
 const NOW = new Date().toISOString();
 
@@ -97,7 +97,7 @@ describe("keyboard shortcuts", () => {
     renderAppAt("/c/2");
     await screen.findByRole("heading", { level: 1, name: "Recette de crêpes" });
     await user.keyboard("{Control>}{Shift>}O{/Shift}{/Control}");
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^/w/${PERSONAL.id}$`)));
   });
 
   it("Ctrl + K searches conversations by title (accents ignored), Enter opens", async () => {
@@ -107,7 +107,7 @@ describe("keyboard shortcuts", () => {
     await screen.findByRole("link", { name: "Tri en Python" });
     await user.keyboard("{Control>}k{/Control}");
     const dialog = await screen.findByRole("dialog", { name: "Rechercher une conversation" });
-    const field = within(dialog).getByRole("combobox", { name: "Titre de la conversation" });
+    const field = within(dialog).getByRole("combobox", { name: "Mots à chercher" });
     expect(field).toHaveFocus();
     await user.keyboard("py");
     expect(within(dialog).getAllByRole("option").map((o) => o.textContent)).toEqual([

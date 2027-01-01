@@ -1,0 +1,10 @@
+{
+  "allowed": "Angebotene Werkzeuge",
+  "all": "Alle Werkzeuge",
+  "only": "Nur die angekreuzten",
+  "only_hint": "Ein später hinzugefügtes Werkzeug wird erst angeboten, wenn du es ankreuzt.",
+  "only_none": "Kein Werkzeug angekreuzt: Das Modell antwortet ohne Werkzeuge.",
+  "details": "Berechtigung jedes Werkzeugs",
+  "mode_of": "Freigabe von {{tool}}",
+  "none": "Kein Werkzeug verfügbar."
+}

@@ -2,6 +2,7 @@
 .git
 data
 data-prod
+backups
 certs
 .env
 .env.*

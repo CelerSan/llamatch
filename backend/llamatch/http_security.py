@@ -5,7 +5,8 @@
   another site, no MIME sniffing, no referrer, HSTS when the request came over HTTPS.
 - BodySizeLimitMiddleware: refuses (413) a request body that is too big before it is read
   into memory: 64 KiB on the routes open without a session (login, registration, setup),
-  the largest attachment (in base64) plus 1 MiB elsewhere."""
+  the largest import on /api/import, the largest attachment (in base64) plus 1 MiB
+  elsewhere."""
 
 import json
 import math
@@ -56,9 +57,13 @@ ARTIFACT_FRAME_CSP = "; ".join(
         "base-uri 'none'",
     ]
 )
+# Browser features Llamatch never uses. The microphone (dictation, step 65) is for Llamatch's own
+# pages only: never for artifacts, and the browser still asks the user.
+NO_DEVICE = "camera=(), geolocation=(), payment=(), usb=()"
 ARTIFACT_FRAME_HEADERS = {
     "content-security-policy": f"{ARTIFACT_FRAME_CSP}; frame-ancestors 'self'",
     "x-frame-options": "SAMEORIGIN",
+    "permissions-policy": f"{NO_DEVICE}, microphone=()",
 }
 
 HEADERS = {
@@ -66,7 +71,7 @@ HEADERS = {
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
     "referrer-policy": "no-referrer",
-    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "permissions-policy": f"{NO_DEVICE}, microphone=(self)",
     "cross-origin-opener-policy": "same-origin",
 }
 HSTS = ("strict-transport-security", "max-age=31536000")
@@ -102,6 +107,7 @@ class SecurityHeadersMiddleware:
 # Routes reachable without a session: small bodies only.
 PUBLIC_PREFIXES = ("/api/auth/", "/api/setup")
 PUBLIC_LIMIT = 64 * 1024
+IMPORT_PATH = "/api/import"  # exported conversations and workspaces (step 66)
 
 
 def body_limit(path: str) -> int | None:
@@ -110,6 +116,8 @@ def body_limit(path: str) -> int | None:
         return None
     if path.startswith(PUBLIC_PREFIXES):
         return PUBLIC_LIMIT
+    if path == IMPORT_PATH:  # the file itself, written to the disk as it comes
+        return get_settings().max_import_mb * 1024 * 1024
     upload = get_settings().max_upload_mb * 1024 * 1024
     return math.ceil(upload * 4 / 3) + 1024 * 1024  # base64 grows the file by a third
 

@@ -76,6 +76,25 @@ describe("IconButton and Tooltip", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("no tooltip stays when a window closed by a tap gives the focus back", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog title="Fenêtre" trigger={<IconButton label="Ouvrir" icon={<Copy aria-hidden />} />}>
+        <button type="button">Dedans</button>
+      </Dialog>,
+    );
+    const tap = (target: Element) => user.pointer({ keys: "[TouchA]", target });
+    await tap(screen.getByRole("button", { name: "Ouvrir" }));
+    await tap(await screen.findByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ouvrir" })).toHaveFocus());
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    // With the keyboard, it is still shown.
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Ouvrir");
+  });
+
   it("can be disabled", () => {
     render(<IconButton label="Supprimer" icon={<Copy aria-hidden />} disabled />);
     expect(screen.getByRole("button", { name: "Supprimer" })).toBeDisabled();

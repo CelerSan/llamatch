@@ -3,7 +3,7 @@
 
 set -eu
 
-required="doctor build dev down shell logs test test-back test-front lint fake-llm reset-data reset-password login certs e2e"
+required="doctor build dev down shell logs test test-back test-front lint fake-llm reset-data backup restore prod-backup prod-restore reset-password login certs e2e audit"
 
 missing=0
 for target in $required; do

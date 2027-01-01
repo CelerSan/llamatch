@@ -2,7 +2,10 @@
   "nav": {
     "new_conversation": "New conversation",
     "search": "Search",
+    "documents": "Documents",
     "account": "My account",
+    "personas": "Personas",
+    "commands": "Commands",
     "admin": "Administration",
     "design": "Design",
     "open_menu": "Open the menu",
@@ -11,14 +14,15 @@
     "home": "Llamatch, home",
     "sidebar": "Sidebar",
     "open_sidebar": "Open the sidebar",
-    "collapse_sidebar": "Collapse the sidebar"
+    "collapse_sidebar": "Collapse the sidebar",
+    "import": "Import",
+    "settings": "Settings"
   },
   "conversations": {
     "list": "Conversations",
     "new_title": "New title",
     "actions": "Actions for “{{title}}”",
-    "export_json": "Export as JSON",
-    "export_markdown": "Export as Markdown",
+    "move": "Move to a workspace…",
     "rename_failed": "The title could not be changed",
     "exported": "Export downloaded",
     "export_failed": "The export could not be downloaded",
@@ -26,9 +30,27 @@
     "delete_failed": "The conversation could not be deleted",
     "delete_title": "Delete this conversation?",
     "delete_text": "“{{title}}” and all its messages will be deleted for good.",
-    "none": "No conversation yet."
+    "none": "No conversation yet.",
+    "export_preparing": "Preparing the page…",
+    "exported_on": "Exported from Llamatch on {{date}}",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pin_failed": "The pin could not be changed",
+    "one": "Conversation",
+    "actions_suffix": ", conversation actions",
+    "export": "Export…",
+    "export_title": "Export the conversation",
+    "formats": {
+      "html": "Web page (HTML)",
+      "html_hint": "To read or print, even without Llamatch.",
+      "md": "Markdown",
+      "md_hint": "Plain text, opens anywhere.",
+      "json": "JSON",
+      "json_hint": "Complete, to import it into Llamatch."
+    }
   },
   "dates": {
+    "pinned": "Pinned",
     "today": "Today",
     "yesterday": "Yesterday",
     "week": "Last 7 days",
@@ -36,8 +58,8 @@
   },
   "search": {
     "title": "Search a conversation",
-    "field": "Conversation title",
-    "placeholder": "Title…",
+    "field": "Words to search for",
+    "placeholder": "A title, or words from a message…",
     "results": "Conversations found",
     "none": "No conversation matches."
   },
@@ -54,5 +76,8 @@
     "shift": "Shift",
     "escape": "Esc",
     "enter": "Enter"
+  },
+  "settings": {
+    "for_you": "For you"
   }
 }

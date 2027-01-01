@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { register } from "../api/auth.ts";
+import { getRegistrationMode, register, type RegistrationMode } from "../api/auth.ts";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.ts";
 import { checkNewPassword } from "../auth/passwords.ts";
 import PasswordFields from "../components/PasswordFields.tsx";
+import Spinner from "../components/ui/Spinner.tsx";
 import { buttonClass, errorClass, inputClass } from "../components/ui.ts";
 
 export default function RegisterPage() {
@@ -18,6 +19,14 @@ export default function RegisterPage() {
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [mode, setMode] = useState<RegistrationMode | "unknown" | null>(null);
+
+  useEffect(() => {
+    getRegistrationMode()
+      .then((r) => setMode(r.mode))
+      .catch(() => setMode("unknown")); // the form is shown: the server has the last word
+  }, []);
 
   if (user) return <Navigate to="/" replace />;
 
@@ -36,11 +45,31 @@ export default function RegisterPage() {
     }
   }
 
+  if (mode === null || mode === "closed") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-bg px-4 text-fg">
+        {mode === null ? (
+          <Spinner size={32} />
+        ) : (
+          <div className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-8 shadow-card">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("register.closed")}</h1>
+            <p>{t("register.closed_text")}</p>
+            <p className="text-center text-sm">
+              <Link to="/login" className="text-fg-muted underline">
+                {t("register.have_account")}
+              </Link>
+            </p>
+          </div>
+        )}
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-4 text-fg">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-surface p-8 shadow-card"
+        className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-8 shadow-card"
         noValidate
       >
         <h1 className="text-2xl font-semibold tracking-tight">{t("register.title")}</h1>

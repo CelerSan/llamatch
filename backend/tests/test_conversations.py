@@ -7,6 +7,7 @@ from sqlmodel import Session, func, select
 
 from llamatch.conversations import get_active_path, get_children
 from llamatch.models import Conversation, Message, Provider, User, utc_now
+from llamatch.workspaces import default_workspace
 
 # --- helpers -------------------------------------------------------------------
 
@@ -75,7 +76,9 @@ def build_branchy_tree(session: Session, conversation: Conversation) -> Tree:
 
 
 def new_conversation(session: Session, owner_id: int, title: str = "Test") -> Conversation:
-    conversation = Conversation(user_id=owner_id, title=title)
+    conversation = Conversation(
+        user_id=owner_id, workspace_id=default_workspace(session, owner_id).id, title=title
+    )
     session.add(conversation)
     session.commit()
     session.refresh(conversation)
@@ -230,7 +233,7 @@ async def test_create_list_rename_delete(user_client):
 
     listed = (await user_client.get("/api/conversations")).json()
     assert [c["id"] for c in listed] == [blank["id"], default["id"], body["id"]]
-    assert set(listed[0]) == {"id", "title", "created_at", "updated_at"}
+    assert set(listed[0]) == {"id", "title", "workspace_id", "pinned", "created_at", "updated_at"}
 
     url = f"/api/conversations/{body['id']}"
     renamed = await user_client.patch(url, json={"title": "Recettes de crêpes"})

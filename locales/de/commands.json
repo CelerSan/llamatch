@@ -1,0 +1,34 @@
+{
+  "title": "Befehle",
+  "text": "Gespeicherte Anweisungen, die du mit /name am Anfang einer Nachricht aufrufst. Sie gelten nur für diese Nachricht.",
+  "new": "Neuer Befehl",
+  "none": "Noch keine Befehle.",
+  "edit_named": "/{{name}} bearbeiten",
+  "delete_named": "/{{name}} löschen",
+  "created": "Befehl erstellt",
+  "saved": "Befehl gespeichert",
+  "deleted": "Befehl gelöscht",
+  "delete_failed": "Der Befehl konnte nicht gelöscht werden",
+  "delete_title": "/{{name}} löschen?",
+  "delete_text": "Bereits gesendete Nachrichten behalten ihre Anweisung.",
+  "example": {
+    "title": "Beispiel: /{{name}}",
+    "use": "Dieses Beispiel verwenden",
+    "description": "Im Web suchen",
+    "instructions": "Nutze das MCP TinySearch, um im Web zu suchen, und nenne in der Antwort die besuchten Seiten."
+  },
+  "form": {
+    "new_title": "Neuer Befehl",
+    "edit_title": "/{{name}} bearbeiten",
+    "name": "Name",
+    "name_hint": "Was du nach „/“ eingibst: Kleinbuchstaben ohne Akzente, Ziffern und Bindestriche.",
+    "name_error": "Nur Kleinbuchstaben ohne Akzente, Ziffern und Bindestriche (höchstens 40).",
+    "description": "Beschreibung",
+    "description_hint": "Optional, wird in der Liste angezeigt.",
+    "instructions": "Anweisung",
+    "instructions_hint": "Wird mit deiner Nachricht an das Modell gesendet. Sie gibt keinen Zugriff auf weitere Werkzeuge."
+  },
+  "message": {
+    "show": "Anweisung von /{{name}}"
+  }
+}

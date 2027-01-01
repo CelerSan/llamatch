@@ -28,7 +28,15 @@ from llamatch.config import get_settings
 from llamatch.extraction import EXTENSIONS, ExtractionError, extract
 from llamatch.i18n import t
 from llamatch.models import Attachment, utc_now
-from llamatch.video import VIDEO_TYPES, Frame, Probe
+from llamatch.video import (
+    VIDEO_TYPES,
+    Frame,
+    Probe,
+    VideoError,
+    detect_container,
+    extract_frames,
+    probe,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +122,31 @@ def clean_image(data: bytes, mime: str) -> bytes:
         raise AttachmentError(t("attachments.image_broken")) from exc
 
 
+def check_image(data: bytes) -> None:
+    """Refuses an image that cannot be decoded."""
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.load()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise AttachmentError(t("attachments.image_broken")) from exc
+
+
+def _frame_files(frames: list[Frame], found: Probe | None) -> dict[str, bytes]:
+    """What is kept beside a video: its still images, and when they were taken."""
+    if not frames:
+        return {}
+    info = {
+        "frames": [round(frame.seconds, 3) for frame in frames],
+        "duration": found.duration if found else None,
+        "width": found.width if found else None,
+        "height": found.height if found else None,
+    }
+    pictures = {f".frame-{n:02d}.jpg": frame.jpeg for n, frame in enumerate(frames, start=1)}
+    return {**pictures, ".frames.json": json.dumps(info).encode()}
+
+
 def clean_filename(name: str) -> str:
     name = Path(name.replace("\\", "/")).name.strip()  # no folders, ever
     name = "".join(ch for ch in name if ch.isprintable())
@@ -184,16 +217,8 @@ def store(
     (folder / storage_name).write_bytes(data)
     if document_text is not None:
         (folder / f"{storage_name}{TEXT_SUFFIX}").write_text(document_text, encoding="utf-8")
-    for number, frame in enumerate(frames, start=1):
-        (folder / f"{storage_name}.frame-{number:02d}.jpg").write_bytes(frame.jpeg)
-    if frames:
-        info = {
-            "frames": [round(frame.seconds, 3) for frame in frames],
-            "duration": found.duration if found else None,
-            "width": found.width if found else None,
-            "height": found.height if found else None,
-        }
-        (folder / f"{storage_name}.frames.json").write_text(json.dumps(info))
+    for suffix, content in _frame_files(frames, found).items():
+        (folder / f"{storage_name}{suffix}").write_bytes(content)
     attachment = Attachment(
         user_id=user_id,
         filename=filename,
@@ -205,6 +230,60 @@ def store(
     db.commit()
     db.refresh(attachment)
     return attachment
+
+
+def restored_attachment(
+    user_id: int, filename: str, data: bytes, transcript: str | None, frame_count: int
+) -> tuple[Attachment, dict[str, bytes]]:
+    """A file of an export (step 66), checked like an upload but kept as it is: it was already
+    cleaned when it was first sent. Returns the attachment and its files, both still to be saved
+    (name in the user's folder: content). `transcript`: what was said in it, when known."""
+    check_size(data)
+    filename = clean_filename(filename)
+    beside: dict[str, bytes] = {}
+    container = detect_container(data) if detect_mime(data) is None else None
+    if (mime := detect_mime(data)) is not None:
+        check_image(data)
+        extension = ALLOWED[mime]
+    elif container is not None or (mime := detect_audio(data)) is not None:
+        if container is not None:
+            try:
+                found = probe(data)
+                if found.has_video:
+                    mime = container
+                    beside = _frame_files(extract_frames(data, frame_count), found)
+                else:
+                    webm = container in ("video/webm", "video/x-matroska")
+                    mime = "audio/webm" if webm else "audio/mp4"
+            except VideoError as exc:
+                raise AttachmentError(str(exc)) from exc
+        extension = VIDEO_TYPES.get(mime) or AUDIO[mime]
+        if transcript is not None:
+            beside[TEXT_SUFFIX] = transcript.encode()
+    else:
+        try:
+            extracted = extract(data, filename)
+        except ExtractionError as exc:
+            raise AttachmentError(str(exc)) from exc
+        if extracted is None:
+            raise AttachmentError(t("attachments.not_supported"))
+        mime = extracted.mime_type
+        if extracted.document:
+            extension, beside[TEXT_SUFFIX] = EXTENSIONS[mime], extracted.text.encode()
+        else:
+            data, extension = extracted.text.encode(), "txt"
+    storage_name = f"{secrets.token_hex(16)}.{extension}"
+    attachment = Attachment(
+        user_id=user_id,
+        filename=filename,
+        mime_type=mime,
+        size=len(data),
+        storage_name=storage_name,
+    )
+    return attachment, {
+        storage_name: data,
+        **{f"{storage_name}{suffix}": content for suffix, content in beside.items()},
+    }
 
 
 def is_image(attachment: Attachment) -> bool:
@@ -331,6 +410,18 @@ def data_url(attachment: Attachment) -> str | None:
         logger.warning("Missing upload file for attachment %s", attachment.id)
         return None
     return f"data:{attachment.mime_type};base64,{base64.b64encode(data).decode()}"
+
+
+def copy_to(attachment: Attachment, message_id: int) -> Attachment:
+    """The same file, joined to another message: it stays while one of them exists."""
+    return Attachment(
+        user_id=attachment.user_id,
+        message_id=message_id,
+        filename=attachment.filename,
+        mime_type=attachment.mime_type,
+        size=attachment.size,
+        storage_name=attachment.storage_name,
+    )
 
 
 def attachments_of(db: Session, message_ids: list[int]) -> dict[int, list[Attachment]]:

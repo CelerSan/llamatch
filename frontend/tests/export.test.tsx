@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,9 +62,11 @@ function backend() {
   return requested;
 }
 
-async function exportAs(user: ReturnType<typeof userEvent.setup>, label: string) {
+async function exportAs(user: ReturnType<typeof userEvent.setup>, label: RegExp) {
   await user.click(await screen.findByRole("button", { name: "Actions pour « Compter »" }));
-  await user.click(await screen.findByRole("menuitem", { name: label }));
+  await user.click(await screen.findByRole("menuitem", { name: "Exporter…" }));
+  const dialog = await screen.findByRole("dialog", { name: "Exporter la conversation" });
+  await user.click(within(dialog).getByRole("button", { name: label }));
 }
 
 describe("exporting from the conversation menu", () => {
@@ -72,7 +74,7 @@ describe("exporting from the conversation menu", () => {
     const user = userEvent.setup();
     const requested = backend();
     renderAppAt("/");
-    await exportAs(user, "Exporter en JSON");
+    await exportAs(user, /^JSON/);
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(requested).toEqual(["json"]);
     expect(downloads[0].name).toBe("llamatch-compter.json");
@@ -85,7 +87,7 @@ describe("exporting from the conversation menu", () => {
     const user = userEvent.setup();
     const requested = backend();
     renderAppAt("/");
-    await exportAs(user, "Exporter en Markdown");
+    await exportAs(user, /^Markdown/);
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(requested).toEqual(["md"]);
     expect(downloads[0].name).toBe("llamatch-compter.md");
@@ -101,7 +103,7 @@ describe("exporting from the conversation menu", () => {
       ),
     );
     renderAppAt("/");
-    await exportAs(user, "Exporter en JSON");
+    await exportAs(user, /^JSON/);
     expect(await screen.findByText("L'export n'a pas pu être téléchargé")).toBeInTheDocument();
     expect(screen.getByText("Conversation introuvable.")).toBeInTheDocument();
     expect(downloads).toEqual([]);

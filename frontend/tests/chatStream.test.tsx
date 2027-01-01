@@ -8,7 +8,7 @@ import { createSseParser, type SseEvent } from "../src/api/sse.ts";
 import Composer from "../src/chat/Composer.tsx";
 import { titleFrom } from "../src/chat/liveMessages.ts";
 import { renderAppAt } from "./render.tsx";
-import { CLIENT, server } from "./server.ts";
+import { CLIENT, PERSONAL, server } from "./server.ts";
 
 const NOW = "2026-11-19T10:00:00Z";
 
@@ -301,12 +301,16 @@ describe("sending and streaming", () => {
     ).toBeInTheDocument();
   });
 
-  it("without any model, sending is impossible and says why", async () => {
+  it("without any model, a card takes the place of the input and says what to do", async () => {
     conversationBackend();
-    server.use(http.get("*/api/models", () => HttpResponse.json([])));
+    server.use(
+      http.get("*/api/models", () => HttpResponse.json([])),
+      http.get("*/api/admin/providers", () => HttpResponse.json([])),
+    );
     renderAppAt("/c/7");
     expect(await screen.findByText("Aucun modèle disponible")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeDisabled();
+    expect(await screen.findByRole("region", { name: "Ajoute un fournisseur pour commencer" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
   });
 });
 
@@ -338,7 +342,7 @@ describe("new conversation", () => {
     await user.type(screen.getByRole("textbox", { name: "Message" }), "bonjour{Enter}");
 
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/c/42"));
-    expect(created).toEqual({ title: "bonjour", auto_title: true }); // step 26: titled by the model
+    expect(created).toEqual({ title: "bonjour", auto_title: true, workspace_id: PERSONAL.id }); // step 26: titled by the model
     expect(await screen.findByText("Écho : bonjour")).toBeInTheDocument();
     expect(posted).toBe(true);
   });

@@ -45,9 +45,9 @@ function settingsBackend(
 }
 
 async function openSettings(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole("button", { name: /^Modèle : fake-echo/ });
-  await user.click(screen.getByRole("button", { name: "Réglages du modèle" }));
-  return screen.findByRole("dialog", { name: "Réglages de fake-echo" });
+  await user.click(await screen.findByRole("button", { name: /^Modèle : fake-echo/ }));
+  await user.click(await screen.findByRole("button", { name: /^Personnaliser fake-echo…/ }));
+  return screen.findByRole("dialog", { name: "Personnaliser fake-echo" });
 }
 
 describe("quick settings of the chosen model", () => {
@@ -145,7 +145,8 @@ describe("Administration > Modèles", () => {
     const user = userEvent.setup();
     const backend = adminBackend();
     renderAppAt("/admin/models?model=2%3A%3AQwen3.6-35B-A3B");
-    expect(await screen.findByRole("link", { name: "Modèles" })).toHaveAttribute("aria-current", "page");
+    const tabs = within(await screen.findByRole("navigation", { name: "Modèles" }));
+    expect(tabs.getByRole("link", { name: "Modèles" })).toHaveAttribute("aria-current", "page");
     // The library: one section per provider, the model asked for opened on the right.
     const qwenGroup = await screen.findByRole("region", { name: "Qwen 35B" });
     const qwen = within(qwenGroup).getByRole("button", { name: /^Qwen3\.6-35B-A3B/ });
@@ -183,6 +184,9 @@ describe("Administration > Modèles", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Revenir aux valeurs du serveur" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("effacés, pour tous");
+    expect(backend.saved).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Effacer les réglages" }));
     await waitFor(() => expect(backend.saved).toHaveLength(2));
     expect(backend.saved[1]).toEqual({ provider_id: 2, model_id: "Qwen3.6-35B-A3B", ...EMPTY });
     expect(context).toHaveValue("");

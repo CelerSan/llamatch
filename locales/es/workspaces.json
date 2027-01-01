@@ -1,0 +1,97 @@
+{
+  "switcher": {
+    "label": "Espacio de trabajo: {{name}}",
+    "menu": "Cambiar de espacio de trabajo",
+    "settings": "Ajustes del espacio de trabajo",
+    "new": "Nuevo espacio de trabajo"
+  },
+  "new": {
+    "title": "Nuevo espacio de trabajo",
+    "description": "Un espacio separado, con sus propias conversaciones y ajustes.",
+    "create": "Crear"
+  },
+  "fields": {
+    "name": "Nombre",
+    "icon": "Icono",
+    "instructions": "Instrucciones compartidas",
+    "instructions_hint": "Se dan al modelo en todas las conversaciones de este espacio de trabajo, ya empezadas o no.",
+    "instructions_placeholder": "Por ejemplo: responde siempre en Python.",
+    "model": "Modelo predeterminado",
+    "model_hint": "Elegido en sus nuevas conversaciones; puedes cambiarlo en cualquier momento.",
+    "model_none": "Ninguno (último modelo usado)",
+    "model_missing": "{{model}} (no disponible)",
+    "persona": "Persona predeterminada",
+    "persona_hint": "Responde en sus nuevas conversaciones, con su propio modelo.",
+    "persona_none": "Ninguna (solo el modelo)"
+  },
+  "icons": {
+    "folder": "Carpeta",
+    "user": "Persona",
+    "house": "Casa",
+    "briefcase": "Maletín",
+    "code": "Código",
+    "wrench": "Herramienta",
+    "flask-conical": "Laboratorio",
+    "graduation-cap": "Estudios",
+    "book-open": "Libro",
+    "pen-line": "Escritura",
+    "globe": "Mundo",
+    "rocket": "Cohete",
+    "heart": "Corazón",
+    "music": "Música",
+    "camera": "Foto",
+    "gamepad-2": "Juegos"
+  },
+  "settings": {
+    "title": "Ajustes del espacio de trabajo",
+    "general": "General",
+    "general_text": "Su nombre, su icono y lo que comparten todas sus conversaciones.",
+    "saved": "Espacio de trabajo guardado",
+    "save_failed": "No se ha guardado el espacio de trabajo"
+  },
+  "switches": {
+    "title": "Panel «Herramientas» al empezar",
+    "text": "El estado de los interruptores en una conversación nueva. Se guarda al instante.",
+    "mcp_scope": "Herramientas de los servidores MCP añadidos por un administrador."
+  },
+  "tool_modes": {
+    "title": "Autorización de las herramientas",
+    "text": "Sustituye el ajuste general solo en este espacio de trabajo. Se guarda al instante.",
+    "general": "Ajuste general ({{mode}})"
+  },
+  "move": {
+    "title": "Mover la conversación",
+    "text": "Elige el espacio de trabajo para «{{title}}».",
+    "done": "Conversación movida a «{{name}}»",
+    "failed": "No se ha podido mover la conversación"
+  },
+  "delete": {
+    "section": "Eliminar este espacio de trabajo",
+    "text": "Sus conversaciones, sus documentos y las personas reservadas para él se eliminan con él, definitivamente.",
+    "last": "Es tu único espacio de trabajo: no se puede eliminar.",
+    "button": "Eliminar el espacio de trabajo",
+    "title": "¿Eliminar «{{name}}»?",
+    "confirm": "Todo lo que contiene se eliminará definitivamente:",
+    "confirm_empty": "No contiene conversaciones, documentos ni personas reservadas.",
+    "confirm_unknown": "No se ha podido contar su contenido. Todo lo que contiene se eliminará definitivamente: conversaciones, documentos y personas reservadas.",
+    "counts": {
+      "conversations_one": "{{count}} conversación y todos sus mensajes",
+      "conversations_other": "{{count}} conversaciones y todos sus mensajes",
+      "documents_one": "{{count}} documento",
+      "documents_other": "{{count}} documentos",
+      "personas_one": "{{count}} persona reservada para este espacio",
+      "personas_other": "{{count}} personas reservadas para este espacio"
+    },
+    "export_first": "Exportar primero",
+    "type_name": "Para confirmar, escribe el nombre del espacio de trabajo: {{name}}",
+    "done": "Espacio de trabajo eliminado",
+    "failed": "No se ha podido eliminar el espacio de trabajo"
+  },
+  "export": {
+    "title": "Exportar este espacio",
+    "text": "Un archivo ZIP con sus conversaciones, artefactos, documentos, personas y ajustes, sin ninguna clave API. La página «Importar» puede volver a leerlo.",
+    "button": "Exportar en ZIP",
+    "done": "Espacio exportado",
+    "failed": "No se pudo exportar el espacio"
+  }
+}

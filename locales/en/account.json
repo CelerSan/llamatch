@@ -35,7 +35,15 @@
     "close_others": "Close all other sessions",
     "unknown_browser": "Unknown browser",
     "browser_on": "{{browser}} on {{system}}",
-    "browser_generic": "Browser on {{system}}"
+    "browser_generic": "Browser on {{system}}",
+    "confirm": {
+      "one_title": "Close this session?",
+      "one_text": "“{{device}}” will be logged out: the password will be needed to log in again there.",
+      "one_yes": "Close the session",
+      "others_title": "Close all other sessions?",
+      "others_text": "All your other devices will be logged out. This one stays logged in.",
+      "others_yes": "Close the sessions"
+    }
   },
   "language": {
     "title": "Language",
@@ -44,5 +52,11 @@
     "automatic": "Automatic",
     "description": "The language of the menus, the messages and the server's answers.",
     "save_failed": "The language was not saved"
+  },
+  "dictation": {
+    "title": "Dictation",
+    "description": "The microphone button of the message field writes what you say. You can read it over before sending.",
+    "auto_send": "Send the message as soon as dictation ends",
+    "save_failed": "The dictation setting was not saved"
   }
 }

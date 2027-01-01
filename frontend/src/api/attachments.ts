@@ -80,7 +80,7 @@ export type UploadModel = { provider_id: number; model_id: string } | null | und
 
 export const attachmentUrl = (id: number) => `/api/attachments/${id}`;
 
-function readAsDataUrl(file: File): Promise<string> {
+export function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

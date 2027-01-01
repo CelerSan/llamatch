@@ -16,12 +16,27 @@ export interface ToolInfo {
   mode: ToolMode;
 }
 
+/** What a workspace or a persona decides about the tools (step 60). */
+export interface ToolRules {
+  /** The only tools offered; null: all of them. */
+  allowed_tools: string[] | null;
+  /** Modes that replace those decided above it. */
+  tool_modes: Record<string, ToolMode>;
+}
+
+/** Whether a tool is offered to the model: allowed by the workspace and by the persona. */
+export const isOffered = (name: string, rules: (ToolRules | null | undefined)[]) =>
+  rules.every(
+    (r) =>
+      !r || ((r.allowed_tools?.includes(name) ?? true) && r.tool_modes[name] !== "forbidden"),
+  );
+
 export const TOOLS_KEY = ["admin", "tools"];
 export const USABLE_TOOLS_KEY = ["tools"];
 
-/** The tools a model can be given (not forbidden): for the user's quick settings. */
+/** The tools a model can be given (not forbidden), with their general mode. */
 export const listUsableTools = () =>
-  apiRequest<Omit<ToolInfo, "mode">[]>("/tools");
+  apiRequest<ToolInfo[]>("/tools");
 
 export const listTools = () => apiRequest<ToolInfo[]>("/admin/tools");
 

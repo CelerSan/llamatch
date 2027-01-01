@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlmodel import Session
 
 from llamatch.models import Artifact, ArtifactVersion, Conversation, Message, Provider
+from llamatch.workspaces import default_workspace
 
 START = datetime(2026, 11, 20, 9, 0, tzinfo=UTC)
 EXPORTED_AT = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
@@ -21,7 +22,11 @@ def build_reference(db: Session, user_id: int) -> Conversation:
     db.add(provider)
     db.flush()
     conversation = Conversation(
-        user_id=user_id, title="Compter : un, deux… trois !", created_at=START, updated_at=START
+        user_id=user_id,
+        workspace_id=default_workspace(db, user_id).id,
+        title="Compter : un, deux… trois !",
+        created_at=START,
+        updated_at=START,
     )
     db.add(conversation)
     db.flush()

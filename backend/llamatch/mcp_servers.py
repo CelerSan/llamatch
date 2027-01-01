@@ -4,7 +4,7 @@ error journal, and the import of a `mcpServers` configuration (Claude Desktop fo
 A server's tools are offered to the model as `mcp_<server>_<tool>` (OpenAI names: letters,
 digits, _ and -, 64 characters at most). They follow the approval modes of step 32b
 (« sur confirmation » by default) and run only in conversations whose « Outils MCP » switch is
-on. Only HTTP servers are used here; stdio servers (`command`) are kept for step 59."""
+on. Only HTTP servers are used here; stdio servers (`command`) are kept but not supported."""
 
 import json
 import re

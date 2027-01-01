@@ -1,5 +1,6 @@
 /** Single entry point for every call to the Llamatch API. */
 import i18n, { currentLanguage } from "../i18n/index.ts";
+import { suspectServer } from "./serverLink.ts";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -11,8 +12,8 @@ export class ApiError extends Error {
   }
 }
 
-export interface ApiRequestInit extends Omit<RequestInit, "body"> {
-  /** Sent as JSON. */
+export interface ApiRequestInit extends RequestInit {
+  /** Sent as JSON, instead of `body`. */
   json?: unknown;
   /** Do not announce a 401 to the app (used by login and the initial "who am I" call). */
   ignoreUnauthorized?: boolean;
@@ -37,8 +38,9 @@ export function languageHeader(): Record<string, string> {
   return { "Accept-Language": currentLanguage() };
 }
 
-/** The error for a server that cannot be reached. */
+/** The error for a server that cannot be reached (which is then checked). */
 export function unreachable(): ApiError {
+  void suspectServer();
   return new ApiError(0, i18n.t("common:errors.unreachable"));
 }
 
@@ -62,7 +64,9 @@ export async function errorFromResponse(
     const body = (await response.json()) as { detail?: unknown };
     message = detailMessage(body.detail) ?? message;
   } catch {
-    // Body is not JSON: keep the generic message.
+    // Body is not JSON: keep the generic message. Written by a proxy, not by Llamatch, when it
+    // is a server error.
+    if (response.status >= 500) void suspectServer();
   }
   if (response.status === 401 && !ignoreUnauthorized) {
     unauthorizedListeners.forEach((listener) => listener());
@@ -75,7 +79,7 @@ export async function errorFromResponse(
  * Throws an ApiError for network failures (status 0) and non-2xx responses.
  */
 export async function apiRequest<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
-  const { json, headers, ignoreUnauthorized, ...rest } = init;
+  const { json, body, headers, ignoreUnauthorized, ...rest } = init;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -87,7 +91,7 @@ export async function apiRequest<T>(path: string, init: ApiRequestInit = {}): Pr
         ...(json === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: json === undefined ? body : JSON.stringify(json),
     });
   } catch {
     throw unreachable();

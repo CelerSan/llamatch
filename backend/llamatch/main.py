@@ -19,16 +19,24 @@ from llamatch.api import artifacts as artifacts_api
 from llamatch.api import attachments as attachments_api
 from llamatch.api import auth as auth_api
 from llamatch.api import chat as chat_api
+from llamatch.api import commands as commands_api
 from llamatch.api import conversations as conversations_api
+from llamatch.api import documents as documents_api
+from llamatch.api import embeddings as embeddings_api
+from llamatch.api import imports as imports_api
 from llamatch.api import mcp as mcp_api
 from llamatch.api import model_settings as model_settings_api
 from llamatch.api import models as models_api
+from llamatch.api import personas as personas_api
 from llamatch.api import preferences as preferences_api
 from llamatch.api import providers as providers_api
+from llamatch.api import search as search_api
 from llamatch.api import setup as setup_api
+from llamatch.api import stt as stt_api
 from llamatch.api import tools as tools_api
 from llamatch.api import transcription as transcription_api
 from llamatch.api import tts as tts_api
+from llamatch.api import workspaces as workspaces_api
 from llamatch.artifact_checks import ChecksBroker
 from llamatch.attachments import remove_unused_files
 from llamatch.auth import LoginRateLimiter, OriginCheckMiddleware, current_session
@@ -36,11 +44,15 @@ from llamatch.config import get_settings
 from llamatch.crypto import SecretBox, load_or_create_key
 from llamatch.db import check_database, make_engine, run_migrations
 from llamatch.docs import install_docs
+from llamatch.documents import DocumentWorker, remove_unused_documents
+from llamatch.embedding_models import ModelDownloads
 from llamatch.frontend import install_frontend
 from llamatch.http_security import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from llamatch.i18n import LanguageMiddleware
+from llamatch.imports import remove_old_work_folders
 from llamatch.llm.catalog import ModelCatalog
 from llamatch.logging_config import setup_logging
+from llamatch.personas import remove_unused_avatars
 from llamatch.tls import trusted_proxies
 from llamatch.tools.approval import ApprovalBroker
 
@@ -64,7 +76,13 @@ protected_api.include_router(admin_api.router)
 protected_api.include_router(providers_api.router)
 protected_api.include_router(models_api.router)
 protected_api.include_router(models_api.admin_router)
+protected_api.include_router(workspaces_api.router)
+protected_api.include_router(documents_api.workspace_router)
+protected_api.include_router(documents_api.router)
+protected_api.include_router(personas_api.router)
+protected_api.include_router(commands_api.router)
 protected_api.include_router(conversations_api.router)
+protected_api.include_router(search_api.router)
 protected_api.include_router(chat_api.router)
 protected_api.include_router(chat_api.messages_router)
 protected_api.include_router(model_settings_api.admin_router)
@@ -74,6 +92,9 @@ protected_api.include_router(attachments_api.router)
 protected_api.include_router(tts_api.router)
 protected_api.include_router(tts_api.admin_router)
 protected_api.include_router(transcription_api.admin_router)
+protected_api.include_router(stt_api.router)
+protected_api.include_router(imports_api.router)
+protected_api.include_router(embeddings_api.router)
 protected_api.include_router(transcription_api.video_router)
 protected_api.include_router(tools_api.router)
 protected_api.include_router(tools_api.catalog_router)
@@ -94,12 +115,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.secret_box = SecretBox(load_or_create_key(settings.data_dir))
     with Session(engine) as db:
         remove_unused_files(db)  # images of deleted conversations or accounts
+        remove_unused_avatars(db)
+        remove_unused_documents(db)
+        remove_old_work_folders()
         # No account yet: the code that the first-run setup asks for (step 33b), in the log.
         app.state.setup_code = setup_api.prepare_setup_code(db)
+    app.state.embedding_downloads.clean()
+    app.state.documents.start(engine, app.state.secret_box, app.state.model_catalog.transport)
     logger.info("Llamatch backend %s ready (data: %s)", __version__, settings.data_dir)
     try:
         yield
     finally:
+        await app.state.embedding_downloads.stop()
+        await app.state.documents.stop()
         engine.dispose()
 
 
@@ -122,6 +150,8 @@ def create_app() -> FastAPI:
     # Shared model-list cache; tests replace its transport to reach the in-memory fake LLM.
     app.state.model_catalog = ModelCatalog()
     app.state.approvals = ApprovalBroker()  # tool calls waiting for the user (step 32b)
+    app.state.embedding_downloads = ModelDownloads()
+    app.state.documents = DocumentWorker()  # files and web pages being read (step 44)
     app.state.artifact_checks = ChecksBroker()  # Mermaid checked by the browser (step 36b)
     app.add_middleware(OriginCheckMiddleware)
     # Step 33b: bodies too big refused before being read; security headers on every

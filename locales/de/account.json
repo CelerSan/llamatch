@@ -35,7 +35,15 @@
     "close_others": "Alle anderen Sitzungen beenden",
     "unknown_browser": "Unbekannter Browser",
     "browser_on": "{{browser}} unter {{system}}",
-    "browser_generic": "Browser unter {{system}}"
+    "browser_generic": "Browser unter {{system}}",
+    "confirm": {
+      "one_title": "Diese Sitzung beenden?",
+      "one_text": "„{{device}}“ wird abgemeldet: Dort ist eine neue Anmeldung mit dem Passwort nötig.",
+      "one_yes": "Sitzung beenden",
+      "others_title": "Alle anderen Sitzungen beenden?",
+      "others_text": "Alle deine anderen Geräte werden abgemeldet. Dieses bleibt angemeldet.",
+      "others_yes": "Sitzungen beenden"
+    }
   },
   "language": {
     "title": "Sprache",
@@ -44,5 +52,11 @@
     "automatic": "Automatisch",
     "description": "Die Sprache der Menüs, der Meldungen und der Antworten des Servers.",
     "save_failed": "Die Sprache wurde nicht gespeichert"
+  },
+  "dictation": {
+    "title": "Diktat",
+    "description": "Die Mikrofontaste im Nachrichtenfeld schreibt, was du sagst. Du kannst es vor dem Senden durchlesen.",
+    "auto_send": "Nachricht nach dem Diktat sofort senden",
+    "save_failed": "Die Diktateinstellung wurde nicht gespeichert"
   }
 }

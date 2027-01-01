@@ -7,6 +7,7 @@ import {
   setTranscription,
   type TranscriptionSettings,
 } from "../../api/transcription.ts";
+import { dictationKey } from "../../api/stt.ts";
 import { Mic } from "lucide-react";
 import Badge from "../../components/ui/Badge.tsx";
 import Button from "../../components/ui/Button.tsx";
@@ -33,8 +34,8 @@ function formOf(saved: TranscriptionSettings): Form {
   return { engine, local_model, language, api_base_url, api_model, api_key: "", removeKey: false };
 }
 
-/** Administration > Audio et vidéo: how audio recordings sent with a message are turned into text.
- * Each model can choose otherwise (Administration > Modèles). */
+/** Administration > Audio et vidéo: how audio recordings sent with a message, and dictation
+ * (step 65), are turned into text. Each model can choose otherwise for files (Administration > Modèles). */
 export default function TranscriptionSection() {
   const { t } = useTranslation(["admin", "common"]);
   const saved = useQuery({ queryKey: KEY, queryFn: getTranscription });
@@ -65,6 +66,7 @@ function TranscriptionForm({ saved }: { saved: TranscriptionSettings }) {
       });
       setForm(formOf(result));
       queryClient.setQueryData(KEY, result);
+      void queryClient.invalidateQueries({ queryKey: dictationKey }); // the microphone button
       notify({ title: t("transcription.saved"), tone: "success" });
     } catch (error) {
       notify({

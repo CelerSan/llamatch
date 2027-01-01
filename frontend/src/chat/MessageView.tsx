@@ -1,18 +1,22 @@
 import { useTranslation } from "react-i18next";
 import { CircleAlert, TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { attachmentUrl, thumbnailUrl } from "../api/attachments.ts";
+import { useRef, useState } from "react";
+import { type Attachment, attachmentUrl, thumbnailUrl } from "../api/attachments.ts";
+import { messageCommand } from "../api/commands.ts";
 import { toolRounds, type TruncatedFile } from "../api/chat.ts";
 import type { Message } from "../api/conversations.ts";
+import CommandMessage from "../commands/CommandMessage.tsx";
 import Badge from "../components/ui/Badge.tsx";
 import Spinner from "../components/ui/Spinner.tsx";
 import AttachmentCard from "./AttachmentCard.tsx";
+import { sourcesOf } from "./citations.ts";
 import EditBox from "./EditBox.tsx";
 import { formatTokens } from "./fileBudget.ts";
 import { withoutReferences } from "../api/artifacts.ts";
 import { withoutVisuals } from "../artifacts/visualText.ts";
 import { AnswerCardsContext, savedChecks } from "../cards/answerCards.ts";
 import { cardsOf, withoutCards } from "../cards/cardData.ts";
+import { CitedDocuments, ConsultedDocuments, SourcesProvider } from "./AnswerSources.tsx";
 import AnswerText from "./AnswerText.tsx";
 import {
   ArtifactProblemsContext,
@@ -21,10 +25,7 @@ import {
 import ArtifactCard from "./ArtifactCard.tsx";
 import { useArtifacts } from "./artifactsContext.ts";
 import { writingArtifact } from "./writingArtifact.ts";
-import MessageActions from "./MessageActions.tsx";
-import MessageStats from "./MessageStats.tsx";
-import { readingStats, writingStats } from "./messageStats.ts";
-import ModelChip from "./ModelChip.tsx";
+import { AnswerActions, QuestionActions } from "./MessageActions.tsx";
 import ReasoningBlock from "./ReasoningBlock.tsx";
 import ToolCallsBlock from "./ToolCallsBlock.tsx";
 import { useSpeech } from "./useSpeech.ts";
@@ -32,26 +33,26 @@ import VariantNav from "./VariantNav.tsx";
 
 type MessageViewProps = {
   message: Message;
-  /** For a user message: the answer that follows it (gives the reading figures). */
-  answer?: Message;
+  /** The last of the thread: its actions are always shown. */
+  last?: boolean;
   /** Shows another variant of this message (its latest continuation). */
   onSelectVariant?: (messageId: number) => void;
-  /** Writes a new variant of this answer (also used by "retry" on the question before it). */
+  /** Writes a new variant of this answer. */
   onRegenerate?: (message: Message) => void;
   /** Sends an edited version of this question (a new branch). */
-  onEdit?: (message: Message, text: string) => void;
+  onEdit?: (message: Message, text: string, attachments: Attachment[]) => void;
   /** Copies the branch down to this message into a new conversation. */
   onDuplicate?: (messageId: number) => void;
   /** An answer is being written: variants and regeneration wait. */
   busy?: boolean;
 };
 
-/** One message of the thread. The user's: a bubble on the right, with how the model read it.
- * The assistant's: its reasoning (foldable), its text across the reading column, the model and
- * how it wrote it. Both end with their action buttons. Answers are rendered as Markdown. */
+/** One message of the thread. The user's: a bubble on the right. The assistant's: its reasoning
+ * (foldable) and its text across the reading column. Both end with their action buttons; the
+ * model and the figures are in the "…" menu of the answer. Answers are rendered as Markdown. */
 export default function MessageView({
   message,
-  answer,
+  last = false,
   onSelectVariant,
   onRegenerate,
   onEdit,
@@ -64,6 +65,7 @@ export default function MessageView({
       ? () => onDuplicate(message.id)
       : undefined;
   const [editing, setEditing] = useState(false);
+  const editRef = useRef<HTMLButtonElement>(null);
   const artifacts = useArtifacts();
   // Read aloud and copied without the artifact references (step 34): their title instead.
   const plainText =
@@ -88,17 +90,22 @@ export default function MessageView({
         <div className="flex flex-col items-end" data-role="user-message">
           <EditBox
             initial={message.content}
-            onCancel={() => setEditing(false)}
-            onSend={(text) => {
+            attachments={message.attachments}
+            onCancel={() => {
               setEditing(false);
-              onEdit(message, text);
+              requestAnimationFrame(() => editRef.current?.focus());
+            }}
+            onSend={(text, attachments) => {
+              setEditing(false);
+              onEdit(message, text, attachments);
             }}
           />
         </div>
       );
     }
+    const command = messageCommand(message.metadata); // step 62
     return (
-      <div className="flex flex-col items-end gap-2" data-role="user-message">
+      <div className="group/message flex flex-col items-end gap-1" data-role="user-message">
         {message.attachments.length > 0 && (
           <ul
             className="flex max-w-[85%] flex-wrap justify-end gap-2"
@@ -122,30 +129,19 @@ export default function MessageView({
             className="max-w-[85%] rounded-xl bg-surface-hover px-4 py-2 whitespace-pre-wrap text-fg"
             data-role="user"
           >
-            {message.content}
+            {command ? (
+              <CommandMessage command={command} content={message.content} />
+            ) : (
+              message.content
+            )}
           </div>
         )}
-        <MessageStats stats={readingStats(answer)} />
-        <div className="flex items-center gap-1">
-          {variants}
-          <MessageActions
-            text={message.content}
-            role="user"
-            onEdit={
-              onEdit && !busy && message.id > 0
-                ? () => setEditing(true)
-                : undefined
-            }
-            onRetry={
-              onRegenerate &&
-              !busy &&
-              answer?.role === "assistant" &&
-              answer.id > 0
-                ? () => onRegenerate(answer)
-                : undefined
-            }
-          />
-        </div>
+        <QuestionActions
+          text={message.content}
+          onEdit={onEdit && !busy && message.id > 0 ? () => setEditing(true) : undefined}
+          editRef={editRef}
+          versions={variants}
+        />
       </div>
     );
   }
@@ -173,11 +169,14 @@ export default function MessageView({
     checks: savedChecks(message.metadata),
   };
   const problems = problemsOf(message.metadata);
+  const sources = sourcesOf(message.metadata); // step 48
+  const documentsError =
+    typeof message.metadata.documents_error === "string" ? message.metadata.documents_error : null;
   const writing =
     message.status === "streaming" ? writingArtifact(message.metadata) : null;
   return (
     <article
-      className="space-y-3"
+      className="group/message space-y-3"
       data-role="assistant"
       aria-label={t("message.answer")}
     >
@@ -218,6 +217,8 @@ export default function MessageView({
           }
         />
       )}
+      <SourcesProvider sources={sources}>
+      <ConsultedDocuments error={documentsError} />
       <ArtifactProblemsContext.Provider value={problems}>
         <AnswerCardsContext.Provider value={answerCards}>
         {rounds.map((round, index) => (
@@ -229,6 +230,12 @@ export default function MessageView({
         {message.content && <AnswerText content={message.content} />}
         </AnswerCardsContext.Provider>
       </ArtifactProblemsContext.Provider>
+      {message.status !== "streaming" && (
+        <CitedDocuments
+          text={[...rounds.map((round) => round.content), message.content].join("\n\n")}
+        />
+      )}
+      </SourcesProvider>
       {writing && (
         <ArtifactCard
           id={writing.id}
@@ -255,36 +262,16 @@ export default function MessageView({
           </span>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {message.model && (
-          <ModelChip
-            model={message.model}
-            providerName={message.provider_name}
-          />
-        )}
-        <MessageStats stats={writingStats(message)} />
-        {message.status === "interrupted" && (
-          <Badge tone="warning">{t("message.interrupted")}</Badge>
-        )}
-      </div>
-      <div className="-ml-1.5 flex flex-wrap items-center gap-1">
-        {variants}
-        <MessageActions
-          text={plainText}
-          role="assistant"
-          onRegenerate={
-            onRegenerate && !busy && message.id > 0
-              ? () => onRegenerate(message)
-              : undefined
-          }
-          onDuplicate={duplicateHere}
-          speech={
-            message.status !== "streaming" && plainText.trim()
-              ? speech
-              : undefined
-          }
-        />
-      </div>
+      {message.status === "interrupted" && <Badge tone="warning">{t("message.interrupted")}</Badge>}
+      <AnswerActions
+        message={message}
+        text={plainText}
+        last={last}
+        onRegenerate={onRegenerate && !busy && message.id > 0 ? () => onRegenerate(message) : undefined}
+        onDuplicate={duplicateHere}
+        speech={message.status !== "streaming" && plainText.trim() ? speech : undefined}
+        versions={variants}
+      />
     </article>
   );
 }

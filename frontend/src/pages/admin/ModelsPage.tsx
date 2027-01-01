@@ -25,6 +25,7 @@ import { listTools, TOOLS_KEY } from "../../api/tools.ts";
 import ToolChecklist from "../../chat/ToolChecklist.tsx";
 import Badge from "../../components/ui/Badge.tsx";
 import Button from "../../components/ui/Button.tsx";
+import ConfirmDialog, { type Question } from "../../components/ui/ConfirmDialog.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Switch from "../../components/ui/Switch.tsx";
 import TextArea from "../../components/ui/TextArea.tsx";
@@ -192,6 +193,7 @@ function ModelForm({
       notify({ title: t("models.saved", { model: model.model_id }), tone: "success" });
     },
   });
+  const [question, setQuestion] = useState<Question | null>(null);
   const base = { provider_id: model.provider_id, model_id: model.model_id };
 
   function onSubmit(event: FormEvent) {
@@ -344,13 +346,26 @@ function ModelForm({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={reset} disabled={save.isPending}>
+        <Button
+          variant="secondary"
+          disabled={save.isPending}
+          onClick={() =>
+            setQuestion({
+              title: t("models.reset_title", { model: model.model_id }),
+              text: t("models.reset_text"),
+              yes: t("models.reset_yes"),
+              danger: true,
+              action: reset,
+            })
+          }
+        >
           {t("models.reset")}
         </Button>
         <Button type="submit" loading={save.isPending}>
           {t("common:actions.save")}
         </Button>
       </div>
+      <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
     </form>
   );
 }
@@ -449,7 +464,7 @@ export default function ModelsPage() {
   return (
     <div className="space-y-3">
       <div role="search" className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-2 ring-1 ring-border">
-        <label className="flex min-w-48 flex-1 items-center gap-2 rounded-lg border border-border-strong px-3">
+        <label className="flex min-w-48 flex-1 items-center gap-2 rounded-lg border border-border-strong px-3 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
           <Search size={14} aria-hidden className="text-fg-muted" />
           <input
             aria-label={t("models.search")}
@@ -489,7 +504,7 @@ export default function ModelsPage() {
         </label>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_26rem] 2xl:items-start">
         <div className="min-w-0 space-y-4">
           {groups.length === 0 && (
             <p className="rounded-xl bg-surface p-8 text-center text-fg-muted ring-1 ring-border">
@@ -524,7 +539,7 @@ export default function ModelsPage() {
         {selected ? (
           <aside
             aria-label={t("models.card_of", { model: selected.model_id })}
-            className="fixed inset-0 z-30 overflow-y-auto bg-surface lg:sticky lg:top-[calc(var(--admin-header,0px)+1rem)] lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-var(--admin-header,0px)-2rem)] lg:rounded-xl lg:ring-1 lg:ring-border"
+            className="fixed inset-y-0 right-0 z-30 w-full overflow-y-auto bg-surface sm:max-w-md sm:shadow-pop sm:ring-1 sm:ring-border 2xl:sticky 2xl:top-[calc(var(--admin-header,0px)+1rem)] 2xl:right-auto 2xl:bottom-auto 2xl:z-auto 2xl:max-h-[calc(100dvh-var(--admin-header,0px)-2rem)] 2xl:max-w-none 2xl:rounded-xl 2xl:shadow-none"
           >
             <ModelDrawer
               key={modelKey(selected)}
@@ -535,7 +550,7 @@ export default function ModelsPage() {
             />
           </aside>
         ) : (
-          <aside className="hidden rounded-xl bg-surface p-6 text-center text-sm text-fg-muted ring-1 ring-border lg:block">
+          <aside className="hidden rounded-xl bg-surface p-6 text-center text-sm text-fg-muted ring-1 ring-border 2xl:block">
             {t("models.choose")}
           </aside>
         )}
@@ -601,7 +616,7 @@ function ModelRow({
         </span>
         <span className="flex gap-1">
           {CAPABILITY_FILTERS.filter(({ key }) => model[key]).map(({ key, name }) => (
-            <span key={key} className="rounded bg-surface-muted px-1.5 text-[0.6875rem] font-medium text-fg-muted">
+            <span key={key} className="rounded bg-surface-muted px-1.5 text-xs font-medium text-fg-muted">
               {t(`models.filters.${name}`)}
             </span>
           ))}
@@ -689,7 +704,7 @@ function ModelDrawer({
         </p>
       )}
       <section aria-label={t("models.usage")} className="space-y-3 border-b border-border px-4 py-4">
-        <h3 className="text-[0.6875rem] font-semibold tracking-wider text-fg-muted uppercase">{t("models.usage")}</h3>
+        <h3 className="text-xs font-semibold tracking-wider text-fg-muted uppercase">{t("models.usage")}</h3>
         <Select
           label={t("models.offered_to")}
           value={model.visibility}
@@ -733,7 +748,7 @@ function ModelDrawer({
         </div>
       </section>
       <section aria-label={t("models.defaults")} className="px-4 py-4">
-        <h3 className="text-[0.6875rem] font-semibold tracking-wider text-fg-muted uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-fg-muted uppercase">
           {t("models.defaults_title")}
         </h3>
         <p className="mt-1 text-xs text-fg-muted">

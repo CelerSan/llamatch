@@ -105,7 +105,7 @@ export default function AttachmentCard({
     <div
       className={cn(
         "relative flex w-56 max-w-full items-center gap-2 rounded-lg border bg-surface p-1.5",
-        onRemove ? "pr-8" : "pr-2",
+        onRemove ? "pr-8 max-md:pr-11" : "pr-2",
         error ? "border-danger" : "border-border",
       )}
       data-testid="attachment-card"
@@ -128,7 +128,7 @@ export default function AttachmentCard({
           type="button"
           aria-label={t("files.remove", { name })}
           onClick={onRemove}
-          className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+          className="absolute top-1/2 right-1.5 max-md:right-0 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
         >
           <X size={14} aria-hidden />
         </button>

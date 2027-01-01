@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ArtifactDetail, ArtifactSummary } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
 import { mermaidError } from "../src/artifacts/browserCheck.ts";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, PLUS } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-12-09T10:00:00Z";
@@ -142,7 +142,7 @@ describe("« Corriger automatiquement » switch (step 36b)", () => {
     const state = backend([], { autofix_enabled: false });
     renderAppAt("/c/7");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Corriger automatiquement" });
     await waitFor(() => expect(toggle).not.toBeChecked());
     await user.click(toggle);

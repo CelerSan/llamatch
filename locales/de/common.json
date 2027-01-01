@@ -22,7 +22,14 @@
     "send": "Senden",
     "copy": "Kopieren",
     "copied": "Kopiert",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "retry": "Erneut versuchen"
+  },
+  "unsaved": {
+    "title": "Nicht gespeicherte Änderungen",
+    "text": "Was du geschrieben hast, geht verloren, wenn du ohne Speichern fortfährst.",
+    "stay": "Weiter bearbeiten",
+    "leave": "Nicht speichern"
   },
   "loading": "Wird geladen…",
   "password": {
@@ -39,7 +46,8 @@
   "server": {
     "loading": "Verbindung zum Server…",
     "connected": "Server verbunden",
-    "unreachable": "Server nicht erreichbar"
+    "unreachable": "Server nicht erreichbar",
+    "down": "Server nicht erreichbar, neuer Versuch…"
   },
   "notifications": {
     "label": "Benachrichtigung",
@@ -53,6 +61,7 @@
     "bytes": "{{value}} B",
     "kilobytes": "{{value}} KB",
     "megabytes": "{{value}} MB",
+    "gigabytes": "{{value}} GB",
     "tokens_per_second": "{{value}} t/s",
     "read_speed": "{{value}} Tokens/s"
   }

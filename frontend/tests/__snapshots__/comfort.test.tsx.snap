@@ -5,19 +5,19 @@ exports[`snapshots in both themes > buttons and badges, dark theme 1`] = `
   data-theme="dark"
 >
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Envoyer
   </button>
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border-strong bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Annuler
   </button>
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Supprimer
@@ -40,19 +40,19 @@ exports[`snapshots in both themes > buttons and badges, light theme 1`] = `
   data-theme="light"
 >
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-accent text-accent-fg hover:bg-accent-hover h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Envoyer
   </button>
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border-strong bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 border border-border bg-surface text-fg hover:bg-surface-hover h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Annuler
   </button>
   <button
-    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm"
+    class="inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 bg-danger text-surface hover:opacity-90 h-10 gap-2 px-4 text-sm max-md:h-11"
     type="button"
   >
     Supprimer

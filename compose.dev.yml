@@ -44,6 +44,8 @@ services:
         GID: "${GID:-1000}"
         # Whisper model put in the image for local speech-to-text ("none": no local model).
         WHISPER_MODEL: "${WHISPER_MODEL:-small}"
+        # Embedding model to search the documents ("none": no local model).
+        EMBEDDING_MODEL: "${EMBEDDING_MODEL:-multilingual-e5-small}"
     user: "${UID:-1000}:${GID:-1000}"
     network_mode: host
     env_file:

@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { MAX_FILE_MB } from "../api/attachments.ts";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Network, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { artifactKeys, listArtifacts } from "../api/artifacts.ts";
 import { ApiError } from "../api/client.ts";
 import {
@@ -15,31 +15,45 @@ import {
   selectBranch,
 } from "../api/conversations.ts";
 import ArtifactPanel from "../chat/ArtifactPanel.tsx";
+import { useAuth } from "../auth/AuthContext.ts";
+import { draftKey } from "../chat/messageDrafts.ts";
+import { CONVERSATION_MIN, PANEL_DEFAULT, TREE_WIDTH } from "../chat/artifactPanelWidth.ts";
+import { useSidebarRoom } from "../layout/sidebarRoom.ts";
+import { useConfirmLeave } from "../unsaved/unsavedContext.ts";
 import { ArtifactPanelContext, type ArtifactPanelState } from "../chat/artifactPanelContext.ts";
 import { ArtifactsContext } from "../chat/artifactsContext.ts";
 import { type VisualControl, VisualContext } from "../chat/visualContext.ts";
 import { useChatStreams, useLiveAnswer } from "../chat/chatStreamsContext.ts";
+import { useCommands } from "../commands/useCommands.ts";
+import { useDictationStatus } from "../dictation/useDictationStatus.ts";
 import Composer, { type ComposerHandle } from "../chat/Composer.tsx";
 import DropZone from "../chat/DropZone.tsx";
 import { withLiveAnswer } from "../chat/liveMessages.ts";
 import MessageView from "../chat/MessageView.tsx";
+import NoModelCard from "../chat/NoModelCard.tsx";
 import { imageWarning, useModelChoice, videoWarning } from "../chat/modelChoice.ts";
-import ModelPicker from "../chat/ModelPicker.tsx";
+import ConversationHeader from "../chat/ConversationHeader.tsx";
+import { useDocumentsAvailable } from "../documents/useDocumentsAvailable.ts";
 import { useMcpAvailable } from "../chat/mcpAvailable.ts";
-import ToolsButton from "../chat/ToolsButton.tsx";
+import PlusMenu from "../chat/PlusMenu.tsx";
+import { defaultSwitches, type Switches } from "../chat/switches.ts";
 import ReasoningPicker, { type ReasoningLevel } from "../chat/ReasoningPicker.tsx";
-import ModelSettingsButton from "../chat/ModelSettingsButton.tsx";
 import TreePanel from "../chat/TreePanel.tsx";
-import IconButton from "../components/ui/IconButton.tsx";
+import { cn } from "../components/ui/cn.ts";
 import Spinner from "../components/ui/Spinner.tsx";
 import { useToast } from "../components/ui/toastContext.ts";
 import type { Attachment } from "../api/attachments.ts";
+import { conversationPath, homePath } from "../workspaces/paths.ts";
+import { useWorkspaces } from "../workspaces/workspacesContext.ts";
 
 
 /** Distance (px) from the bottom under which the thread follows the answer being written. */
 const FOLLOW_MARGIN = 80;
 
-/** An existing conversation (/c/:conversationId). Each conversation gets a fresh view, so a
+/** Time (ms) a message found by the search stays outlined. */
+const FOUND_TIME = 2500;
+
+/** An existing conversation (/w/:workspaceId/c/:conversationId). Each conversation gets a fresh view, so a
  * model chosen in one is not carried over to another. */
 export default function ConversationPage() {
   const { conversationId } = useParams();
@@ -56,30 +70,27 @@ function ConversationView({ id }: { id: string }) {
   const notify = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<ComposerHandle>(null);
-  // « Outils MCP » (step 32c): the conversation's saved choice until the user flips it; sent
-  // (and saved) with the next message.
+  const { user } = useAuth();
+  const commands = useCommands();
+  const dictationStatus = useDictationStatus();
   const mcpAvailable = useMcpAvailable();
-  const [mcpChoice, setMcpTools] = useState<boolean | null>(null);
+  // The switches of the menu « + »: what the user flipped here, sent (and saved) with the next
+  // message; the others show the conversation's saved choice.
+  const [flipped, setFlipped] = useState<Partial<Switches>>({});
   // Reasoning level (step 32d): the conversation's saved level until the user changes it.
   const [levelChoice, setLevel] = useState<ReasoningLevel | null>(null);
-  // « Artefacts » switch (step 34): the conversation's saved choice until the user changes it.
-  const [artifactsChoice, setArtifacts] = useState<boolean | null>(null);
-  // « Visuels » switch (step 36a): the same.
-  const [visualsChoice, setVisuals] = useState<boolean | null>(null);
-  const [cardsChoice, setCards] = useState<boolean | null>(null);
-  // « Corriger automatiquement » switch (step 36b): the same.
-  const [autofixChoice, setAutofix] = useState<boolean | null>(null);
   // Artifact shown in the side panel (step 35), for this conversation only.
   const [panel, setPanel] = useState<(ArtifactPanelState & { conversation: string }) | null>(null);
   const shownArtifact = panel?.conversation === id ? panel : null;
+  const confirmLeave = useConfirmLeave();
   const panelControl = useMemo(
     () => ({
       shown: shownArtifact,
       open: (artifactId: string, version: number | null) =>
-        setPanel({ conversation: id, id: artifactId, version }),
+        confirmLeave(() => setPanel({ conversation: id, id: artifactId, version })),
       ask: (artifactId: string) => composerRef.current?.mention(`@${artifactId}`),
     }),
-    [shownArtifact, id],
+    [shownArtifact, id, confirmLeave],
   );
   const followRef = useRef(true); // follow the end unless the user scrolled up
   const query = useQuery({
@@ -109,7 +120,10 @@ function ConversationView({ id }: { id: string }) {
     query.data?.last_provider_id != null && query.data.last_model
       ? { provider_id: query.data.last_provider_id, model_id: query.data.last_model }
       : null;
-  const choice = useModelChoice(lastModel);
+  const choice = useModelChoice(lastModel, null, {
+    personaId: query.data?.persona_id,
+    workspaceId: query.data?.workspace_id,
+  });
   const messages = withLiveAnswer(query.data?.messages ?? [], live);
   const streaming = live?.status === "streaming";
   const queryClient = useQueryClient();
@@ -121,14 +135,25 @@ function ConversationView({ id }: { id: string }) {
   });
 
   const navigate = useNavigate();
+  const { workspaceId } = useParams();
+  const { active, workspaces } = useWorkspaces();
+  // The address always names the workspace the conversation is in (step 41): short or old
+  // addresses are completed, and the page follows a conversation that was just moved.
+  const ownWorkspace = query.data?.workspace_id;
+  useEffect(() => {
+    if (ownWorkspace && ownWorkspace !== workspaceId)
+      void navigate(conversationPath(ownWorkspace, id), { replace: true });
+  }, [ownWorkspace, workspaceId, id, navigate]);
   const [treeOpen, setTreeOpen] = useState(false);
+  const treeWidth = treeOpen ? TREE_WIDTH : 0;
+  useSidebarRoom(shownArtifact ? CONVERSATION_MIN + PANEL_DEFAULT + treeWidth : 0);
   const duplicate = useMutation({
     mutationFn: (messageId: number) => duplicateConversation(id, messageId),
     onSuccess: (copy) => {
       queryClient.setQueryData(conversationKeys.detail(copy.id), copy);
       void queryClient.invalidateQueries({ queryKey: conversationKeys.list, exact: true });
       notify({ title: t("page.copy_created"), description: copy.title, tone: "success" });
-      navigate(`/c/${copy.id}`);
+      navigate(conversationPath(copy.workspace_id ?? workspaceId, copy.id));
     },
     onError: (error: Error) =>
       notify({ title: t("page.copy_failed"), description: error.message, tone: "error" }),
@@ -136,35 +161,48 @@ function ConversationView({ id }: { id: string }) {
   const activeIds = new Set((query.data?.messages ?? []).map((m) => m.id));
   const busy = !!live || switchVariant.isPending || duplicate.isPending;
 
-  const mcpTools = mcpChoice ?? query.data?.mcp_enabled ?? false;
   const level: ReasoningLevel = levelChoice ?? query.data?.reasoning_level ?? "auto";
   const closePanel = useCallback(() => setPanel(null), []);
-  const artifactsOn = artifactsChoice ?? query.data?.artifacts_enabled ?? true;
-  const visualsOn = visualsChoice ?? query.data?.visuals_enabled ?? true;
-  const cardsOn = cardsChoice ?? query.data?.cards_enabled ?? true;
-  const autofixOn = autofixChoice ?? query.data?.autofix_enabled ?? true;
-  function mcpField(): {
+  const documentsAvailable = useDocumentsAvailable(query.data?.workspace_id);
+  const workspace = workspaces.find((w) => w.id === ownWorkspace);
+  const defaults = defaultSwitches(workspace);
+  const switches: Switches = query.data
+    ? {
+        mcp: query.data.mcp_enabled ?? false,
+        artifacts: query.data.artifacts_enabled ?? true,
+        visuals: query.data.visuals_enabled ?? true,
+        cards: query.data.cards_enabled ?? true,
+        documents: query.data.documents_enabled ?? true,
+        autofix: query.data.autofix_enabled ?? true,
+        ...flipped,
+      }
+    : { ...defaults, ...flipped };
+  function sharedFields(): {
+    persona_id?: string | null;
     mcp_tools?: boolean;
     reasoning_level?: ReasoningLevel;
     artifacts?: boolean;
     visuals?: boolean;
     cards?: boolean;
+    documents?: boolean;
     autofix?: boolean;
     open_artifact?: string;
   } {
     return {
-      ...(mcpAvailable ? { mcp_tools: mcpTools } : {}),
+      ...choice.personaField, // step 42
+      ...(mcpAvailable ? { mcp_tools: switches.mcp } : {}),
       ...(levelChoice !== null ? { reasoning_level: levelChoice } : {}),
-      ...(artifactsChoice !== null ? { artifacts: artifactsChoice } : {}),
-      ...(visualsChoice !== null ? { visuals: visualsChoice } : {}),
-      ...(cardsChoice !== null ? { cards: cardsChoice } : {}),
-      ...(autofixChoice !== null ? { autofix: autofixChoice } : {}),
+      artifacts: flipped.artifacts,
+      visuals: flipped.visuals,
+      cards: flipped.cards,
+      documents: flipped.documents,
+      autofix: flipped.autofix,
       // Step 38: the model gets the latest version of the artifact open in the panel.
       ...(shownArtifact ? { open_artifact: shownArtifact.id } : {}),
     };
   }
 
-  function edit(message: Message, text: string) {
+  function edit(message: Message, text: string, attachments: Attachment[]) {
     const model = choice.selected;
     if (!model) {
       notify({ title: t("page.choose_model_first"), tone: "error" });
@@ -176,13 +214,15 @@ function ConversationView({ id }: { id: string }) {
       {
         kind: "edit",
         input: {
-          ...mcpField(),
+          ...sharedFields(),
           content: text,
           provider_id: model.provider_id,
           model: model.model_id,
           parent_id: message.parent_id,
+          ...(attachments.length ? { attachment_ids: attachments.map((a) => a.id) } : {}),
         },
         siblingIds: message.sibling_ids,
+        attachments,
       },
       model.provider_name,
     );
@@ -204,7 +244,7 @@ function ConversationView({ id }: { id: string }) {
         siblingIds: message.sibling_ids,
         provider_id: model.provider_id,
         model: model.model_id,
-        ...mcpField(),
+        ...sharedFields(),
       },
       model.provider_name,
     );
@@ -228,6 +268,36 @@ function ConversationView({ id }: { id: string }) {
     if (area && followRef.current) area.scrollTop = area.scrollHeight;
   }, [messages.length, lastText, live?.reasoning, query.data]);
 
+  // Opened from the search (step 69): shows the message found, after moving to its branch when
+  // it is on another one. Then forgets it, so reloading the page does not come back to it.
+  const location = useLocation();
+  const wanted = (location.state as { message?: number } | null)?.message;
+  const [found, setFound] = useState<number | null>(null);
+  const askedRef = useRef<number | null>(null);
+  const saved = query.data?.messages;
+  const streamed = !!live;
+  const showBranch = switchVariant.mutate;
+  useLayoutEffect(() => {
+    const area = scrollRef.current;
+    if (wanted === undefined || !saved || !area) return;
+    const element = area.querySelector<HTMLElement>(`[data-message-id="${wanted}"]`);
+    if (element) {
+      followRef.current = false;
+      area.scrollTop += element.getBoundingClientRect().top - area.getBoundingClientRect().top - 24;
+      askedRef.current = null;
+      setFound(wanted);
+      void navigate(location.pathname, { replace: true, state: null });
+    } else if (!streamed && askedRef.current !== wanted) {
+      askedRef.current = wanted;
+      showBranch(wanted);
+    }
+  }, [wanted, saved, streamed, showBranch, navigate, location.pathname]);
+  useEffect(() => {
+    if (found === null) return;
+    const timer = setTimeout(() => setFound(null), FOUND_TIME);
+    return () => clearTimeout(timer);
+  }, [found]);
+
   function onScroll() {
     const area = scrollRef.current;
     if (!area) return;
@@ -250,7 +320,7 @@ function ConversationView({ id }: { id: string }) {
         provider_id: model.provider_id,
         model: model.model_id,
         ...(attachments.length ? { attachment_ids: attachments.map((a) => a.id) } : {}),
-        ...mcpField(),
+        ...sharedFields(),
       },
       model.provider_name,
       attachments,
@@ -285,7 +355,7 @@ function ConversationView({ id }: { id: string }) {
       <main className="mx-auto max-w-reading px-6 py-16 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">{t("page.not_found")}</h1>
         <p className="mt-2 text-fg-muted">{t("page.not_found_text")}</p>
-        <Link to="/" className="mt-6 inline-block text-accent underline-offset-4 hover:underline">
+        <Link to={homePath(active?.id)} className="mt-6 inline-block text-accent underline-offset-4 hover:underline">
           {t("page.start_new")}
         </Link>
       </main>
@@ -293,27 +363,20 @@ function ConversationView({ id }: { id: string }) {
   }
 
   return (
-    <main className="flex h-full">
+    <main className="relative flex h-full">
       <DropZone
         onFiles={(files) => composerRef.current?.addFiles(files)}
         hint={t("page.drop_hint", { max: MAX_FILE_MB })}
         className="flex min-w-0 flex-1 flex-col"
       >
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 px-6">
-        <h1 className="truncate text-sm font-medium text-fg">
-          {query.data?.title ?? "Conversation"}
-        </h1>
-        <IconButton
-          label={treeOpen ? "Masquer l'arbre" : "Afficher l'arbre"}
-          icon={<Network size={18} aria-hidden />}
-          size="sm"
-          aria-pressed={treeOpen}
-          onClick={() => setTreeOpen((open) => !open)}
-          className={treeOpen ? "text-accent" : undefined}
-        />
-      </header>
+      <ConversationHeader
+        key={id}
+        conversation={query.data}
+        choice={choice}
+        tree={{ open: treeOpen, toggle: () => setTreeOpen((open) => !open) }}
+      />
       <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto px-4" data-scroll-area>
-        <div className="mx-auto max-w-reading space-y-8 py-6">
+        <div className="mx-auto max-w-reading space-y-5 py-6">
           {query.isPending && !live && (
             <div className="flex justify-center py-10">
               <Spinner size={32} />
@@ -331,16 +394,24 @@ function ConversationView({ id }: { id: string }) {
           <ArtifactsContext.Provider value={artifactsById}>
           <VisualContext.Provider value={visualControl}>
           {messages.map((message, index) => (
-            <MessageView
+            <div
               key={message.id}
+              data-message-id={message.id}
+              className={cn(
+                "rounded-lg outline-2 outline-offset-8 transition-[outline-color] duration-500",
+                message.id === found ? "outline-accent" : "outline-transparent",
+              )}
+            >
+            <MessageView
               message={message}
-              answer={message.role === "user" ? messages[index + 1] : undefined}
+              last={index === messages.length - 1}
               onSelectVariant={(messageId) => switchVariant.mutate(messageId)}
               onRegenerate={choice.selected ? regenerate : undefined}
               onEdit={choice.selected ? edit : undefined}
               onDuplicate={(messageId) => duplicate.mutate(messageId)}
               busy={busy}
             />
+            </div>
           ))}
           </VisualContext.Provider>
           </ArtifactsContext.Provider>
@@ -348,50 +419,56 @@ function ConversationView({ id }: { id: string }) {
         </div>
       </div>
       <div className="shrink-0 px-4 pb-4">
-        {choice.unavailable && (
-          <p
-            role="alert"
-            className="mx-auto mb-2 flex max-w-reading items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning"
-          >
-            <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
-            {t("page.model_gone", { model: choice.unavailable })}
-          </p>
+        {/* Kept while an answer is written: its stop button is there. */}
+        {choice.none && !streaming ? (
+          <NoModelCard onRetry={choice.retry} retrying={choice.retrying} className="mx-auto max-w-reading" />
+        ) : (
+          <>
+            {choice.unavailable && (
+              <p
+                role="alert"
+                className="mx-auto mb-2 flex max-w-reading items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning"
+              >
+                <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
+                {choice.persona
+                  ? t("page.persona_gone", { name: choice.unavailable })
+                  : t("page.model_gone", { model: choice.unavailable })}
+              </p>
+            )}
+            <Composer
+              key={id}
+              draftKey={user ? draftKey(user.id, id) : undefined}
+              ref={composerRef}
+              onSend={onSend}
+              commands={commands}
+              dictationStatus={dictationStatus}
+              allowFiles
+              contextLength={choice.selected?.context_length}
+              model={choice.selected}
+              imageWarning={imageWarning(choice.selected)}
+              videoWarning={videoWarning(choice.selected)}
+              streaming={streaming}
+              sendBlocked={streams.isStreaming(id)}
+              onStop={() => streams.stop(id)}
+              disabled={!choice.selected}
+              menu={(actions) => (
+                <PlusMenu
+                  {...actions}
+                  model={choice.selected}
+                  rules={[workspace, choice.persona]}
+                  workspaceId={ownWorkspace ?? undefined}
+                  switches={switches}
+                  defaults={defaults}
+                  onSwitch={(name, on) => setFlipped((now) => ({ ...now, [name]: on }))}
+                  mcpAvailable={mcpAvailable}
+                  documentsAvailable={documentsAvailable}
+                />
+              )}
+              reasoning={<ReasoningPicker level={level} onChange={setLevel} />}
+              className="mx-auto max-w-reading"
+            />
+          </>
         )}
-        <Composer
-          ref={composerRef}
-          onSend={onSend}
-          allowFiles
-          contextLength={choice.selected?.context_length}
-          model={choice.selected}
-          imageWarning={imageWarning(choice.selected)}
-          videoWarning={videoWarning(choice.selected)}
-          streaming={streaming}
-          sendBlocked={streams.isStreaming(id)}
-          onStop={() => streams.stop(id)}
-          disabled={!choice.selected}
-          trailing={<ModelPicker choice={choice} align="end" />}
-          toolbar={
-            <>
-              <ModelSettingsButton model={choice.selected} />
-              <ReasoningPicker level={level} onChange={setLevel} />
-              <ToolsButton
-                model={choice.selected}
-                mcpAvailable={mcpAvailable}
-                mcpOn={mcpTools}
-                onMcpChange={setMcpTools}
-                artifactsOn={artifactsOn}
-                onArtifactsChange={setArtifacts}
-                visualsOn={visualsOn}
-                onVisualsChange={setVisuals}
-                cardsOn={cardsOn}
-                onCardsChange={setCards}
-                autofixOn={autofixOn}
-                onAutofixChange={setAutofix}
-              />
-            </>
-          }
-          className="mx-auto max-w-reading"
-        />
       </div>
       </DropZone>
       {shownArtifact && (
@@ -400,6 +477,7 @@ function ConversationView({ id }: { id: string }) {
           shown={shownArtifact}
           onVersion={(version) => setPanel({ ...shownArtifact, version })}
           onClose={closePanel}
+          reserved={treeWidth}
           onAsk={(artifactId) => composerRef.current?.mention(`@${artifactId}`)}
         />
       )}

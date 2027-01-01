@@ -31,6 +31,7 @@ def data_dir(tmp_path, monkeypatch) -> Path:
     monkeypatch.delenv("LLAMATCH_BLOCK_PRIVATE_URLS", raising=False)
     # Never the Whisper models of the image (rule 5): tests put fake ones here if needed.
     monkeypatch.setenv("LLAMATCH_WHISPER_DIR", str(tmp_path / "whisper"))
+    monkeypatch.setenv("LLAMATCH_EMBEDDINGS_DIR", str(tmp_path / "embeddings"))
     get_settings.cache_clear()
     yield path
     get_settings.cache_clear()

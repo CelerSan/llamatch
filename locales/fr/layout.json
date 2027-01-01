@@ -2,7 +2,10 @@
   "nav": {
     "new_conversation": "Nouvelle conversation",
     "search": "Rechercher",
+    "documents": "Documents",
     "account": "Mon compte",
+    "personas": "Personas",
+    "commands": "Commandes",
     "admin": "Administration",
     "design": "Design",
     "open_menu": "Ouvrir le menu",
@@ -11,14 +14,15 @@
     "home": "Llamatch, accueil",
     "sidebar": "Barre latérale",
     "open_sidebar": "Ouvrir la barre latérale",
-    "collapse_sidebar": "Replier la barre latérale"
+    "collapse_sidebar": "Replier la barre latérale",
+    "import": "Importer",
+    "settings": "Paramètres"
   },
   "conversations": {
     "list": "Conversations",
     "new_title": "Nouveau titre",
     "actions": "Actions pour « {{title}} »",
-    "export_json": "Exporter en JSON",
-    "export_markdown": "Exporter en Markdown",
+    "move": "Déplacer vers un workspace…",
     "rename_failed": "Le titre n'a pas pu être changé",
     "exported": "Export téléchargé",
     "export_failed": "L'export n'a pas pu être téléchargé",
@@ -26,9 +30,27 @@
     "delete_failed": "La conversation n'a pas pu être supprimée",
     "delete_title": "Supprimer cette conversation ?",
     "delete_text": "« {{title}} » et tous ses messages seront supprimés définitivement.",
-    "none": "Aucune conversation pour l'instant."
+    "none": "Aucune conversation pour l'instant.",
+    "export_preparing": "Préparation de la page…",
+    "exported_on": "Exporté de Llamatch le {{date}}",
+    "pin": "Épingler",
+    "unpin": "Détacher",
+    "pin_failed": "L'épingle n'a pas pu être changée",
+    "one": "Conversation",
+    "actions_suffix": ", actions de la conversation",
+    "export": "Exporter…",
+    "export_title": "Exporter la conversation",
+    "formats": {
+      "html": "Page web (HTML)",
+      "html_hint": "À lire ou à imprimer, même sans Llamatch.",
+      "md": "Markdown",
+      "md_hint": "Du texte simple, à ouvrir partout.",
+      "json": "JSON",
+      "json_hint": "Complet, pour l'importer dans Llamatch."
+    }
   },
   "dates": {
+    "pinned": "Épinglées",
     "today": "Aujourd'hui",
     "yesterday": "Hier",
     "week": "7 derniers jours",
@@ -36,8 +58,8 @@
   },
   "search": {
     "title": "Rechercher une conversation",
-    "field": "Titre de la conversation",
-    "placeholder": "Titre…",
+    "field": "Mots à chercher",
+    "placeholder": "Un titre, ou des mots d'un message…",
     "results": "Conversations trouvées",
     "none": "Aucune conversation ne correspond."
   },
@@ -54,5 +76,8 @@
     "shift": "Maj",
     "escape": "Échap",
     "enter": "Entrée"
+  },
+  "settings": {
+    "for_you": "Pour toi"
   }
 }

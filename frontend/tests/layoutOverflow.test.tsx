@@ -38,7 +38,7 @@ function message(id: number, role: "user" | "assistant", content: string): Messa
 
 function longConversation() {
   const messages: Message[] = [];
-  for (let i = 1; i <= 40; i += 2) {
+  for (let i = 1; i <= 90; i += 2) {
     messages.push(message(i, "user", `question ${i}`));
     messages.push(message(i + 1, "assistant", `Réponse ${i} avec une formule $E=mc^2$.`));
   }

@@ -5,7 +5,7 @@ import { server } from "./server.ts";
 
 describe("apiRequest", () => {
   it("returns the decoded JSON body", async () => {
-    await expect(apiRequest("/health")).resolves.toEqual({ status: "ok", version: "0.9.0", db: "ok" });
+    await expect(apiRequest("/health")).resolves.toEqual({ status: "ok", version: "1.0.0", db: "ok" });
   });
 
   it("throws an ApiError carrying the status and the server message", async () => {

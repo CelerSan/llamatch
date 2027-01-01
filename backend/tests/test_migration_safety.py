@@ -356,3 +356,193 @@ def test_0031_adds_the_autofix_switch_without_losing_anything(engine):
     assert counts(engine) == before
     with engine.connect() as c:
         assert c.execute(text("SELECT autofix_enabled FROM conversations")).scalar() == 1
+
+
+def test_0033_puts_every_conversation_in_its_owners_personal_workspace(engine):
+    """0033 (step 40) rebuilds `conversations`: nothing may be lost, columns and links stay."""
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO users (id, username, username_key, display_name, password_hash,"
+                " role, is_active, must_change_password, created_at, public_id) VALUES"
+                " (2, 'bob', 'bob', 'Bob', 'x', 'user', 1, 0, '2026-11-19', 'bobbobbobbob'),"
+                " (3, 'zoe', 'zoe', 'Zoé', 'x', 'user', 1, 0, '2026-11-19', 'zoezoezoezoe')"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO conversations (id, user_id, title, public_id, mcp_enabled,"
+                " allowed_tools, reasoning_level, cards_enabled, last_provider_id, last_model,"
+                " created_at, updated_at) VALUES (2, 2, 'De Bob', 'convdebob123', 1,"
+                " '[\"calculator\"]', 'high', 0, 1, 'qwen', '2026-11-19', '2026-11-20')"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO artifacts (id, user_id, conversation_id, type, title, created_at,"
+                " updated_at) VALUES ('art_000001', 1, 1, 'html', 'Page', '2026-11-22',"
+                " '2026-11-22')"
+            )
+        )
+    before = counts(engine)
+    with engine.connect() as c:
+        old = [dict(r) for r in c.execute(text("SELECT * FROM conversations")).mappings()]
+
+    run_migrations(engine, "0033")
+
+    assert counts(engine) == before
+    with engine.begin() as c:
+        new = [dict(r) for r in c.execute(text("SELECT * FROM conversations")).mappings()]
+        assert [{k: v for k, v in r.items() if k != "workspace_id"} for r in new] == old
+        owners = c.execute(
+            text(
+                "SELECT c.title, w.user_id, w.name FROM conversations c"
+                " JOIN workspaces w ON w.id = c.workspace_id ORDER BY c.id"
+            )
+        ).all()
+        assert owners == [("Essai", 1, "Personnel"), ("De Bob", 2, "Personnel")]
+        ids = c.execute(text("SELECT public_id FROM workspaces")).scalars().all()
+        assert len(set(ids)) == 3 and all(len(i) == 12 for i in ids)  # Zoé has hers too
+        assert c.execute(text("PRAGMA foreign_key_check")).all() == []
+        indexes = c.execute(
+            text("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='conversations'")
+        ).scalars()
+        assert {
+            "ix_conversations_public_id",
+            "ix_conversations_user_id",
+            "ix_conversations_updated_at",
+            "ix_conversations_workspace_id",
+        } <= set(indexes)
+    with pytest.raises(Exception, match="NOT NULL"), engine.begin() as c:
+        c.execute(text("UPDATE conversations SET workspace_id = NULL"))
+    with engine.begin() as c:  # the links still delete what depends on a conversation
+        c.execute(text("DELETE FROM workspaces WHERE user_id = 1"))
+        assert c.execute(text("SELECT count(*) FROM messages")).scalar() == 0
+        assert c.execute(text("SELECT count(*) FROM artifacts")).scalar() == 0
+        assert c.execute(text("SELECT count(*) FROM conversations")).scalar() == 1
+
+
+def test_0033_can_be_undone(engine):
+    from alembic import command
+
+    from llamatch.db import alembic_config
+
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    before = counts(engine)
+    run_migrations(engine)
+    with engine.connect() as connection:
+        connection.execution_options(isolation_level="AUTOCOMMIT")
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        cfg = alembic_config(str(engine.url))
+        cfg.attributes["connection"] = connection
+        command.downgrade(cfg, "0032")
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+    assert counts(engine) == before
+
+
+def test_0034_adds_personas_without_losing_anything(engine):
+    """0034 (step 42) rebuilds `conversations` once more; undone, everything is still there."""
+    from alembic import command
+
+    from llamatch.db import alembic_config
+
+    def rows() -> list[dict]:
+        with engine.connect() as c:
+            found = c.execute(text("SELECT * FROM conversations")).mappings()
+            return [{k: v for k, v in r.items() if k != "persona_id"} for r in found]
+
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0033")
+    before, old = counts(engine), rows()
+    run_migrations(engine, "0034")
+    assert (counts(engine), rows()) == (before, old)
+    with engine.begin() as c:
+        assert c.execute(text("SELECT persona_id FROM conversations")).scalars().all() == [None]
+        assert c.execute(text("PRAGMA foreign_key_check")).all() == []
+        c.execute(
+            text(
+                "INSERT INTO personas (id, public_id, user_id, name, model, created_at, updated_at)"
+                " VALUES (1, 'profprofprof', 1, 'Prof', 'm', '2026-12-31', '2026-12-31')"
+            )
+        )
+        c.execute(text("UPDATE conversations SET persona_id = 1"))
+        c.execute(text("DELETE FROM personas"))
+        assert c.execute(text("SELECT persona_id FROM conversations")).scalars().all() == [None]
+    with engine.connect() as connection:
+        connection.execution_options(isolation_level="AUTOCOMMIT")
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        cfg = alembic_config(str(engine.url))
+        cfg.attributes["connection"] = connection
+        command.downgrade(cfg, "0033")
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+    assert (counts(engine), rows()) == (before, old)
+
+
+def test_0035_adds_the_documents_without_losing_anything(engine):
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0034")
+    before = counts(engine)
+    run_migrations(engine, "0035")
+    assert counts(engine) == before
+    with engine.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM documents")).scalar() == 0
+
+
+def test_0037_adds_the_documents_switch_without_losing_anything(engine):
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0036")
+    before = counts(engine)
+    run_migrations(engine, "0037")
+    assert counts(engine) == before
+    with engine.connect() as c:
+        assert c.execute(text("SELECT documents_enabled FROM conversations")).scalars().all() == [1]
+        assert c.execute(text("PRAGMA foreign_key_check")).all() == []
+
+
+def test_0038_adds_the_embedding_servers_without_losing_anything(engine):
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0037")
+    before = counts(engine)
+    run_migrations(engine, "0038")
+    after = counts(engine)
+    assert after.pop("embedding_servers", 0) == 0
+    assert after == before
+
+
+def test_0039_adds_the_commands_without_losing_anything(engine):
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0038")
+    before = counts(engine)
+    run_migrations(engine, "0039")
+    after = counts(engine)
+    assert after.pop("commands", 0) == 0
+    assert after == before
+
+
+def test_0040_adds_the_dictation_choice_without_losing_anything(engine):
+    run_migrations(engine, "0032")
+    fill_at_0007(engine)
+    run_migrations(engine, "0039")
+    with engine.begin() as db:
+        user = db.execute(text("SELECT id FROM users")).scalars().first()
+        db.execute(
+            text(
+                "INSERT INTO user_preferences (user_id, theme, language, updated_at)"
+                " VALUES (:user, 'dark', 'de', '2026-01-01')"
+            ),
+            {"user": user},
+        )
+    before = counts(engine)
+    run_migrations(engine)
+    assert counts(engine) == before
+    with engine.connect() as db:
+        row = db.execute(text("SELECT theme, language, dictation_send FROM user_preferences")).one()
+    assert tuple(row) == ("dark", "de", 0)

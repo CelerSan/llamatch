@@ -1,10 +1,12 @@
 """Sending a message: saves it, calls the LLM and relays its answer as server-sent events.
 
 Events sent to the browser (`event: <name>` + JSON `data`), in this order:
-    user_message → assistant_start → context_trimmed? → files_truncated?
+    user_message → assistant_start → context_trimmed? → files_truncated? → sources?
     → (reasoning_delta | content_delta | artifact_start | artifact_delta | artifact_end)*
     → error? → assistant_end → conversation_title?
-(context_trimmed: old messages were left out to fit the model's maximum context;
+(sources: the passages of the documents given to the model, all of them each time; also after
+a search the model asked for, see llamatch/document_sources.py;
+context_trimmed: old messages were left out to fit the model's maximum context;
 files_truncated: attached text files were cut down to fit it;
 conversation_title: after the first answer, the title written by the model;
 artifact_*: an artifact written by the model, see llamatch/artifact_stream.py — once saved,
@@ -29,7 +31,7 @@ from sqlmodel import Session
 from starlette.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from llamatch import cards, visuals
+from llamatch import cards, commands, visuals
 from llamatch import tools as tool_engine
 from llamatch.artifact_checks import Problem, fix_request, is_card
 from llamatch.artifact_stream import ArtifactRecorder, Known, for_model
@@ -45,6 +47,13 @@ from llamatch.attachments import (
     text_of,
     video_info,
     video_part,
+)
+from llamatch.document_sources import TOOL_NAME as SEARCH_TOOL
+from llamatch.document_sources import (
+    Sources,
+    searched_by_model,
+    sources_of,
+    without_citations,
 )
 from llamatch.i18n import t
 from llamatch.llm.base import (
@@ -94,6 +103,7 @@ def history(
     tools_offered: bool = False,
     artifacts: dict[str, Known] | None = None,
     written: dict[int, dict[str, tuple[int, str]]] | None = None,
+    keep_citations: bool = False,
 ) -> tuple[list[ChatMessage], list[Truncation]]:
     """The conversation sent to the LLM, and the files cut down in its last message.
 
@@ -121,7 +131,13 @@ def history(
     refuse tool messages).
 
     `artifacts` (step 34): the conversation's artifacts; the references of past answers
-    ("[[artifact:art_x:v2]]") are sent as self-closing tags (`<artifact id=… />`)."""
+    ("[[artifact:art_x:v2]]") are sent as self-closing tags (`<artifact id=… />`).
+
+    The instructions of a command (step 62) go with the last message only; the question after
+    it says that they are over.
+
+    `keep_citations` (step 48): the passages past answers cite are still in the conversation
+    (the model searched them itself); otherwise their numbers are taken away."""
     messages: list[ChatMessage] = []
     cuts: list[Truncation] = []
     with_media = [m.id for m in path if any(is_media(a) for a in (attachments or {}).get(m.id, []))]
@@ -160,8 +176,14 @@ def history(
             if not m.content:
                 continue
         text: str = m.content
+        if m is path[-1] and m.role == MessageRole.USER:  # its command, if any (step 62)
+            before = [q for q in path[:-1] if q.role == MessageRole.USER]
+            text = commands.for_model(m, before[-1] if before else None)
         if m.role == MessageRole.ASSISTANT:  # past visuals, without their content (step 36a)
             text = cards.for_model(visuals.for_model(text))  # and cards (step 39a)
+            kept = keep_citations and searched_by_model(m)
+            if not kept and (given := sources_of(m)):
+                text = without_citations(text, given)
         if m.role == MessageRole.ASSISTANT and artifacts is not None:
             text = for_model(text, artifacts, (written or {}).get(m.id))
         if rounds and not tools_offered:
@@ -411,6 +433,8 @@ async def answer_stream(
     tools: ToolSession | None = None,
     artifacts: ArtifactRecorder | None = None,
     autofix: bool = False,
+    persona: dict[str, str] | None = None,
+    sources: Sources | None = None,
 ) -> AsyncIterator[str]:
     """`title_client` / `title_model`: the model chosen to write titles (Administration >
     Modèles); None: the conversation's own model writes it.
@@ -427,11 +451,18 @@ async def answer_stream(
     browser for Mermaid) is sent back to the model once, with the exact error, to be written
     again; what is still wrong is kept in the metadata ("artifact_problems").
 
+    `persona` (step 42): who answers, kept with the answer (metadata "persona").
+
+    `sources` (step 48): the passages of the documents given to the model, and those its
+    searches add; kept with the answer (metadata "sources").
+
     `title_question`: set for the first answer of a conversation whose title may still be
     replaced; once the answer is complete, the model is asked for a title."""
     recorder = AnswerRecorder(engine, assistant_message.id)
+    if persona:
+        recorder.extra = {"persona": persona}
     if trimmed:
-        recorder.extra = {"trimmed_messages": trimmed, "max_context": max_context}
+        recorder.extra = {**recorder.extra, "trimmed_messages": trimmed, "max_context": max_context}
     files = [cut.as_dict() for cut in truncated_files or []]
     if files:
         recorder.extra = {**recorder.extra, "truncated_files": files, "max_context": max_context}
@@ -450,12 +481,16 @@ async def answer_stream(
                 "parent_id": assistant_message.parent_id,
                 "provider_id": assistant_message.provider_id,
                 "model": assistant_message.model,
+                **({"persona": persona} if persona else {}),
             },
         )
         if trimmed:
             yield sse("context_trimmed", {"removed": trimmed, "max_context": max_context})
         if files:
             yield sse("files_truncated", {"files": files, "max_context": max_context})
+        if sources is not None and (known := sources.metadata("")):
+            recorder.extra = {**recorder.extra, **known}
+            yield sse("sources", {"sources": sources.items, "error": sources.error})
         rounds: list[dict[str, Any]] = []
         round_number = 0
         while True:
@@ -568,6 +603,9 @@ async def answer_stream(
                     status=outcome.status, result=outcome.result, duration_ms=outcome.duration_ms
                 )
                 yield sse("tool_call_end", {**where, **record})
+                if call.name == SEARCH_TOOL and sources is not None and sources.items:
+                    recorder.extra["sources"] = list(sources.items)
+                    yield sse("sources", {"sources": sources.items, "error": None})
                 # Step 39a: a card shown by the tool joins the answer, where the model is.
                 if call.name == cards.TOOL_NAME and outcome.status == "success":
                     shown_card = cards.tool_block(call.arguments)
@@ -607,6 +645,7 @@ async def answer_stream(
                 recorder.error.kind,
                 t("chat.tools_maybe_refused", message=recorder.error.message),
             )
+        _keep_sources(recorder, sources)
         status = MessageStatus.ERROR if recorder.error else MessageStatus.COMPLETE
         meta = recorder.save(status)
         finished = True
@@ -637,6 +676,7 @@ async def answer_stream(
                     if record.get("status") in ("running", "pending"):
                         record["status"] = "interrupted"
                         record.pop("approval_id", None)
+            _keep_sources(recorder, sources)
             recorder.save(MessageStatus.INTERRUPTED)
             logger.info("Answer %s interrupted by the client", assistant_message.id)
         # Closing the LLM stream closes its connection, which stops the generation. Shielded:
@@ -647,6 +687,13 @@ async def answer_stream(
                 await client.aclose()
             if title_client is not None:
                 await title_client.aclose()
+
+
+def _keep_sources(recorder: "AnswerRecorder", sources: Sources | None) -> None:
+    """The passages kept with the answer, once it is known which earlier ones it cites."""
+    if sources is not None:
+        texts = [r.get("content") or "" for r in recorder.extra.get("tool_rounds", [])]
+        recorder.extra.update(sources.metadata("\n".join([*texts, "".join(recorder.content)])))
 
 
 # Browser checks (step 36b): how long an answer waits for them, and its keep-alive comments.

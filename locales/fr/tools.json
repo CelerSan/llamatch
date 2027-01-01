@@ -1,0 +1,10 @@
+{
+  "allowed": "Outils proposés",
+  "all": "Tous les outils",
+  "only": "Seulement ceux que je coche",
+  "only_hint": "Un outil ajouté plus tard ne sera pas proposé tant que tu ne le coches pas.",
+  "only_none": "Aucun outil coché : le modèle répond sans outil.",
+  "details": "Autorisation de chaque outil",
+  "mode_of": "Autorisation de {{tool}}",
+  "none": "Aucun outil disponible."
+}

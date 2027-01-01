@@ -7,14 +7,14 @@ type ButtonSize = "sm" | "md";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-  secondary: "border border-border-strong bg-surface text-fg hover:bg-surface-hover",
+  secondary: "border border-border bg-surface text-fg hover:bg-surface-hover",
   ghost: "text-fg hover:bg-surface-hover",
   danger: "bg-danger text-surface hover:opacity-90",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-8 gap-1.5 px-3 text-sm",
-  md: "h-10 gap-2 px-4 text-sm",
+  sm: "h-8 gap-1.5 px-3 text-sm max-md:h-11",
+  md: "h-10 gap-2 px-4 text-sm max-md:h-11",
 };
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

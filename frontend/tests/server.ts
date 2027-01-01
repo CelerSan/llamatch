@@ -1,6 +1,7 @@
 import { detectOs } from "../src/api/chat.ts";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
+import type { Workspace } from "../src/api/workspaces.ts";
 
 export const ADMIN = {
   id: "1",
@@ -44,10 +45,42 @@ export const SESSIONS = [
 /** Capabilities a server did not announce. */
 const NONE = { vision: null, video: null, audio: null, context_length: null };
 
+/** Documents of a workspace (step 45): the model of the image. */
+export const INDEX_SETTINGS = {
+  engine: "local",
+  provider_id: null,
+  server_id: null,
+  model: null,
+  chunk_size: 1000,
+  chunk_overlap: 150,
+  results: 6,
+  min_score: 0.25,
+  use: "auto",
+  local_model: "multilingual-e5-small",
+  local_models: [] as string[],
+  servers: [] as { id: number; name: string; model: string }[],
+};
+
+/** The workspace every account starts with (step 40). */
+export const PERSONAL: Workspace = {
+  id: "Personnel001",
+  name: "Personnel",
+  icon: "user",
+  instructions: null,
+  default_model: null,
+  default_persona_id: null,
+  switches: { artifacts: true, visuals: true, cards: true, documents: true, mcp: true },
+  tool_modes: {},
+  allowed_tools: null,
+  conversation_count: 0,
+  created_at: "2026-11-19T10:00:00Z",
+  updated_at: "2026-11-19T10:00:00Z",
+};
+
 /** Default handlers: an installed backend with a logged-in admin. Tests override them. */
 export const handlers = [
   http.get("*/api/health", () =>
-    HttpResponse.json({ status: "ok", version: "0.9.0", db: "ok" }),
+    HttpResponse.json({ status: "ok", version: "1.0.0", db: "ok" }),
   ),
   http.get("*/api/setup/status", () => HttpResponse.json({ needs_setup: false })),
   http.get("*/api/auth/me", () => HttpResponse.json(ADMIN)),
@@ -55,8 +88,16 @@ export const handlers = [
   http.post("*/api/auth/logout", () => new HttpResponse(null, { status: 204 })),
   http.get("*/api/auth/registration", () => HttpResponse.json({ mode: "closed" })),
   http.get("*/api/conversations", () => HttpResponse.json([])),
+  http.post("*/api/search", () => HttpResponse.json([])),
+  http.get("*/api/workspaces", () => HttpResponse.json([PERSONAL])),
+  http.get("*/api/workspaces/:id/documents", () => HttpResponse.json([])),
+  http.get("*/api/workspaces/:id/documents/settings", () => HttpResponse.json(INDEX_SETTINGS)),
+  http.get("*/api/personas", () => HttpResponse.json([])),
+  http.get("*/api/commands", () => HttpResponse.json([])),
   http.get("*/api/preferences", () => HttpResponse.json({ theme: "system" })),
   http.get("*/api/models/default", () => HttpResponse.json(null)),
+  // No transcription by default: no microphone button (step 65).
+  http.get("*/api/stt", () => HttpResponse.json({ enabled: false, auto_send: false })),
   http.get("*/api/tts", () => HttpResponse.json({ enabled: false })),
   // No MCP server by default: the « Outils MCP » switch is hidden (step 32c).
   http.get("*/api/mcp/available", () => HttpResponse.json({ available: false })),

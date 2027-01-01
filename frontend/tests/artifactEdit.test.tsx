@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { http, HttpResponse } from "msw";
@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ArtifactDetail, ArtifactSummary } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
 import { foldUnchanged, lineDiff } from "../src/artifacts/lineDiff.ts";
+import { MOBILE } from "../src/layout/useMediaQuery.ts";
 import { renderAppAt } from "./render.tsx";
 import { server } from "./server.ts";
 
@@ -154,6 +155,108 @@ describe("editing an artifact (step 38)", () => {
     await waitFor(() => expect(select).toHaveValue("3"));
     expect(within(select).getByRole("option", { name: "Version 3 (toi)" })).toBeInTheDocument();
     expect(within(panel).getByRole("radio", { name: "Aperçu" })).toBeChecked();
+  });
+
+  describe("with a change that is not saved (U10)", () => {
+    async function editIt(user: ReturnType<typeof userEvent.setup>) {
+      const panel = await openPanel(user);
+      await user.click(within(panel).getByRole("radio", { name: "Code" }));
+      await user.click(await within(panel).findByRole("button", { name: "Modifier" }));
+      type("<h1>À la main</h1>", await editor(panel));
+      return panel;
+    }
+    async function editor(panel: HTMLElement) {
+      const content = await within(panel).findByLabelText("Code de « Page de bienvenue »", {}, { timeout: 5000 });
+      const view = EditorView.findFromDOM(content.closest(".cm-editor") as HTMLElement);
+      if (!view) throw new Error("no editor");
+      return view;
+    }
+    const type = (text: string, view: EditorView) =>
+      act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+    const asked = () => screen.findByRole("dialog", { name: "Modifications non enregistrées" });
+    const closed = () => waitFor(() => expect(screen.queryByRole("complementary", { name: /^Artefact/ })).not.toBeInTheDocument());
+
+    it("closing asks; the text stays when coming back, is lost only when asked", async () => {
+      const user = userEvent.setup();
+      const state = backend();
+      const panel = await editIt(user);
+      await user.click(within(panel).getByRole("button", { name: "Fermer l’artefact" }));
+      await user.click(within(await asked()).getByRole("button", { name: "Revenir à ma saisie" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect((await editor(panel)).state.doc.toString()).toBe("<h1>À la main</h1>");
+      await user.click(within(panel).getByRole("button", { name: "Fermer l’artefact" }));
+      await user.click(within(await asked()).getByRole("button", { name: "Ne pas enregistrer" }));
+      await closed();
+      expect(state.saved).toEqual([]);
+    });
+
+    it("« Enregistrer » makes the version, then closes", async () => {
+      const user = userEvent.setup();
+      const state = backend();
+      const panel = await editIt(user);
+      await user.click(within(panel).getByRole("button", { name: "Fermer l’artefact" }));
+      await user.click(within(await asked()).getByRole("button", { name: "Enregistrer" }));
+      await closed();
+      expect(state.saved).toEqual([{ content: "<h1>À la main</h1>" }]);
+    });
+
+    it("showing another version, or leaving the page, asks too", async () => {
+      const user = userEvent.setup();
+      backend();
+      const panel = await editIt(user);
+      const select = within(panel).getByRole("combobox", { name: "Version affichée" });
+      await user.selectOptions(select, "1");
+      await user.click(within(await asked()).getByRole("button", { name: "Revenir à ma saisie" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(select).toHaveValue("2");
+      await user.click(screen.getByRole("link", { name: "Nouvelle conversation" }));
+      await asked();
+      expect(screen.getByTestId("location")).toHaveTextContent(/\/c\/7$/);
+    });
+
+    it("turning the phone keeps the panel and the text", async () => {
+      const user = userEvent.setup();
+      backend();
+      let narrow = true;
+      const listeners = new Set<() => void>();
+      const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({
+            get matches() {
+              return query === MOBILE && narrow;
+            },
+            media: query,
+            addEventListener: (_: string, listener: () => void) => {
+              if (query === MOBILE) listeners.add(listener); // the editor watches "print"
+            },
+            removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+          }) as unknown as MediaQueryList,
+      );
+      const turn = () =>
+        act(() => {
+          narrow = !narrow;
+          listeners.forEach((listener) => listener());
+        });
+      const panel = await editIt(user);
+      expect(screen.getByRole("button", { name: "Ouvrir le menu" })).toBeInTheDocument();
+      turn();
+      expect(screen.getByRole("complementary", { name: "Barre latérale" })).toBeInTheDocument();
+      expect(panel).toBeInTheDocument();
+      turn();
+      expect(screen.getByRole("button", { name: "Ouvrir le menu" })).toBeInTheDocument();
+      expect(panel).toBeInTheDocument();
+      expect((await editor(panel)).state.doc.toString()).toBe("<h1>À la main</h1>");
+      spy.mockRestore();
+    });
+
+    it("the preview does not lose the text", async () => {
+      const user = userEvent.setup();
+      backend();
+      const panel = await editIt(user);
+      await user.click(within(panel).getByRole("radio", { name: "Aperçu" }));
+      await user.click(within(panel).getByRole("radio", { name: "Code" }));
+      expect((await editor(panel)).state.doc.toString()).toBe("<h1>À la main</h1>");
+    });
   });
 
   it("« Annuler » leaves the version as it was", async () => {

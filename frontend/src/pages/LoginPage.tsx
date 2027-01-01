@@ -50,7 +50,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-bg px-4 text-fg">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-surface p-8 shadow-card"
+        className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-8 shadow-card"
         noValidate
       >
         <h1 className="text-2xl font-semibold tracking-tight">{t("login.title")}</h1>

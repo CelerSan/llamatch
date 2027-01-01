@@ -27,19 +27,28 @@
 - **Artifacts**: web pages, React components, mini-apps, Mermaid diagrams, charts (Chart.js, Vega-Lite), SVG images, tables and documents in a panel beside the conversation, with their versions; run in an isolated frame, with no access to the network or to the app; editable by you or by the model (targeted edits), fixed automatically when invalid; downloadable (source, standalone page, ZIP, PNG, SVG, CSV).
 - **Visuals**: diagrams and small interactive tools drawn right in the answer.
 - **Interactive cards**: quiz with a score, recipe with adjustable servings and timers, chart, comparison, e-mail (variants, copy, open in your mail app) and steps to tick; the model picks them by itself when they fit.
+- **Workspaces**: separate spaces with their own conversations, shared instructions, default model, switches and tool approvals.
+- **Personas**: reusable characters (name, picture, model, prompt, settings) chosen beside the models, or by default in a workspace. Instructions are sent in this order: model, workspace, persona. Workspaces and personas can allow only some tools, and choose which ones ask for a confirmation.
+- **“/” commands**: saved instructions, called by typing `/name` at the start of a message; they only apply to that message and give no additional rights.
+- **Dictation**: click the microphone, speak, and the text appears in the message field (local Whisper, or an OpenAI-compatible server); 10 minutes at most, and the recording is never kept. Browsers only give the microphone to pages opened over HTTPS or on `localhost`.
+- **Documents**: each workspace has its own (PDF, Word, PowerPoint, text, CSV, whole folders, web pages), read in the background, then indexed on your machine (or by an embedding server) to be searched by meaning and by words. In a conversation, the answer relies on the passages found and cites them with clickable numbers; the “Documents” switch turns this off. An administrator can also download other models (Administration > Embeddings: a click fetches one from Hugging Face, never by itself) or add an embeddings server.
 - **Tools**: built-in tools and MCP servers (Streamable HTTP and SSE), each with an approval mode (ask, automatic, forbidden).
 - **Reading aloud** through an OpenAI-compatible speech server (Piper, Kokoro…).
 - **Multi-user**: accounts, administrators, approval of new accounts, per-model access, encrypted API keys.
 - **Four languages**: English, French, Spanish and German (and easy to add more, see [Languages](#languages-and-translation)).
-- **Export** of conversations as JSON (every branch) or Markdown; light and dark themes; keyboard shortcuts; mobile layout.
+- **Search** (`Ctrl` + `K`) in the titles and messages of every workspace, accents ignored: the excerpt is highlighted and the conversation opens on the message; **pinned** conversations stay at the top of the list.
+- **Export** of conversations as a stand-alone web page (ready to print or save as PDF), JSON (every branch) or Markdown; **export and import** of whole workspaces (ZIP, without any API key); light and dark themes; keyboard shortcuts; mobile layout.
 
 ### Roadmap
 
 - [x] Minimal base: chat, models, files, accounts
 - [x] Tools and MCP
 - [x] Artifacts, visuals and interactive cards
-- [ ] Workspaces, RAG
-- [ ] Agents
+- [x] Workspaces
+- [x] Documents (RAG)
+- [x] Personas, “/” commands, dictation, search, export and import
+
+See the [changelog](CHANGELOG.md) (in French).
 
 ### Installation
 
@@ -55,12 +64,14 @@ Then open [https://localhost:3000](https://localhost:3000).
 
 - The first time, the browser warns about the **self-signed certificate** Llamatch creates (“Advanced” → “Continue”). See [HTTPS](#https) to avoid it.
 - Creating the administrator account asks for a **setup code** written in the log: run `make prod-logs` and look for the line “Aucun compte : pour créer l'administrateur, saisis le code d'installation …”. Only someone with access to the machine can create this account.
-- Then add your providers in **Administration > Providers**, e.g. `http://localhost:8080/v1` for a `llama-server` running on this machine.
+- Then add your providers in **Administration > Models > Providers**, e.g. `http://localhost:8080/v1` for a `llama-server` running on this machine.
 
 | Command          | Purpose                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | `make prod-up`   | Builds the image if needed and starts Llamatch in the background (restarts with Docker)      |
 | `make prod-down` | Stops it (data stays in `data-prod/`)                                                        |
+| `make prod-backup` | Saves the data in `backups/prod/`, even while Llamatch is running                               |
+| `make prod-restore` | Puts a backup back (choice, confirmation; the current data is saved first)                 |
 | `make prod-logs` | Shows its log (Ctrl + C to quit)                                                             |
 | `make smoke`     | Checks the image: builds it, starts it over HTTPS on temporary data, queries it, stops it    |
 
@@ -71,14 +82,16 @@ Settings go in a `.env` file (copy `.env.example`). The main ones:
 | `LLAMATCH_PROD_PORT=3000`          | Port of Llamatch                                                                                           |
 | `LLAMATCH_PROD_HOST=127.0.0.1`     | `127.0.0.1`: this machine only (default); `0.0.0.0`: also the local network (open the port in the firewall) |
 | `WHISPER_MODEL=small`              | Whisper model put in the image for local transcription: `tiny`, `base`, `small`, `medium`, `large-v3`… or `none` |
+| `EMBEDDING_MODEL=multilingual-e5-small` | Embedding model put in the image to search the documents: `multilingual-e5-small`, `multilingual-e5-base`, `multilingual-e5-large` or `none` |
 | `LLAMATCH_PROD_TLS_HOSTS=`         | Other names or addresses the self-signed certificate must cover, e.g. `llamatch.home,192.168.1.50`          |
 | `LLAMATCH_PROD_BLOCK_PRIVATE_URLS=false` | `true`: provider, MCP, speech and transcription addresses may not aim at this machine or the local network (advised for an instance open to the Internet) |
 | `LLAMATCH_PROD_SETUP_CODE=`        | Imposes the setup code instead of a random one (automated installs)                                         |
 | `LLAMATCH_MAX_UPLOAD_MB=10`        | Largest file accepted                                                                                       |
+| `LLAMATCH_MAX_IMPORT_MB=500`       | Largest exported conversation or workspace that can be imported                                             |
 
 **Update**: `git pull` then `make prod-up` (the image is rebuilt, the database is upgraded by itself, with a backup in `data-prod/backups/`).
 
-**Backup**: copy the whole `data-prod/` folder (database, attached files, certificate, and `secret.key`, without which the saved API keys cannot be read).
+**Backup**: `make prod-backup` puts everything (database, attached files, certificate, and `secret.key`, without which the saved API keys cannot be read) in one file of `backups/prod/`. Keep it private, and copy it to another disk. `make prod-restore` puts one back, then `make prod-up` starts Llamatch again. Your `.env` file is not included. In development: `make backup` and `make restore` (`backups/dev/`).
 
 **Network**: the container uses the machine's network (`network_mode: host`), so your local servers stay at `localhost`. A “bridge” variant (isolated network, published port) is described in `compose.yml`.
 
@@ -133,7 +146,7 @@ http:
 
 ### Languages and translation
 
-Each user chooses a language in **My account > Language**. **Automatic** (the default) follows the browser; a language Llamatch does not know gives English. The server's messages follow the same language.
+Each user chooses a language in **Settings > My account > Language**. **Automatic** (the default) follows the browser; a language Llamatch does not know gives English. The server's messages follow the same language.
 
 The texts live in `locales/`, one folder per language, in [i18next](https://www.i18next.com/) JSON (readable in any editor and supported by translation platforms such as Weblate, Crowdin or Tolgee). French is the reference language.
 

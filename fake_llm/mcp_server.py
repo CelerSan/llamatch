@@ -53,4 +53,6 @@ def app(transport: str):
 
 if __name__ == "__main__":
     transport, port = sys.argv[1], int(sys.argv[2])
-    uvicorn.run(app(transport), host="127.0.0.1", port=port, log_level="warning")
+    # This machine only, unless told otherwise (in the network of the end-to-end tests).
+    host = sys.argv[3] if len(sys.argv) > 3 else "127.0.0.1"
+    uvicorn.run(app(transport), host=host, port=port, log_level="warning")

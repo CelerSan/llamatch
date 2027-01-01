@@ -29,10 +29,12 @@ export function fileTypeLabel(mimeType: string | null | undefined, name: string)
 }
 
 
-/** "512 o", "245 Ko", "1,2 Mo". */
+/** "512 o", "245 Ko", "1,2 Mo", "2,1 Go". */
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return i18n.t("common:units.bytes", { value: bytes });
   if (bytes < 1024 * 1024) return i18n.t("common:units.kilobytes", { value: Math.round(bytes / 1024) });
-  const value = formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 1 });
-  return i18n.t("common:units.megabytes", { value });
+  const megabytes = bytes / (1024 * 1024);
+  const [size, unit] = megabytes < 1024 ? [megabytes, "megabytes"] : [megabytes / 1024, "gigabytes"];
+  const value = formatNumber(size, { maximumFractionDigits: 1 });
+  return i18n.t(`common:units.${unit}`, { value });
 }

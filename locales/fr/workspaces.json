@@ -1,0 +1,97 @@
+{
+  "switcher": {
+    "label": "Workspace : {{name}}",
+    "menu": "Changer de workspace",
+    "settings": "Réglages du workspace",
+    "new": "Nouveau workspace"
+  },
+  "new": {
+    "title": "Nouveau workspace",
+    "description": "Un espace séparé, avec ses propres conversations et réglages.",
+    "create": "Créer"
+  },
+  "fields": {
+    "name": "Nom",
+    "icon": "Icône",
+    "instructions": "Instructions partagées",
+    "instructions_hint": "Données au modèle dans toutes les conversations de ce workspace, déjà commencées ou non.",
+    "instructions_placeholder": "Par exemple : réponds toujours en Python.",
+    "model": "Modèle par défaut",
+    "model_hint": "Choisi d'office dans ses nouvelles conversations ; tu peux en changer à tout moment.",
+    "model_none": "Aucun (dernier modèle utilisé)",
+    "model_missing": "{{model}} (indisponible)",
+    "persona": "Persona par défaut",
+    "persona_hint": "Répond d'office dans ses nouvelles conversations, avec son propre modèle.",
+    "persona_none": "Aucune (le modèle seul)"
+  },
+  "icons": {
+    "folder": "Dossier",
+    "user": "Personne",
+    "house": "Maison",
+    "briefcase": "Mallette",
+    "code": "Code",
+    "wrench": "Outil",
+    "flask-conical": "Laboratoire",
+    "graduation-cap": "Études",
+    "book-open": "Livre",
+    "pen-line": "Écriture",
+    "globe": "Monde",
+    "rocket": "Fusée",
+    "heart": "Cœur",
+    "music": "Musique",
+    "camera": "Photo",
+    "gamepad-2": "Jeux"
+  },
+  "settings": {
+    "title": "Réglages du workspace",
+    "general": "Général",
+    "general_text": "Son nom, son icône et ce que toutes ses conversations partagent.",
+    "saved": "Workspace enregistré",
+    "save_failed": "Le workspace n'a pas été enregistré"
+  },
+  "switches": {
+    "title": "Panneau « Outils » au départ",
+    "text": "L'état des interrupteurs dans une nouvelle conversation. Enregistré aussitôt.",
+    "mcp_scope": "Outils des serveurs MCP ajoutés par un administrateur."
+  },
+  "tool_modes": {
+    "title": "Autorisation des outils",
+    "text": "Remplace le réglage général dans ce workspace seulement. Enregistré aussitôt.",
+    "general": "Réglage général ({{mode}})"
+  },
+  "move": {
+    "title": "Déplacer la conversation",
+    "text": "Choisis le workspace où mettre « {{title}} ».",
+    "done": "Conversation déplacée dans « {{name}} »",
+    "failed": "La conversation n'a pas pu être déplacée"
+  },
+  "delete": {
+    "section": "Supprimer ce workspace",
+    "text": "Ses conversations, ses documents et les personas qui lui sont réservées sont supprimés avec lui, définitivement.",
+    "last": "C'est ton seul workspace : il ne peut pas être supprimé.",
+    "button": "Supprimer le workspace",
+    "title": "Supprimer « {{name}} » ?",
+    "confirm": "Tout ce qu'il contient sera supprimé définitivement :",
+    "confirm_empty": "Il ne contient ni conversation, ni document, ni persona réservée.",
+    "confirm_unknown": "Son contenu n'a pas pu être compté. Tout ce qu'il contient sera supprimé définitivement : conversations, documents et personas réservées.",
+    "counts": {
+      "conversations_one": "{{count}} conversation et tous ses messages",
+      "conversations_other": "{{count}} conversations et tous leurs messages",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "personas_one": "{{count}} persona réservée à ce workspace",
+      "personas_other": "{{count}} personas réservées à ce workspace"
+    },
+    "export_first": "Exporter d'abord",
+    "type_name": "Pour confirmer, écris le nom du workspace : {{name}}",
+    "done": "Workspace supprimé",
+    "failed": "Le workspace n'a pas pu être supprimé"
+  },
+  "export": {
+    "title": "Exporter ce workspace",
+    "text": "Un fichier ZIP avec ses conversations, artefacts, documents, personas et réglages, sans aucune clé API. La page « Importer » sait le relire.",
+    "button": "Exporter en ZIP",
+    "done": "Workspace exporté",
+    "failed": "Le workspace n'a pas pu être exporté"
+  }
+}

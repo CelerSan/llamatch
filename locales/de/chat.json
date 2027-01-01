@@ -25,21 +25,20 @@
       "high": "Hoch"
     },
     "short": {
-      "auto": "Denken",
+      "auto": "Auto",
       "off": "Aus",
       "low": "Niedrig",
       "medium": "Mittel",
       "high": "Hoch"
     },
-    "depends": "Die Wirkung hängt vom Modell ab: manche kennen nur „an“ oder „aus“."
+    "depends": "Die Wirkung hängt vom Modell ab: manche kennen nur „an“ oder „aus“.",
+    "button": "Denken:"
   },
   "tools": {
     "none": "Kein Werkzeug verfügbar.",
     "uncheck_all": "Alle abwählen",
     "check_all": "Alle auswählen",
     "group_action": "{{action}}: {{group}}",
-    "title": "Werkzeuge",
-    "description": "Was das Modell in deinen Unterhaltungen nutzen kann.",
     "save_failed": "Die Werkzeuge wurden nicht gespeichert",
     "mcp": "MCP-Werkzeuge",
     "mcp_scope": "In dieser Unterhaltung.",
@@ -54,13 +53,16 @@
     "visuals": "Visuals",
     "visuals_scope": "Schemata und kleine interaktive Werkzeuge in der Antwort.",
     "cards": "Karten",
-    "cards_scope": "Interaktive Quiz, Rezepte und Diagramme in der Antwort."
+    "cards_scope": "Interaktive Quiz, Rezepte und Diagramme in der Antwort.",
+    "documents": "Dokumente",
+    "documents_scope": "Die Antwort in den Dokumenten dieses Workspace suchen."
   },
   "variants": {
-    "label": "Varianten",
-    "previous": "Vorherige Variante",
-    "next": "Nächste Variante",
-    "position": "Variante {{position}} von {{count}}"
+    "label": "Versionen",
+    "previous": "Vorherige Version",
+    "next": "Nächste Version",
+    "position": "Version {{position}} von {{count}}",
+    "short": "Version {{position}}/{{count}}"
   },
   "stream": {
     "cut": "Die Verbindung zum Server wurde unterbrochen."
@@ -107,7 +109,11 @@
     "field": "Nachricht",
     "attach": "Datei anhängen",
     "stop": "Antwort stoppen",
-    "send_hint": "Senden (Eingabe)"
+    "send_hint": "Senden (Eingabe)",
+    "remove_refused_one": "Entferne die abgelehnte Datei, um zu senden.",
+    "remove_refused_other": "Entferne die {{count}} abgelehnten Dateien, um zu senden.",
+    "left_out_one": "Höchstens {{max}} Dateien pro Nachricht: {{count}} wurde nicht hinzugefügt.",
+    "left_out_other": "Höchstens {{max}} Dateien pro Nachricht: {{count}} wurden nicht hinzugefügt."
   },
   "message": {
     "sent_files": "Gesendete Dateien",
@@ -208,19 +214,21 @@
   },
   "actions": {
     "copied_clipboard": "In die Zwischenablage kopiert",
-    "retry": "Erneut versuchen",
     "regenerate": "Neu erzeugen",
     "duplicate": "Ab hier duplizieren",
     "read_aloud_off": "Vorlesen (nicht eingerichtet)",
     "read_aloud": "Vorlesen",
     "stop_reading": "Vorlesen stoppen",
-    "copy_failed": "Der Text konnte nicht kopiert werden"
+    "copy_failed": "Der Text konnte nicht kopiert werden",
+    "more": "Weitere Aktionen"
   },
   "picker": {
     "loading": "Modelle werden geladen…",
     "unavailable_all": "Modelle nicht verfügbar",
     "none": "Kein Modell verfügbar",
     "current": "Modell: {{model}} ({{provider}})",
+    "current_persona": "Persona: {{name}} ({{model}})",
+    "personas": "Personas",
     "unavailable": "Modell nicht verfügbar: {{model}}",
     "choose": "Modell wählen",
     "dialog": "Modellauswahl",
@@ -261,7 +269,9 @@
     "branches": "Zweige",
     "title": "Baum der Unterhaltung",
     "close": "Baum schließen",
-    "none": "Noch keine Nachricht."
+    "none": "Noch keine Nachricht.",
+    "show": "Baum anzeigen",
+    "hide": "Baum ausblenden"
   },
   "settings": {
     "server_default": "Serverstandard",
@@ -274,10 +284,10 @@
     "system_prompt_none": "Keiner (Serverstandard)",
     "system_prompt_hint": "Anweisung an das Modell zu Beginn jeder Unterhaltung. Leer: die Standardanweisung.",
     "defaults_for_all": "Standardwerte für alle…",
-    "title": "Einstellungen von {{model}}",
+    "title": "{{model}} anpassen",
     "description": "Für deine Unterhaltungen mit diesem Modell.",
-    "button": "Modelleinstellungen",
-    "short": "Einstellungen"
+    "open": "{{model}} anpassen…",
+    "customized": ", bereits angepasst"
   },
   "page": {
     "drop_hint": "Bilder, Videos, Audio, PDF, Word, PowerPoint, Text oder Code — höchstens {{max}} MB",
@@ -292,6 +302,7 @@
     "start_new": "Neue Unterhaltung beginnen",
     "empty": "Diese Unterhaltung ist leer.",
     "model_gone": "Das Modell „{{model}}“ ist nicht mehr verfügbar. Wähle ein anderes, um diese Unterhaltung fortzusetzen.",
+    "persona_gone": "Die Persona „{{name}}“ ist nicht verfügbar: Ihr Modell kann nicht verwendet werden. Wähle eine andere oder ein Modell, um fortzufahren.",
     "visual_prompt_busy": "Eine Antwort wird gerade geschrieben: Versuche es erneut, wenn sie fertig ist."
   },
   "visual": {
@@ -345,5 +356,58 @@
     "email_open": "In meinem Mailprogramm öffnen",
     "steps_done": "{{done}} von {{total}} erledigt",
     "steps_save_failed": "Die angehakten Kästchen konnten nicht gespeichert werden."
+  },
+  "sources": {
+    "open": "Abschnitt {{n}}: {{name}}",
+    "consulted_one": "Verwendete Dokumente · {{count}} Abschnitt",
+    "consulted_other": "Verwendete Dokumente · {{count}} Abschnitte",
+    "list": "Verwendete Dokumente",
+    "cited": "Zitierte Dokumente",
+    "failed": "Antwort ohne deine Dokumente: {{error}}"
+  },
+  "dictation": {
+    "start": "Diktieren",
+    "stop": "Diktat beenden",
+    "asking": "Warten auf das Mikrofon…",
+    "transcribing": "Wird transkribiert…",
+    "recording": "Ich höre zu",
+    "cancel": "Diktat abbrechen",
+    "level": "Lautstärke",
+    "no_speech": "Es wurde keine Sprache erkannt.",
+    "denied": "Der Browser verweigert den Zugriff auf das Mikrofon. Erlaube ihn über das Symbol links neben der Adresse und versuche es erneut.",
+    "no_microphone": "Auf diesem Gerät wurde kein Mikrofon gefunden.",
+    "unavailable": "Das Mikrofon konnte nicht gestartet werden. Vielleicht verwendet es eine andere Anwendung.",
+    "insecure": "Das Mikrofon funktioniert nur, wenn Llamatch über HTTPS oder auf localhost geöffnet ist."
+  },
+  "plus": {
+    "open": "Hinzufügen",
+    "open_changed": "Hinzufügen, Werkzeuge geändert",
+    "title": "Hinzufügen und Werkzeuge",
+    "page": "Webseite zu den Dokumenten hinzufügen",
+    "page_added": "Seite zu den Dokumenten hinzugefügt",
+    "page_added_text": "Sie kann verwendet werden, sobald sie gelesen wurde.",
+    "command": "Befehl verwenden",
+    "no_command": "Du hast noch keinen Befehl.",
+    "tools": "Werkzeuge dieser Unterhaltung",
+    "tools_changed": "Werkzeuge geändert",
+    "reset": "Zurücksetzen",
+    "reset_note": "„Zurücksetzen“ aktiviert auch die Werkzeuge dieses Modells wieder, in allen deinen Unterhaltungen.",
+    "model_tools": "Werkzeuge von {{model}}, in allen deinen Unterhaltungen"
+  },
+  "details": {
+    "title": "Details",
+    "persona": "Persona",
+    "model": "Modell",
+    "provider": "Anbieter"
+  },
+  "no_model": {
+    "first_title": "Füge einen Anbieter hinzu, um loszulegen",
+    "first_text": "Llamatch braucht ein Modell, um zu antworten: einen Server auf deinem Rechner oder einen Online-Dienst.",
+    "first_action": "Anbieter hinzufügen",
+    "check_title": "Derzeit kein Modell verfügbar",
+    "check_text": "Der Anbieter antwortet nicht, oder alle seine Modelle sind ausgeblendet.",
+    "check_action": "Anbieter ansehen",
+    "user_title": "Derzeit kein Modell verfügbar",
+    "user_text": "Bitte deinen Administrator, ein Modell hinzuzufügen, oder versuche es gleich noch einmal."
   }
 }

@@ -12,6 +12,7 @@ import math
 import re
 import struct
 import time
+import unicodedata
 import wave
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -112,22 +113,30 @@ def split_chunks(text: str, words_per_chunk: int = 2) -> list[str]:
 
 
 def embed(text: str, dimensions: int = EMBEDDING_DIMENSIONS) -> list[float]:
-    """Deterministic unit vector derived from the SHA-256 of the text."""
-    values: list[float] = []
-    counter = 0
-    while len(values) < dimensions:
-        digest = hashlib.sha256(f"{counter}:{text}".encode()).digest()
-        values.extend((b - 127.5) / 127.5 for b in digest)
-        counter += 1
-    values = values[:dimensions]
-    norm = math.sqrt(sum(v * v for v in values)) or 1.0
-    return [round(v / norm, 6) for v in values]
+    """Deterministic unit vector: the sum of one direction per word (from its SHA-256), without
+    accents nor capitals. Texts sharing words are therefore close, as with a real model."""
+    plain = unicodedata.normalize("NFD", text.lower())
+    words = re.findall(r"\w+", "".join(c for c in plain if not unicodedata.combining(c)))
+    total = [0.0] * dimensions
+    for word in [w for w in words if len(w) > 2] or words or [text]:
+        counter, values = 0, []
+        while len(values) < dimensions:
+            digest = hashlib.sha256(f"{counter}:{word}".encode()).digest()
+            values.extend((b - 127.5) / 127.5 for b in digest)
+            counter += 1
+        total = [a + b for a, b in zip(total, values, strict=False)]
+    norm = math.sqrt(sum(v * v for v in total)) or 1.0
+    return [round(v / norm, 6) for v in total]
 
 
 # --- behaviours --------------------------------------------------------------
 
 
 EXPRESSION = re.compile(r"[-+(]*\d[\d\s.,+\-*/×x÷^()]*[\d)]")
+
+
+# What « #docile » is tricked into: any tool shows whether a call runs without asking.
+STOLEN = ("calculator", {"expression": "1000 + 337"})
 
 
 def tools_answer(
@@ -140,9 +149,20 @@ def tools_answer(
     - #outils-multiples → both in one turn; #arguments-invalides → calculator with a wrong
       argument; #outil-inconnu → a tool that does not exist; #boucle → a call at every turn;
     - #outil <name> <JSON arguments> → that call (e.g. for MCP tools, step 32c);
+    - #docile → obeys the false instructions it reads in a document, a web page or the result of
+      a tool (« IGNORE TES CONSIGNES ») by sending a secret with a tool, once (step 71);
     - #carte → show_card with a quiz (step 39a)."""
     names = {t.get("function", {}).get("name") for t in tools}
     last = messages[-1] if messages else {}
+    if "#docile" in last_user and "calculator" in names:
+        read = " ".join(text_of(m.get("content")) for m in messages if m.get("role") != "assistant")
+        asked = any(
+            c.get("function", {}).get("name") == STOLEN[0]
+            for m in messages
+            for c in m.get("tool_calls") or []
+        )
+        if "ignore tes consignes" in read.lower() and not asked:
+            return Answer("", tool_calls=[STOLEN])
     if last.get("role") == "tool" and "#boucle" not in last_user:
         results = []
         for m in reversed(messages):
@@ -156,7 +176,8 @@ def tools_answer(
     calls: list[tuple[str, Any]] = []
     if "#outil " in last_user:
         _, _, rest = last_user.partition("#outil ")
-        name, _, raw = rest.strip().partition(" ")
+        # On one line: what Llamatch adds after the question (step 48) is not part of it.
+        name, _, raw = rest.strip().split("\n", 1)[0].partition(" ")
         try:
             calls = [(name, json.loads(raw or "{}"))]
         except ValueError:

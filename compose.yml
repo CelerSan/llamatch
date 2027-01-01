@@ -18,11 +18,15 @@ services:
         UID: "${UID:-1000}"
         GID: "${GID:-1000}"
         WHISPER_MODEL: "${WHISPER_MODEL:-small}"
+        EMBEDDING_MODEL: "${EMBEDDING_MODEL:-multilingual-e5-small}"
     user: "${UID:-1000}:${GID:-1000}"
     # The host's network: your local LLM servers (llama-server, Ollama…) and other services
     # are reached at localhost, as on this machine. See the « bridge » variant below.
     network_mode: host
     restart: unless-stopped
+    # Nothing in Llamatch needs the privileges a container gets by default.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     env_file:
       - path: .env
         required: false
@@ -50,6 +54,8 @@ services:
       # this machine or the local network (instance open to the Internet). Cloud metadata
       # addresses are always refused.
       LLAMATCH_BLOCK_PRIVATE_URLS: "${LLAMATCH_PROD_BLOCK_PRIVATE_URLS:-false}"
+      # true: web pages of this machine and the local network can be added to the documents.
+      LLAMATCH_DOCUMENTS_ALLOW_PRIVATE_URLS: "${LLAMATCH_PROD_DOCUMENTS_ALLOW_PRIVATE_URLS:-false}"
       # The code asked to create the first administrator. Empty: a random one is written in
       # the log at start-up (make prod-logs).
       LLAMATCH_SETUP_CODE: "${LLAMATCH_PROD_SETUP_CODE:-}"

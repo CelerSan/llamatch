@@ -1,0 +1,34 @@
+{
+  "title": "Commandes",
+  "text": "Des consignes enregistrées, lancées en tapant /nom au début d'un message. Elles ne valent que pour ce message.",
+  "new": "Nouvelle commande",
+  "none": "Aucune commande pour l'instant.",
+  "edit_named": "Modifier /{{name}}",
+  "delete_named": "Supprimer /{{name}}",
+  "created": "Commande créée",
+  "saved": "Commande enregistrée",
+  "deleted": "Commande supprimée",
+  "delete_failed": "La commande n'a pas pu être supprimée",
+  "delete_title": "Supprimer /{{name}} ?",
+  "delete_text": "Les messages déjà envoyés gardent leur consigne.",
+  "example": {
+    "title": "Exemple : /{{name}}",
+    "use": "Utiliser cet exemple",
+    "description": "Chercher sur le web",
+    "instructions": "Utilise le MCP TinySearch pour chercher sur le web, puis réponds en citant les sites consultés."
+  },
+  "form": {
+    "new_title": "Nouvelle commande",
+    "edit_title": "Modifier /{{name}}",
+    "name": "Nom",
+    "name_hint": "Ce que tu taperas après « / » : minuscules sans accent, chiffres et tirets.",
+    "name_error": "Seulement des minuscules sans accent, des chiffres et des tirets (40 au maximum).",
+    "description": "Description",
+    "description_hint": "Facultative, affichée dans la liste.",
+    "instructions": "Consigne",
+    "instructions_hint": "Envoyée au modèle avec ton message. Elle ne donne accès à aucun outil de plus."
+  },
+  "message": {
+    "show": "Consigne de /{{name}}"
+  }
+}

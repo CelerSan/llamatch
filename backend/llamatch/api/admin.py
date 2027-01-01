@@ -19,8 +19,10 @@ from llamatch.app_settings import (
 )
 from llamatch.attachments import remove_unused_files
 from llamatch.auth import AdminUser, SessionDep, require_admin
+from llamatch.documents import remove_unused_documents
 from llamatch.i18n import t
 from llamatch.models import AuditLog, Provider, Role, User, UserSession
+from llamatch.personas import remove_unused_avatars
 from llamatch.security import PasswordTooShortError, hash_password
 from llamatch.users import (
     UserError,
@@ -213,6 +215,8 @@ def delete_account(target: Target, admin: AdminUser, db: SessionDep) -> None:
     db.delete(target)
     db.commit()
     remove_unused_files(db)  # the account's images
+    remove_unused_avatars(db)
+    remove_unused_documents(db)
 
 
 # --- settings and journal ----------------------------------------------------

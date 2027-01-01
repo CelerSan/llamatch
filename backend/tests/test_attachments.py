@@ -194,6 +194,38 @@ async def test_an_image_is_sent_once_and_only_by_its_owner(app, user_client, oth
     assert stolen.status_code == 422
 
 
+async def test_an_edited_question_keeps_its_files(app, user_client, other_user_client):
+    """U09: the new version has a copy of the files; the old one still has its own."""
+    pid = add_provider(app)
+    conversation = await new_conversation(user_client)
+    url = f"/api/conversations/{conversation}"
+    image = (await upload(user_client, PNG)).json()["id"]
+    await send(user_client, conversation, "regarde", pid, [image])
+    first = (await user_client.get(url)).json()["messages"][0]
+
+    async def send_at(parent_id, ids):
+        body = {"content": "mieux", "provider_id": pid, "model": "fake-echo"}
+        body |= {"parent_id": parent_id, "attachment_ids": ids}
+        return await user_client.post(f"{url}/messages", json=body)
+
+    assert (await send_at(first["parent_id"], [image])).status_code == 200
+    edited = (await user_client.get(url)).json()["messages"]
+    assert edited[0]["content"] == "mieux"
+    (kept,) = edited[0]["attachments"]
+    assert kept["id"] != image
+    assert kept["filename"] == first["attachments"][0]["filename"]
+    assert (await user_client.get(f"/api/attachments/{kept['id']}")).content
+    old = (await user_client.patch(url, json={"current_leaf_id": first["id"]})).json()
+    assert [a["id"] for a in old["messages"][0]["attachments"]] == [image]
+
+    # Only between versions of the same question: not further down, nor in another conversation.
+    assert (await send_at(edited[1]["id"], [image])).status_code == 422
+    elsewhere = await new_conversation(user_client)
+    refused = await send(user_client, elsewhere, "ici", pid, [image])
+    assert refused.status_code == 422
+    assert (await other_user_client.get(f"/api/attachments/{kept['id']}")).status_code == 404
+
+
 async def test_no_more_than_eight_images(app, user_client):
     pid = add_provider(app)
     conversation = await new_conversation(user_client)

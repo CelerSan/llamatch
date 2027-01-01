@@ -33,7 +33,7 @@ export default function AudioPage() {
     return <p role="alert" className="text-danger">{t("audio.read_failed")}</p>;
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       {saved.data ? <AudioForm saved={saved.data} /> : null}
       <TranscriptionSection />
       <VideoSection />

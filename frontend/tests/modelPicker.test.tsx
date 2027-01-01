@@ -183,8 +183,8 @@ describe("which model is selected", () => {
   });
 });
 
-describe("model badge of each answer", () => {
-  it("shows the model of each answer, and its provider on hover", async () => {
+describe("model of each answer", () => {
+  it("is in the details of its menu, with its provider", async () => {
     conversation(8, {
       messages: [
         message({ id: 1, role: "user", content: "Un haïku sur le café" }),
@@ -197,9 +197,19 @@ describe("model badge of each answer", () => {
     });
     renderAppAt("/c/8");
     const answers = await screen.findAllByRole("article", { name: "Réponse de l'assistant" });
-    expect(within(answers[0]).getByTitle("Qwen3.6-35B-A3B · Qwen 35B")).toHaveTextContent("Qwen3.635B-A3B");
-    expect(within(answers[1]).getByTitle("fake-echo · Faux LLM")).toHaveTextContent("fake-echo");
-    expect(within(answers[2]).getByTitle("vieux-modele · fournisseur supprimé")).toBeInTheDocument();
+    const user = userEvent.setup();
+    const expected = [
+      ["Qwen3.6-35B-A3B", "Qwen 35B"],
+      ["fake-echo", "Faux LLM"],
+      ["vieux-modele", "fournisseur supprimé"],
+    ];
+    for (const [index, texts] of expected.entries()) {
+      await user.click(within(answers[index]).getByRole("button", { name: "Plus d'actions" }));
+      const menu = await screen.findByRole("menu");
+      for (const text of texts) expect(within(menu).getByText(text)).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    }
   });
 });
 

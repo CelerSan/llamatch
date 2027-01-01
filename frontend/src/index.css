@@ -47,10 +47,10 @@
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
 
   /* Type scale: sizes and line heights, defined once */
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.1rem;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.35rem;
+  --text-xs: 0.8125rem; /* 13 px: the smallest text of the interface */
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.9375rem; /* 15 px: the interface */
+  --text-sm--line-height: 1.45rem;
   --text-base: 1rem;
   --text-base--line-height: 1.6rem;
   --text-lg: 1.125rem;
@@ -62,14 +62,16 @@
   --text-3xl: 2.25rem;
   --text-3xl--line-height: 2.75rem;
 
-  /* Radii */
+  /* Radii: marks and small labels; buttons, fields and blocks inside a card (10 px);
+   * cards, menus and windows (16 px); message input (22 px). */
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1.25rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
 
-  /* Reading column (≈ 720 px) */
-  --container-reading: 45rem;
+  /* Reading column and message input (760 px) */
+  --container-reading: 47.5rem;
 }
 
 @layer base {
@@ -88,6 +90,21 @@
   :focus-visible {
     outline: 2px solid var(--ll-focus);
     outline-offset: 2px;
+  }
+
+  /* Phones: everything that is touched is at least 44 x 44 px, whatever its usual size.
+   * Exceptions say so with "min-h-0": numbers inside a sentence, and switches, whose
+   * touch area is larger than what is drawn. */
+  @media (width < 48rem) {
+    button,
+    select,
+    input:not([type="checkbox"], [type="radio"], [type="file"], .sr-only),
+    label:has(> :is([type="checkbox"], [type="radio"])) {
+      min-height: 2.75rem;
+    }
+    button {
+      min-width: 2.75rem;
+    }
   }
 
   ::selection {

@@ -234,7 +234,7 @@ async def test_transcription_off(app, admin_client):
     assert response.status_code == 422
     assert response.json()["detail"] == (
         "La transcription est désactivée et ce modèle ne comprend pas l'audio "
-        "(Administration > Audio et vidéo)."
+        "(Administration > Système > Audio et vidéo)."
     )
     # A model that hears audio gets the recording alone.
     await admin_client.put(

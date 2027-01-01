@@ -4,11 +4,31 @@
 #   self-signed certificate created at start — on https://localhost:3100, its data in memory
 #   (tmpfs): every run starts from a brand new installation;
 # - fake-llm: the fake LLM on http://localhost:9998/v1;
+# - network: holds the network the three share, apart from the machine's, and writes down every
+#   address they try to reach (step 71, « aucune télémétrie »: e2e/network_watch.py);
 # - e2e: Playwright and its Chromium (official image), run by `make e2e` (profile « test »).
 
 name: llamatch-e2e
 
 services:
+  network:
+    image: llamatch-backend:dev
+    user: root  # only to open its socket: see network_watch.py
+    environment:
+      UID: "${UID:-1000}"
+      GID: "${GID:-1000}"
+    ports:
+      - "127.0.0.1:3100:3100"
+      - "127.0.0.1:9998:9998"
+      - "127.0.0.1:9995:9995"
+    volumes:
+      - ./e2e:/e2e
+    command: ["python", "-u", "/e2e/network_watch.py", "/e2e/results/network.jsonl"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 1s
+      retries: 30
+
   app:
     image: llamatch:e2e
     build:
@@ -20,11 +40,16 @@ services:
         UID: "${UID:-1000}"
         GID: "${GID:-1000}"
         WHISPER_MODEL: none  # not needed by the scenarios: faster to build
+        EMBEDDING_MODEL: none  # the fake LLM computes them
     user: "${UID:-1000}:${GID:-1000}"
-    network_mode: host
+    network_mode: "service:network"
+    depends_on:
+      network:
+        condition: service_healthy
     environment:
       LLAMATCH_DATA_DIR: /data
       LLAMATCH_PORT: "3100"
+      LLAMATCH_HOST: 0.0.0.0  # inside its own network; published on this machine only
       # Known setup code (test only, step 33b): normally a random one is written in the log.
       LLAMATCH_SETUP_CODE: recette-e2e-code
     tmpfs:
@@ -33,25 +58,31 @@ services:
   fake-llm:
     image: llamatch-backend:dev
     user: "${UID:-1000}:${GID:-1000}"
-    network_mode: host
+    network_mode: "service:network"
+    depends_on:
+      network:
+        condition: service_healthy
     environment:
       PYTHONPATH: /opt/fake_llm
     working_dir: /opt/fake_llm
     volumes:
       - ./fake_llm:/opt/fake_llm/fake_llm:ro
-    command: ["uvicorn", "fake_llm.app:app", "--host", "127.0.0.1", "--port", "9998"]
+    command: ["uvicorn", "fake_llm.app:app", "--host", "0.0.0.0", "--port", "9998"]
 
   # Mini MCP server (Streamable HTTP) for the « outil MCP » scenario (step 32c).
   fake-mcp:
     image: llamatch-backend:dev
     user: "${UID:-1000}:${GID:-1000}"
-    network_mode: host
+    network_mode: "service:network"
+    depends_on:
+      network:
+        condition: service_healthy
     environment:
       PYTHONPATH: /opt/fake_llm
     working_dir: /opt/fake_llm
     volumes:
       - ./fake_llm:/opt/fake_llm/fake_llm:ro
-    command: ["python", "-m", "fake_llm.mcp_server", "http", "9995"]
+    command: ["python", "-m", "fake_llm.mcp_server", "http", "9995", "0.0.0.0"]
 
   e2e:
     image: mcr.microsoft.com/playwright:v1.64.1-noble

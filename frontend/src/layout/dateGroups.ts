@@ -9,11 +9,12 @@ function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/** Conversations (most recent first) grouped by their last activity, in local time:
- * Aujourd'hui, Hier, 7 derniers jours, Plus ancien. Empty groups are left out. */
+/** Conversations (most recent first) grouped by their last activity, in local time, after the
+ * pinned ones: Épinglées, Aujourd'hui, Hier, 7 derniers jours, Plus ancien. Empty groups are left out. */
 export function groupByDate(conversations: ConversationSummary[], now = new Date()): DateGroup[] {
   const today = startOfDay(now);
   const groups: DateGroup[] = [
+    { label: i18n.t("layout:dates.pinned"), conversations: [] },
     { label: i18n.t("layout:dates.today"), conversations: [] },
     { label: i18n.t("layout:dates.yesterday"), conversations: [] },
     { label: i18n.t("layout:dates.week"), conversations: [] },
@@ -21,7 +22,7 @@ export function groupByDate(conversations: ConversationSummary[], now = new Date
   ];
   for (const conversation of conversations) {
     const day = startOfDay(new Date(conversation.updated_at));
-    const index = day >= today ? 0 : day >= today - DAY ? 1 : day >= today - 7 * DAY ? 2 : 3;
+    const index = conversation.pinned ? 0 : day >= today ? 1 : day >= today - DAY ? 2 : day >= today - 7 * DAY ? 3 : 4;
     groups[index].conversations.push(conversation);
   }
   return groups.filter((group) => group.conversations.length > 0);

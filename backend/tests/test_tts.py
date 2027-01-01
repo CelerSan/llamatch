@@ -27,7 +27,7 @@ async def test_off_by_default(admin_client, user_client):
     }
     response = await user_client.post("/api/tts", json={"text": "Bonjour"})
     assert response.status_code == 409
-    assert "Administration > Audio et vidéo" in response.json()["detail"]
+    assert "Administration > Système > Audio et vidéo" in response.json()["detail"]
 
 
 async def test_admin_configures_and_user_hears_audio(admin_client, user_client):

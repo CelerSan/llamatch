@@ -25,21 +25,20 @@
       "high": "High"
     },
     "short": {
-      "auto": "Reasoning",
+      "auto": "Auto",
       "off": "Off",
       "low": "Low",
       "medium": "Medium",
       "high": "High"
     },
-    "depends": "The effect depends on the model: some only have “on” or “off”."
+    "depends": "The effect depends on the model: some only have “on” or “off”.",
+    "button": "Reasoning:"
   },
   "tools": {
     "none": "No tool available.",
     "uncheck_all": "Uncheck all",
     "check_all": "Check all",
     "group_action": "{{action}}: {{group}}",
-    "title": "Tools",
-    "description": "What the model can use in your conversations.",
     "save_failed": "The tools were not saved",
     "mcp": "MCP tools",
     "mcp_scope": "In this conversation.",
@@ -54,13 +53,16 @@
     "visuals": "Visuals",
     "visuals_scope": "Diagrams and small interactive tools in the answer.",
     "cards": "Cards",
-    "cards_scope": "Interactive quizzes, recipes and charts in the answer."
+    "cards_scope": "Interactive quizzes, recipes and charts in the answer.",
+    "documents": "Documents",
+    "documents_scope": "Look for the answer in the documents of this workspace."
   },
   "variants": {
-    "label": "Variants",
-    "previous": "Previous variant",
-    "next": "Next variant",
-    "position": "Variant {{position}} of {{count}}"
+    "label": "Versions",
+    "previous": "Previous version",
+    "next": "Next version",
+    "position": "Version {{position}} of {{count}}",
+    "short": "Version {{position}}/{{count}}"
   },
   "stream": {
     "cut": "The connection with the server was cut."
@@ -107,7 +109,11 @@
     "field": "Message",
     "attach": "Attach a file",
     "stop": "Stop the answer",
-    "send_hint": "Send (Enter)"
+    "send_hint": "Send (Enter)",
+    "remove_refused_one": "Remove the refused file to send.",
+    "remove_refused_other": "Remove the {{count}} refused files to send.",
+    "left_out_one": "{{max}} files at most per message: {{count}} was not added.",
+    "left_out_other": "{{max}} files at most per message: {{count}} were not added."
   },
   "message": {
     "sent_files": "Files sent",
@@ -208,19 +214,21 @@
   },
   "actions": {
     "copied_clipboard": "Copied to the clipboard",
-    "retry": "Retry",
     "regenerate": "Regenerate",
     "duplicate": "Duplicate from here",
     "read_aloud_off": "Read aloud (not set up)",
     "read_aloud": "Read aloud",
     "stop_reading": "Stop reading",
-    "copy_failed": "Could not copy the text"
+    "copy_failed": "Could not copy the text",
+    "more": "More actions"
   },
   "picker": {
     "loading": "Loading models…",
     "unavailable_all": "Models unavailable",
     "none": "No model available",
     "current": "Model: {{model}} ({{provider}})",
+    "current_persona": "Persona: {{name}} ({{model}})",
+    "personas": "Personas",
     "unavailable": "Model unavailable: {{model}}",
     "choose": "Choose a model",
     "dialog": "Model choice",
@@ -261,7 +269,9 @@
     "branches": "Branches",
     "title": "Conversation tree",
     "close": "Close the tree",
-    "none": "No message yet."
+    "none": "No message yet.",
+    "show": "Show the tree",
+    "hide": "Hide the tree"
   },
   "settings": {
     "server_default": "server default",
@@ -274,10 +284,10 @@
     "system_prompt_none": "None (server default)",
     "system_prompt_hint": "Instruction given to the model at the start of each conversation. Empty: the default one.",
     "defaults_for_all": "Default values for everyone…",
-    "title": "Settings of {{model}}",
+    "title": "Customize {{model}}",
     "description": "For your conversations with this model.",
-    "button": "Model settings",
-    "short": "Settings"
+    "open": "Customize {{model}}…",
+    "customized": ", already customized"
   },
   "page": {
     "drop_hint": "Images, videos, audio, PDF, Word, PowerPoint, text or code — {{max}} MB at most",
@@ -292,6 +302,7 @@
     "start_new": "Start a new conversation",
     "empty": "This conversation is empty.",
     "model_gone": "The model “{{model}}” is no longer available. Choose another one to continue this conversation.",
+    "persona_gone": "The persona “{{name}}” is unavailable: its model cannot be used. Choose another one, or a model, to continue.",
     "visual_prompt_busy": "An answer is being written: try again when it is finished."
   },
   "visual": {
@@ -345,5 +356,58 @@
     "email_open": "Open in my mail app",
     "steps_done": "{{done}} of {{total}} done",
     "steps_save_failed": "The ticked boxes could not be saved."
+  },
+  "sources": {
+    "open": "Passage {{n}}: {{name}}",
+    "consulted_one": "Documents consulted · {{count}} passage",
+    "consulted_other": "Documents consulted · {{count}} passages",
+    "list": "Documents consulted",
+    "cited": "Documents cited",
+    "failed": "Answer without your documents: {{error}}"
+  },
+  "dictation": {
+    "start": "Dictate",
+    "stop": "Finish dictating",
+    "asking": "Waiting for the microphone…",
+    "transcribing": "Transcribing…",
+    "recording": "Listening",
+    "cancel": "Cancel dictation",
+    "level": "Sound level",
+    "no_speech": "No speech was recognised.",
+    "denied": "The browser denies access to the microphone. Allow it with the icon to the left of the address, then try again.",
+    "no_microphone": "No microphone was found on this device.",
+    "unavailable": "The microphone could not start. Another application may be using it.",
+    "insecure": "The microphone only works when Llamatch is opened over HTTPS or on localhost."
+  },
+  "plus": {
+    "open": "Add",
+    "open_changed": "Add, tools changed",
+    "title": "Additions and tools",
+    "page": "Add a web page to the documents",
+    "page_added": "Page added to the documents",
+    "page_added_text": "It can be used as soon as it has been read.",
+    "command": "Use a command",
+    "no_command": "You have no command yet.",
+    "tools": "Tools of this conversation",
+    "tools_changed": "Tools changed",
+    "reset": "Reset",
+    "reset_note": "“Reset” also ticks the tools of this model again, in all your conversations.",
+    "model_tools": "Tools of {{model}}, in all your conversations"
+  },
+  "details": {
+    "title": "Details",
+    "persona": "Persona",
+    "model": "Model",
+    "provider": "Provider"
+  },
+  "no_model": {
+    "first_title": "Add a provider to get started",
+    "first_text": "Llamatch needs a model to answer: a server on your machine, or an online service.",
+    "first_action": "Add a provider",
+    "check_title": "No model available right now",
+    "check_text": "The provider is not responding, or all its models are hidden.",
+    "check_action": "See the providers",
+    "user_title": "No model available right now",
+    "user_text": "Ask your administrator to add a model, or try again in a moment."
   }
 }

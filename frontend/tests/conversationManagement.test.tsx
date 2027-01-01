@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Conversation, ConversationSummary } from "../src/api/conversations.ts";
 import { groupByDate } from "../src/layout/dateGroups.ts";
 import { renderAppAt } from "./render.tsx";
-import { server } from "./server.ts";
+import { PERSONAL, server } from "./server.ts";
 
 function at(daysAgo: number, hour = 9): string {
   const date = new Date();
@@ -151,7 +151,7 @@ describe("deleting", () => {
     await user.click(screen.getByRole("button", { name: "Actions pour « Recette de crêpes »" }));
     await user.click(await screen.findByRole("menuitem", { name: "Supprimer" }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Supprimer" }));
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^/w/${PERSONAL.id}$`)));
   });
 });
 

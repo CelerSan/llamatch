@@ -1,33 +1,25 @@
 import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import RequireAdmin from "../../auth/RequireAdmin.tsx";
+import { ADMIN_SECTIONS, isIn } from "./sections.ts";
 
-// Names: admin:tabs.<name>.
-const tabs = [
-  { to: "/admin/users", name: "users" },
-  { to: "/admin/providers", name: "providers" },
-  { to: "/admin/models", name: "models" },
-  { to: "/admin/tools", name: "tools" },
-  { to: "/admin/mcp", name: "mcp" },
-  { to: "/admin/settings", name: "settings" },
-  { to: "/admin/audio", name: "audio" },
-  { to: "/admin/audit", name: "audit" },
-];
-
-/** Administration section. Its title and tabs stay at the top, above the page, while it
- * scrolls under them; their height is given to the pages as --admin-header (for their own
+/** One section of the administration. Its title and tabs stay at the top, above the page, while
+ * it scrolls under them; their height is given to the pages as --admin-header (for their own
  * columns that stay in place, e.g. the list of providers). */
 export default function AdminLayout() {
   const { t } = useTranslation("admin");
   const header = useRef<HTMLDivElement>(null);
-  const main = useRef<HTMLElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  const section = ADMIN_SECTIONS.find((s) => isIn(s, pathname)) ?? ADMIN_SECTIONS[0];
+  const title = t(`sections.${section.name}`);
 
   useLayoutEffect(() => {
     const element = header.current;
     if (!element || typeof ResizeObserver === "undefined") return;
     const update = () =>
-      main.current?.style.setProperty("--admin-header", `${element.offsetHeight}px`);
+      page.current?.style.setProperty("--admin-header", `${element.offsetHeight}px`);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
@@ -36,26 +28,26 @@ export default function AdminLayout() {
 
   return (
     <RequireAdmin>
-      <main ref={main} className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+      <div ref={page}>
         <div
           ref={header}
           data-testid="admin-header"
-          className="sticky top-0 z-20 -mx-4 space-y-4 bg-bg px-4 pt-8 sm:-mx-6 sm:px-6"
+          className="sticky top-0 z-20 space-y-3 bg-bg pt-4 xl:pt-8"
         >
-          <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <nav
-            aria-label={t("title")}
+            aria-label={title}
             // Only scrolls sideways (narrow screens), without a visible bar. The baseline is an
             // inset shadow, so the tabs' underline covers it without overflowing by 1 px (which
             // made the browser add a vertical scrollbar).
             className="no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--ll-border)]"
           >
-            {tabs.map((tab) => (
+            {section.pages.map((tab) => (
               <NavLink
                 key={tab.to}
                 to={tab.to}
                 className={({ isActive }) =>
-                  `shrink-0 border-b-2 px-4 py-2 text-sm whitespace-nowrap ${
+                  `flex min-h-10 shrink-0 items-center border-b-2 px-4 py-2 max-md:min-h-11 text-sm whitespace-nowrap ${
                     isActive
                       ? "border-accent font-medium text-fg"
                       : "border-transparent text-fg-muted hover:text-fg"
@@ -70,7 +62,7 @@ export default function AdminLayout() {
         <div className="pt-6">
           <Outlet />
         </div>
-      </main>
+      </div>
     </RequireAdmin>
   );
 }

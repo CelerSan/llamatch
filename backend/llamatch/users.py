@@ -8,6 +8,7 @@ from sqlmodel import Session, func, select
 from llamatch.i18n import t
 from llamatch.models import Role, User
 from llamatch.security import hash_password
+from llamatch.workspaces import personal_workspace
 
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
 
@@ -65,6 +66,8 @@ def create_user(
         role=role,
     )
     session.add(user)
+    session.flush()  # gives user.id
+    session.add(personal_workspace(user.id))  # every account has a workspace (step 40)
     session.commit()
     session.refresh(user)
     return user

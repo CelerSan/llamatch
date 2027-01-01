@@ -22,7 +22,14 @@
     "send": "Envoyer",
     "copy": "Copier",
     "copied": "Copié",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "retry": "Réessayer"
+  },
+  "unsaved": {
+    "title": "Modifications non enregistrées",
+    "text": "Ce que tu as écrit sera perdu si tu continues sans enregistrer.",
+    "stay": "Revenir à ma saisie",
+    "leave": "Ne pas enregistrer"
   },
   "loading": "Chargement…",
   "password": {
@@ -39,7 +46,8 @@
   "server": {
     "loading": "Connexion au serveur…",
     "connected": "Serveur connecté",
-    "unreachable": "Serveur injoignable"
+    "unreachable": "Serveur injoignable",
+    "down": "Serveur injoignable, nouvelle tentative…"
   },
   "notifications": {
     "label": "Notification",
@@ -53,6 +61,7 @@
     "bytes": "{{value}} o",
     "kilobytes": "{{value}} Ko",
     "megabytes": "{{value}} Mo",
+    "gigabytes": "{{value}} Go",
     "tokens_per_second": "{{value}} t/s",
     "read_speed": "{{value}} tokens/s"
   }

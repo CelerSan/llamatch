@@ -1,71 +1,35 @@
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Dialog, Popover } from "radix-ui";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { cn } from "../components/ui/cn.ts";
 import { popoverClass } from "../components/ui/popoverStyles.ts";
 import { MOBILE, useMediaQuery } from "../layout/useMediaQuery.ts";
 
-type ComposerPanelProps = {
-  /** The pill that opens the panel. */
-  trigger: ReactNode;
-  title: string;
-  description?: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Scrolls when it is long; the title (and the footer) stay in place. */
-  children: ReactNode;
-  footer?: ReactNode;
-};
-
-function Header({ titleId, title, description, onClose }: {
-  titleId: string;
-  title: ReactNode;
-  description?: string;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex shrink-0 items-start gap-2 border-b border-border px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <h2 id={titleId} className="truncate text-sm font-semibold text-fg">
-          {title}
-        </h2>
-        {description && <p className="text-xs text-fg-muted">{description}</p>}
-      </div>
-      <button
-        type="button"
-        aria-label={t("actions.close")}
-        onClick={onClose}
-        className="-mt-0.5 -mr-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
-      >
-        <X size={16} aria-hidden />
-      </button>
-    </div>
-  );
-}
-
 /**
- * A panel opened from the composer's toolbar: a popover above its pill on a computer, a sheet
- * at the bottom of the screen on a phone. Fixed header, scrolling body, optional footer.
+ * The menu « + » of the composer: a popover above its button on a computer, a sheet at the
+ * bottom of the screen, with a title, on a phone. Its content scrolls when it is long.
  */
 export default function ComposerPanel({
   trigger,
   title,
-  description,
   open,
   onOpenChange,
+  onCloseAutoFocus,
   children,
-  footer,
-}: ComposerPanelProps) {
-  const titleId = useId();
+}: {
+  /** The button that opens it. */
+  trigger: ReactNode;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** When it closes, before the focus goes back to the trigger. */
+  onCloseAutoFocus?: (event: Event) => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
   const phone = useMediaQuery(MOBILE);
-  const body = (
-    <>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-      {footer && <div className="shrink-0 border-t border-border px-4 py-3">{footer}</div>}
-    </>
-  );
+  const body = <div className="relative min-h-0 flex-1 overflow-y-auto p-1.5">{children}</div>;
 
   if (phone) {
     return (
@@ -75,18 +39,22 @@ export default function ComposerPanel({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
           <Dialog.Content
             aria-describedby={undefined}
+            onCloseAutoFocus={onCloseAutoFocus}
             className={cn(
               "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border-t border-border",
               "bg-surface text-fg shadow-pop animate-pop pb-[env(safe-area-inset-bottom)]",
             )}
           >
             <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />
-            <Header
-              titleId={titleId}
-              title={<Dialog.Title asChild><span>{title}</span></Dialog.Title>}
-              description={description}
-              onClose={() => onOpenChange(false)}
-            />
+            <div className="flex shrink-0 items-center gap-2 border-b border-border py-1 pr-1.5 pl-4">
+              <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</Dialog.Title>
+              <Dialog.Close
+                aria-label={t("actions.close")}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+              >
+                <X size={16} aria-hidden />
+              </Dialog.Close>
+            </div>
             {body}
           </Dialog.Content>
         </Dialog.Portal>
@@ -100,17 +68,17 @@ export default function ComposerPanel({
       <Popover.Portal>
         <Popover.Content
           side="top"
+          onCloseAutoFocus={onCloseAutoFocus}
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          aria-labelledby={titleId}
+          aria-label={title}
           className={cn(
             popoverClass,
-            // Never taller than the room left above the pill (else its header would leave the screen).
+            // Never taller than the room left above the button.
             "flex max-h-[min(70dvh,32rem,var(--radix-popover-content-available-height))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden",
           )}
         >
-          <Header titleId={titleId} title={title} description={description} onClose={() => onOpenChange(false)} />
           {body}
         </Popover.Content>
       </Popover.Portal>

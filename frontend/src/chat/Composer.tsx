@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Plus, Square, TriangleAlert } from "lucide-react";
+import { ArrowUp, Square, TriangleAlert } from "lucide-react";
 import {
   type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -19,16 +21,27 @@ import {
   type UploadModel,
   uploadFile,
 } from "../api/attachments.ts";
+import type { Command } from "../api/commands.ts";
+import type { DictationStatus } from "../api/stt.ts";
+import CommandList from "../commands/CommandList.tsx";
 import { cn } from "../components/ui/cn.ts";
-import IconButton from "../components/ui/IconButton.tsx";
 import Tooltip from "../components/ui/Tooltip.tsx";
+import DictationBar from "../dictation/DictationBar.tsx";
+import DictationButton from "../dictation/DictationButton.tsx";
+import { useDictation } from "../dictation/useDictation.ts";
 import AttachmentCard from "./AttachmentCard.tsx";
+import type { ComposerActions } from "./PlusMenu.tsx";
+import { loadDraft, saveDraft } from "./messageDrafts.ts";
 import { filesWarning, nativeVideoWarning, type VideoModel } from "./fileBudget.ts";
 
 const MAX_HEIGHT = 320; // px; beyond that the text scrolls inside the field
 const MAX_FILES = 8; // per message (checked by the server too)
 // Text shown while a file is sent (chat:composer.uploading_<kind>); other files: the default.
 const UPLOADING = { audio: "uploading_audio", video: "uploading_video", other: undefined };
+
+// While only "/…" is typed: the start of a command's name (step 62).
+const CALL = /^\/([a-z0-9-]*)$/i;
+const NO_COMMANDS: Command[] = [];
 
 /** A file added to the message: being uploaded, ready, or refused. */
 type Draft = {
@@ -45,6 +58,8 @@ type Draft = {
 
 /** Lets the page hand files over (e.g. dropped anywhere in the conversation). */
 export type ComposerHandle = {
+  /** Puts back a text that could not be sent, unless another one was started. */
+  restore: (text: string) => void;
   addFiles: (files: File[]) => void;
   /** Puts `text` at the start of the message (unless it is there already) and focuses the
    * input (step 38: « Demander une modification » adds "@art_x"). */
@@ -56,6 +71,12 @@ type ComposerProps = {
   /** Called with the text (and the files) when the user sends them. Return false to keep
    * them in the input. */
   onSend: (text: string, attachments: Attachment[]) => boolean | void;
+  /** Where the text is kept in this browser while it is not sent (chat/messageDrafts.ts). */
+  draftKey?: string;
+  /** The user's commands: typing "/" at the start lists them (step 62). */
+  commands?: Command[];
+  /** The microphone button is shown where the server can transcribe (step 65). */
+  dictationStatus?: DictationStatus;
   placeholder?: string;
   disabled?: boolean;
   /** An answer is being written: the send button becomes a Stop button. */
@@ -64,11 +85,11 @@ type ComposerProps = {
    * the text stays in the input. */
   sendBlocked?: boolean;
   onStop?: () => void;
-  /** Controls shown at the bottom left (e.g. the model choice). */
-  toolbar?: ReactNode;
-  /** Shown at the right, just before « Envoyer » (the model picker). */
-  trailing?: ReactNode;
-  /** Files can be added: images, text and code (paper clip, drag and drop, paste). */
+  /** The button « + » and its menu, at the bottom left. */
+  menu?: (actions: ComposerActions) => ReactNode;
+  /** The reasoning level, at the right. */
+  reasoning?: ReactNode;
+  /** Files can be added: images, text and code (menu « + », drag and drop, paste). */
   allowFiles?: boolean;
   /** Shown when images are added (e.g. the model does not read images). */
   imageWarning?: string | null;
@@ -83,17 +104,28 @@ type ComposerProps = {
   className?: string;
 };
 
+/** Gives the menu « + » what the input can do. */
+function MenuSlot({
+  render,
+  ...actions
+}: ComposerActions & { render: (actions: ComposerActions) => ReactNode }) {
+  return render(actions);
+}
+
 /** Message input: a rounded card that grows with its text, with optional files. Enter sends,
  * Shift + Enter goes to a new line. */
 export default function Composer({
   onSend,
+  draftKey,
+  commands = NO_COMMANDS,
+  dictationStatus,
   placeholder,
   disabled = false,
   streaming = false,
   sendBlocked = false,
   onStop,
-  toolbar,
-  trailing,
+  menu,
+  reasoning,
   allowFiles = false,
   imageWarning = null,
   videoWarning = null,
@@ -104,13 +136,28 @@ export default function Composer({
   ref,
 }: ComposerProps) {
   const { t } = useTranslation(["chat", "common"]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => (draftKey ? loadDraft(draftKey) : ""));
   const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [leftOut, setLeftOut] = useState(0); // files beyond MAX_FILES, the last time some were added
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nextKey = useRef(0);
+  const listId = useId();
+  const [highlighted, setHighlighted] = useState(0);
+  // Closed with Escape: stays so until the text no longer starts with "/".
+  const [closed, setClosed] = useState(false);
+  // Opened from the menu « + » while a message is being written: all of them, until it changes.
+  const [browsing, setBrowsing] = useState(false);
+  const typedName = CALL.exec(text)?.[1].toLowerCase();
+  const offered = browsing
+    ? commands
+    : closed || typedName === undefined
+      ? []
+      : commands.filter((c) => c.name.startsWith(typedName));
+  const current = Math.min(highlighted, offered.length - 1);
   const ready = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
   const uploading = drafts.some((d) => !d.attachment && !d.error);
+  const refused = drafts.filter((d) => d.error);
   const hasImages = ready.some((a) => isImageType(a.mime_type));
   const hasVideos = ready.some((a) => a.mime_type.startsWith("video/"));
   const textTokens = ready.reduce((sum, a) => sum + (a.tokens ?? 0), 0);
@@ -120,12 +167,13 @@ export default function Composer({
     textTokens,
     model ?? null,
   );
-  const canSend =
-    !disabled &&
-    !streaming &&
-    !sendBlocked &&
-    !uploading &&
-    (text.trim().length > 0 || ready.length > 0);
+  const available = !disabled && !streaming && !sendBlocked && !uploading && refused.length === 0;
+  const canSend = available && (text.trim().length > 0 || ready.length > 0);
+  const dictation = useDictation(dictated);
+
+  useEffect(() => {
+    if (draftKey) saveDraft(draftKey, text);
+  }, [draftKey, text]);
 
   // Grow with the text, up to MAX_HEIGHT.
   useLayoutEffect(() => {
@@ -137,6 +185,7 @@ export default function Composer({
 
   function addFiles(files: File[]) {
     const accepted = files.slice(0, Math.max(0, MAX_FILES - drafts.length));
+    setLeftOut(files.length - accepted.length);
     for (const file of accepted) {
       const key = nextKey.current++;
       setDrafts((list) => [
@@ -165,6 +214,7 @@ export default function Composer({
   }
 
   useImperativeHandle(ref, () => ({
+    restore: (lost: string) => setText((current) => current || lost),
     addFiles: (files) => allowFiles && addFiles(files),
     mention: (mention) => {
       const next = text.includes(mention) ? text : `${mention} ${text.trimStart()}`;
@@ -178,23 +228,87 @@ export default function Composer({
     },
   }));
 
+  function change(next: string) {
+    setText(next);
+    setHighlighted(0);
+    setBrowsing(false);
+    if (!next.startsWith("/")) setClosed(false);
+  }
+
+  /** The command goes at the start; the message already written stays (without the command it
+   * had). */
+  function pick(command: Command) {
+    const before = /^\/([a-z0-9-]+)(?=\s|$)/i.exec(text);
+    const replaced = before && commands.some((c) => c.name === before[1].toLowerCase());
+    const rest = browsing ? text.slice(replaced ? before[0].length : 0).trimStart() : "";
+    change(`/${command.name} ${rest}`);
+    fieldRef.current?.focus();
+  }
+
+  /** The same list as "/", from the menu « + ». */
+  function openCommands() {
+    setClosed(false);
+    if (text.trim()) {
+      setHighlighted(0);
+      setBrowsing(true);
+    } else {
+      change("/");
+    }
+    fieldRef.current?.focus();
+  }
+
   function remove(key: number) {
+    setLeftOut(0);
     setDrafts((list) => list.filter((d) => d.key !== key));
   }
 
-  function send() {
-    if (!canSend) return;
-    if (onSend(text, ready) !== false) {
-      setText("");
-      setDrafts([]);
-    }
+  function send(message = text) {
+    if (onSend(message, ready) === false) return false;
+    change("");
+    setDrafts([]);
+    setLeftOut(0);
+    return true;
+  }
+
+  /** Puts the dictated words where the cursor is; sends the message if the user chose so. */
+  function dictated(words: string) {
+    const field = fieldRef.current;
+    const before = text.slice(0, field?.selectionStart ?? text.length);
+    const after = text.slice(field?.selectionEnd ?? text.length);
+    const start = before + (/\S$/.test(before) ? " " : "") + words;
+    const next = start + (/^\S/.test(after) ? " " : "") + after;
+    if (dictationStatus?.auto_send && available && send(next)) return;
+    change(next);
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(start.length, start.length);
+    });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (offered.length > 0 && !event.nativeEvent.isComposing) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (step) {
+        event.preventDefault();
+        setHighlighted((current + step + offered.length) % offered.length);
+        return;
+      }
+      if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
+        event.preventDefault();
+        pick(offered[current]);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setClosed(true);
+        setBrowsing(false);
+        return;
+      }
+    }
     // Enter while composing an accented character (input method) must not send.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      send();
+      if (canSend) send();
     }
   }
 
@@ -210,15 +324,25 @@ export default function Composer({
   return (
     <form
       className={cn(
-        "rounded-2xl border border-border bg-surface p-2 shadow-card transition-colors sm:p-2.5",
+        "relative rounded-2xl border border-border bg-surface p-2 shadow-card transition-colors sm:p-2.5",
         "focus-within:border-border-strong focus-within:shadow-pop",
         className,
       )}
       onSubmit={(event) => {
         event.preventDefault();
-        send();
+        // React also brings here the forms of the windows opened from the menu.
+        if (event.target === event.currentTarget && canSend) send();
       }}
     >
+      {offered.length > 0 && (
+        <CommandList
+          id={listId}
+          commands={offered}
+          current={current}
+          onHighlight={setHighlighted}
+          onPick={pick}
+        />
+      )}
       {drafts.length > 0 && (
         <ul className="flex flex-wrap gap-2 px-1 pt-1 pb-2" aria-label={t("composer.files")}>
           {drafts.map((draft) => (
@@ -239,9 +363,14 @@ export default function Composer({
           ))}
         </ul>
       )}
-      {drafts.some((d) => d.error) && (
+      {refused.length > 0 && (
         <p role="alert" className="px-2 pb-1 text-sm text-danger">
-          {drafts.find((d) => d.error)?.error}
+          {refused[0].error} {t("composer.remove_refused", { count: refused.length })}
+        </p>
+      )}
+      {leftOut > 0 && (
+        <p role="status" className="px-2 pb-1 text-sm text-warning">
+          {t("composer.left_out", { count: leftOut, max: MAX_FILES })}
         </p>
       )}
       {[hasImages ? imageWarning : null, hasVideos ? videoWarning : null, videoTooLong, tooLong]
@@ -258,57 +387,71 @@ export default function Composer({
       <textarea
         ref={fieldRef}
         aria-label={t("composer.field")}
+        aria-autocomplete={commands.length > 0 ? "list" : undefined}
+        aria-controls={offered.length > 0 ? listId : undefined}
+        aria-activedescendant={offered.length > 0 ? `${listId}-${current}` : undefined}
         rows={1}
         value={text}
         disabled={disabled}
         autoFocus={autoFocus}
         placeholder={placeholder ?? t("composer.placeholder")}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => change(event.target.value)}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
+        onBlur={() => setBrowsing(false)}
         className={cn(
           "block min-h-11 w-full resize-none bg-transparent px-2 pt-1.5 pb-1 text-base text-fg outline-none",
           "placeholder:text-fg-muted focus-visible:outline-none disabled:opacity-60",
         )}
         style={{ maxHeight: MAX_HEIGHT }}
       />
-      <div className="mt-1 flex items-center gap-1 sm:gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1">
-          {allowFiles && (
-            <>
-              <IconButton
-                label={t("composer.attach")}
-                icon={<Plus size={18} aria-hidden />}
-                size="sm"
-                className="rounded-full! ring-1 ring-border"
-                disabled={disabled || drafts.length >= MAX_FILES}
-                onClick={() => fileRef.current?.click()}
-              />
-              <input
-                ref={fileRef}
-                type="file"
-                accept={FILE_ACCEPT}
-                multiple
-                hidden
-                data-testid="file-input"
-                onChange={(event) => {
-                  addFiles([...(event.target.files ?? [])]);
-                  event.target.value = "";
-                }}
-              />
-            </>
-          )}
-          {allowFiles && toolbar && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />}
-          {toolbar}
-        </div>
-        {trailing && <div className="flex min-w-0 shrink items-center">{trailing}</div>}
+      {dictation.error && (
+        <p role="alert" className="px-2 pb-1 text-sm text-danger">
+          {dictation.error}
+        </p>
+      )}
+      {dictation.stream && <DictationBar stream={dictation.stream} onCancel={dictation.cancel} />}
+      {/* "@container": its buttons shorten with the width of the input, not of the window. */}
+      <div className="@container mt-1 flex items-center gap-1">
+        {menu && (
+          <MenuSlot
+            render={menu}
+            disabled={disabled}
+            onAttach={allowFiles && drafts.length < MAX_FILES ? () => fileRef.current?.click() : undefined}
+            onCommand={commands.length > 0 ? openCommands : undefined}
+          />
+        )}
+        {allowFiles && (
+          <input
+            ref={fileRef}
+            type="file"
+            accept={FILE_ACCEPT}
+            multiple
+            hidden
+            data-testid="file-input"
+            onChange={(event) => {
+              addFiles([...(event.target.files ?? [])]);
+              event.target.value = "";
+            }}
+          />
+        )}
+        <span className="flex-1" />
+        {reasoning}
+        {dictationStatus?.enabled && (
+          <DictationButton
+            state={dictation.state}
+            disabled={disabled}
+            onStart={dictation.start}
+            onStop={dictation.stop}
+          />
+        )}
         {streaming ? (
           <Tooltip content={t("composer.stop")}>
             <button
               type="button"
               aria-label={t("composer.stop")}
               onClick={onStop}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-fg text-bg transition-opacity hover:opacity-85"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg transition-colors hover:bg-accent-hover max-md:size-11"
             >
               <Square size={14} aria-hidden fill="currentColor" />
             </button>
@@ -320,7 +463,7 @@ export default function Composer({
               aria-label={t("common:actions.send")}
               disabled={!canSend}
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg",
+                "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg max-md:size-11",
                 "transition-colors hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-40",
               )}
             >

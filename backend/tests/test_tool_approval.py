@@ -11,12 +11,12 @@ from tests.test_tools import enable_tools, requests
 TOOLS = "/api/admin/tools"
 
 
-async def start(admin_client, conversation, text, pid):
+async def start(admin_client, conversation, text, pid, **extra):
     """Sends a message in the background (its answer may wait for a decision)."""
     return asyncio.create_task(
         admin_client.post(
             f"/api/conversations/{conversation}/messages",
-            json={"content": text, "provider_id": pid, "model": "fake-tools"},
+            json={"content": text, "provider_id": pid, "model": "fake-tools", **extra},
         )
     )
 
@@ -182,6 +182,7 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
         ("calculator", "confirm", "demo"),
         ("read_artifact_guide", "auto", "artifacts"),  # reads Llamatch's own text (step 36)
         ("show_card", "auto", "cards"),  # only shows what the model wrote (step 39a)
+        ("search_documents", "auto", "documents"),  # the workspace's own (step 48)
     ]
     changed = await admin_client.put(f"{TOOLS}/get_current_time", json={"mode": "auto"})
     assert changed.json()["mode"] == "auto"
@@ -196,6 +197,7 @@ async def test_tool_modes_are_for_administrators(admin_client, user_client):
     modes = {t["name"]: t["mode"] for t in (await admin_client.get(TOOLS)).json()}
     assert modes.pop("read_artifact_guide") == "auto"
     assert modes.pop("show_card") == "auto"
+    assert modes.pop("search_documents") == "auto"
     assert set(modes.values()) == {"confirm"}
 
 

@@ -22,22 +22,22 @@ export type PaletteName = (typeof PALETTE_NAMES)[number];
 
 const PALETTE: Record<FrameMode, Record<PaletteName, Swatch>> = {
   light: {
-    teal: { fill: "#d8eeea", stroke: "#147165", text: "#0c4d45" },
+    teal: { fill: "#d8ece6", stroke: "#14705c", text: "#0e5546" },
     blue: { fill: "#e0eaf6", stroke: "#245c9b", text: "#1a4677" },
     amber: { fill: "#f6ead2", stroke: "#a06a00", text: "#6b4400" },
-    red: { fill: "#f9e2de", stroke: "#ad2318", text: "#7e1810" },
+    red: { fill: "#f9e2de", stroke: "#b3362a", text: "#7e1810" },
     purple: { fill: "#eee3f4", stroke: "#7b2d94", text: "#5a1f6d" },
     green: { fill: "#e0f1df", stroke: "#256a30", text: "#1b4f24" },
-    gray: { fill: "#eaecee", stroke: "#5b6169", text: "#1a1c1f" },
+    gray: { fill: "#eceeef", stroke: "#566067", text: "#1b2124" },
   },
   dark: {
-    teal: { fill: "#123a35", stroke: "#4fc1ae", text: "#c9efe8" },
+    teal: { fill: "#21443b", stroke: "#58b79e", text: "#c9efe4" },
     blue: { fill: "#172a42", stroke: "#6ea5e6", text: "#d4e4f8" },
     amber: { fill: "#3a2d10", stroke: "#e0a93a", text: "#f6e3bb" },
     red: { fill: "#3f1a16", stroke: "#ef7a6c", text: "#f9d5cf" },
     purple: { fill: "#2f1c38", stroke: "#c38be0", text: "#ecdaf5" },
     green: { fill: "#16301a", stroke: "#6cc47a", text: "#d3efd6" },
-    gray: { fill: "#2a2a2e", stroke: "#a2a3aa", text: "#ececee" },
+    gray: { fill: "#30383a", stroke: "#a3aeaf", text: "#e9edec" },
   },
 };
 
@@ -54,20 +54,20 @@ interface Base {
 const BASE: Record<FrameMode, Base> = {
   light: {
     bg: "#ffffff",
-    surface: "#eaecee",
-    fg: "#1a1c1f",
-    muted: "#545a62",
-    border: "#dcdfe3",
-    danger: "#ad2318",
+    surface: "#eceeef",
+    fg: "#1b2124",
+    muted: "#566067",
+    border: "#dde1e3",
+    danger: "#b3362a",
     dangerSoft: "#f9e2de",
   },
   dark: {
-    bg: "#18181a",
-    surface: "#1f1f22",
-    fg: "#ececee",
-    muted: "#a2a3aa",
-    border: "#2b2b2f",
-    danger: "#ef7a6c",
+    bg: "#252b2c",
+    surface: "#1e2324",
+    fg: "#e9edec",
+    muted: "#a3aeaf",
+    border: "#363e40",
+    danger: "#f2958a",
     dangerSoft: "#3f1a16",
   },
 };

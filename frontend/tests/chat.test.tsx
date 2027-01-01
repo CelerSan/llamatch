@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Conversation, Message } from "../src/api/conversations.ts";
 import Composer from "../src/chat/Composer.tsx";
 import { readingStats, splitModelName, writingStats } from "../src/chat/messageStats.ts";
-import { renderAppAt } from "./render.tsx";
-import { ALICE, server } from "./server.ts";
+import { renderAppAt, USER_MENU } from "./render.tsx";
+import { ALICE, PERSONAL, server } from "./server.ts";
 
 const NOW = "2026-11-19T10:00:00Z";
 
@@ -114,8 +114,10 @@ describe("main layout", () => {
     withConversations();
     renderAppAt("/");
     const sidebar = await screen.findByRole("complementary", { name: "Barre latérale" });
-    expect(within(sidebar).getByRole("link", { name: "Nouvelle conversation" })).toHaveAttribute("href", "/");
-    expect(within(sidebar).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
+    await waitFor(() =>
+      expect(within(sidebar).getByRole("link", { name: "Nouvelle conversation" })).toHaveAttribute("href", `/w/${PERSONAL.id}`),
+    );
+    expect(within(sidebar).getByRole("button", { name: USER_MENU })).toBeInTheDocument();
     const list = within(sidebar).getByRole("navigation", { name: "Conversations" });
     await waitFor(() =>
       expect(within(list).getAllByRole("link").map((l) => l.textContent)).toEqual([
@@ -123,7 +125,7 @@ describe("main layout", () => {
         "Erreur de serveur",
       ]),
     );
-    expect(screen.getByTestId("splash")).toHaveRole("heading");
+    expect(await screen.findByTestId("splash")).toHaveRole("heading");
     expect(screen.getByRole("textbox", { name: "Message" })).toBeInTheDocument();
   });
 
@@ -132,13 +134,14 @@ describe("main layout", () => {
     expect(await screen.findByText("Aucune conversation pour l'instant.")).toBeInTheDocument();
   });
 
-  it("hides the admin links from simple users", async () => {
+  it("hides the admin entries of the account menu from simple users", async () => {
     server.use(http.get("*/api/auth/me", () => HttpResponse.json(ALICE)));
     renderAppAt("/");
     await screen.findByTestId("splash");
-    expect(screen.getByRole("link", { name: "Mon compte" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Design" })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: USER_MENU }));
+    expect(await screen.findByRole("menuitem", { name: "Paramètres" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Administration" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Design" })).not.toBeInTheDocument();
   });
 
   it("folds and unfolds the sidebar, and remembers it", async () => {
@@ -169,7 +172,6 @@ describe("opening a conversation", () => {
     const answers = screen.getAllByRole("article", { name: "Réponse de l'assistant" });
     expect(answers).toHaveLength(2);
     expect(within(answers[0]).getByText("Écho : salut")).toBeInTheDocument();
-    expect(within(answers[0]).getByText("fake-echo")).toBeInTheDocument();
     expect(within(answers[1]).getByText("Réponse interrompue")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Recette des crêpes" })).toHaveAttribute("aria-current", "page");
 
@@ -193,7 +195,7 @@ describe("opening a conversation", () => {
     withConversations();
     renderAppAt("/c/999");
     expect(await screen.findByRole("heading", { name: "Conversation introuvable" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Commencer une nouvelle conversation" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Commencer une nouvelle conversation" })).toHaveAttribute("href", `/w/${PERSONAL.id}`);
   });
 
   it("'Nouvelle conversation' goes back to the welcome screen", async () => {
@@ -202,27 +204,52 @@ describe("opening a conversation", () => {
     renderAppAt("/c/7");
     await screen.findByRole("heading", { level: 1, name: "Recette des crêpes" });
     await user.click(screen.getByRole("link", { name: "Nouvelle conversation" }));
-    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+    expect(screen.getByTestId("location")).toHaveTextContent(`/w/${PERSONAL.id}`);
     expect(await screen.findByTestId("splash")).toBeInTheDocument();
   });
 
 });
 
 describe("message details (like the reference design)", () => {
-  it("shows reading figures under the user message and writing figures under the answer", async () => {
+  it("the model and the figures are in the … menu of the answer, no longer under the messages", async () => {
+    const user = userEvent.setup();
     withConversations();
     renderAppAt("/c/7");
-    const question = (await screen.findByText("salut")).closest("[data-role=user-message]")!;
-    const q = within(question as HTMLElement);
-    expect(q.getByText("444 tokens")).toBeInTheDocument();
-    expect(q.getByText("2,6 s")).toBeInTheDocument();
-    expect(q.getByText("170,77 tokens/s")).toBeInTheDocument();
+    const answer = (await screen.findAllByRole("article", { name: "Réponse de l'assistant" }))[0];
+    expect(screen.queryByText("444 tokens")).not.toBeInTheDocument();
+    await user.click(within(answer).getByRole("button", { name: "Plus d'actions" }));
+    const menu = await screen.findByRole("menu");
+    const details = within(within(menu).getByRole("group"));
+    for (const text of [
+      "fake-echo",
+      "Faux LLM",
+      "444 tokens",
+      "2,6 s",
+      "170,77 tokens/s",
+      "60 tokens",
+      "2,9 s", // 5.5 s in all, minus 2.6 s of reading
+      "20,97 t/s",
+    ])
+      expect(details.getByText(text)).toBeInTheDocument();
+    expect(menu).toHaveAccessibleDescription(/Détails.*fake-echo/);
+  });
 
-    const answer = screen.getAllByRole("article", { name: "Réponse de l'assistant" })[0];
-    const a = within(answer);
-    expect(a.getByText("60 tokens")).toBeInTheDocument();
-    expect(a.getByText("2,9 s")).toBeInTheDocument(); // 5.5 s in all, minus 2.6 s of reading
-    expect(a.getByText("20,97 t/s")).toBeInTheDocument();
+  it("the actions of the last answer are always shown, those of the others when pointed at", async () => {
+    withConversations();
+    renderAppAt("/c/7");
+    const answers = await screen.findAllByRole("article", { name: "Réponse de l'assistant" });
+    const bar = (element: Element) =>
+      within(element as HTMLElement).getByRole("button", { name: "Copier" }).parentElement;
+    expect(bar(answers.at(-1)!)).not.toHaveClass("opacity-0");
+    const hidden = [screen.getByText("salut").closest("[data-role=user-message]")!, ...answers.slice(0, -1)];
+    for (const message of hidden)
+      // Shown for the keyboard and on a phone too.
+      expect(bar(message)).toHaveClass(
+        "opacity-0",
+        "group-hover/message:opacity-100",
+        "group-focus-within/message:opacity-100",
+        "max-md:opacity-100",
+      );
   });
 
   it("copy, regenerate and duplicate work; no edit or delete button any more", async () => {
@@ -235,16 +262,18 @@ describe("message details (like the reference design)", () => {
       expect(a.queryByRole("button", { name: label })).not.toBeInTheDocument();
     }
     expect(a.getByRole("button", { name: "Régénérer" })).toBeEnabled(); // step 23
-    expect(a.getByRole("button", { name: "Dupliquer à partir d'ici" })).toBeEnabled(); // step 25
+    await user.click(a.getByRole("button", { name: "Plus d'actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Dupliquer à partir d'ici" })).toBeEnabled(); // step 25
+    await user.keyboard("{Escape}");
     await user.click(a.getByRole("button", { name: "Copier" }));
     expect(await navigator.clipboard.readText()).toBe("Écho : salut");
     expect(await screen.findByText("Copié dans le presse-papiers")).toBeInTheDocument();
 
     const question = screen.getByText("salut").closest("[data-role=user-message]") as HTMLElement;
     const q = within(question);
-    expect(q.queryByRole("button", { name: /Régénérer|Supprimer|Dupliquer/ })).not.toBeInTheDocument();
+    expect(q.queryByRole("button", { name: /Régénérer|Réessayer|Supprimer|Plus d'actions/ })).not.toBeInTheDocument();
     expect(q.getByRole("button", { name: "Copier" })).toBeEnabled();
-    expect(q.getByRole("button", { name: "Réessayer" })).toBeEnabled();
+    expect(q.getByRole("button", { name: "Modifier" })).toBeEnabled();
   });
 
   it("shows the reasoning in a foldable block", async () => {
@@ -274,9 +303,6 @@ describe("message details (like the reference design)", () => {
     expect(screen.queryByText("L'utilisateur a envoyé TEST.")).not.toBeInTheDocument();
     await user.click(toggle);
     expect(screen.getByText("L'utilisateur a envoyé TEST.")).toBeVisible();
-    const chip = screen.getByTitle("Qwen3.6-35B-A3B · Faux LLM");
-    expect(chip).toHaveTextContent("Qwen3.635B-A3B");
-    expect(within(chip).getByText("35B-A3B")).toBeInTheDocument();
   });
 
   it("splits model names and formats figures in French", () => {

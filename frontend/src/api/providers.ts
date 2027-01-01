@@ -48,6 +48,7 @@ export interface ProviderModel {
 
 const BASE = "/admin/providers";
 
+export const PROVIDERS_KEY = ["admin", "providers"];
 export const listProviders = () => apiRequest<Provider[]>(BASE);
 
 export const createProvider = (input: ProviderInput) =>

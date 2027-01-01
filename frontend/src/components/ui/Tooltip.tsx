@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "./cn.ts";
-import { popoverClass } from "./popoverStyles.ts";
+import { isPointing } from "./inputMode.ts";
+import { floatingClass } from "./popoverStyles.ts";
 
 type TooltipProps = {
   content: ReactNode;
@@ -15,12 +16,21 @@ export default function Tooltip({ content, children, side = "top" }: TooltipProp
   return (
     <TooltipPrimitive.Provider delayDuration={400} skipDelayDuration={200}>
       <TooltipPrimitive.Root>
-        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Trigger
+          asChild
+          // A window that closes gives the focus back to its button: after a tap, the hint
+          // would stay there, over the page. Only the keyboard shows it on focus.
+          onFocus={(event) => {
+            if (isPointing()) event.preventDefault();
+          }}
+        >
+          {children}
+        </TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             side={side}
             sideOffset={6}
-            className={cn(popoverClass, "rounded-md px-2.5 py-1.5 text-xs")}
+            className={cn(floatingClass, "rounded-md px-2.5 py-1.5 text-xs")}
           >
             {content}
           </TooltipPrimitive.Content>

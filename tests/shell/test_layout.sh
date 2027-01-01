@@ -31,12 +31,26 @@ if [ -e PROGRESS.md ]; then
 fi
 
 # They must never be published by mistake: .gitignore leaves out docs/ and every Markdown
-# file except the READMEs.
-for rule in 'docs/' '*.md' '!README.md'; do
+# file except the READMEs and the changelog.
+for rule in 'docs/*' '*.md' '!README.md'; do
 	if ! grep -qxF -- "$rule" .gitignore; then
 		echo ".gitignore lacks the rule: $rule"
 		missing=1
 	fi
 done
+allowed='!CHANGELOG.md
+!README.*.md
+!README.md
+!backend/llamatch/artifact_guides/*.md
+!backend/tests/fixtures/*.md'
+public=$(grep -E '^!(docs/|.*\.md$)' .gitignore | LC_ALL=C sort)
+if [ "$public" != "$allowed" ]; then
+	echo ".gitignore publishes other documents than expected: $public"
+	missing=1
+fi
+if [ ! -e CHANGELOG.md ]; then
+	echo "missing: CHANGELOG.md"
+	missing=1
+fi
 
 exit "$missing"

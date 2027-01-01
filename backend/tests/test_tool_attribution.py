@@ -84,5 +84,6 @@ async def test_users_list_the_tools_that_are_not_forbidden(admin_client, user_cl
         "get_runtime_info",
         "read_artifact_guide",  # step 36: can be taken away from a model like the others
         "show_card",  # step 39a: shows a card, can be taken away too
+        "search_documents",  # step 48: searches the documents of the workspace
     ]
     assert tools[0]["category"] == "browser" and tools[0]["description"]

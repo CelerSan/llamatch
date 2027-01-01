@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { renderAppAt as renderAt } from "./render.tsx";
-import { server } from "./server.ts";
+import { PERSONAL, server } from "./server.ts";
 
 function needsSetup() {
   let created: unknown = null;
@@ -44,7 +44,7 @@ describe("first-run setup", () => {
   it("redirects /setup to the home page when setup is already done", async () => {
     renderAt("/setup");
     expect(await screen.findByTestId("splash")).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+    expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^/w/${PERSONAL.id}$`));
   });
 
   it("creates the admin account then shows the home page", async () => {
@@ -59,7 +59,7 @@ describe("first-run setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Créer le compte" }));
 
     expect(await screen.findByTestId("splash")).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+    expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^/w/${PERSONAL.id}$`));
     expect(created()).toEqual({
       username: "admin",
       display_name: "Admin",

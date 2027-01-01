@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Column, Text, UniqueConstraint
+from sqlalchemy import JSON, Column, String, Text, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -132,6 +132,22 @@ class Provider(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utc_now)
 
 
+class EmbeddingServer(SQLModel, table=True):
+    """A server that only computes embeddings (machine setting, managed by administrators).
+    Apart from the providers: its model never shows up among those one can talk to."""
+
+    __tablename__ = "embedding_servers"
+    __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 - an id is never used again
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(max_length=100)
+    base_url: str = Field(max_length=500)
+    model: str = Field(max_length=300)
+    api_key_encrypted: str | None = None
+    api_key_last4: str | None = Field(default=None, max_length=4)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class ModelVisibility(StrEnum):
     ALL = "all"  # every logged-in user (default when no row exists)
     ADMINS = "admins"  # administrators only
@@ -151,6 +167,126 @@ class ModelAccess(SQLModel, table=True):
     visibility: str = Field(default=ModelVisibility.ALL, max_length=16)
 
 
+class Workspace(SQLModel, table=True):
+    """A user's space grouping conversations and settings (step 40)."""
+
+    __tablename__ = "workspaces"
+
+    id: int | None = Field(default=None, primary_key=True)
+    public_id: str = Field(
+        default_factory=new_public_id, max_length=PUBLIC_ID_LENGTH, unique=True, index=True
+    )
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
+    name: str = Field(max_length=100)
+    icon: str = Field(max_length=40)  # name of a Lucide icon
+    # Added to the system prompt of all its conversations, after the model's own.
+    instructions: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # Model offered to its new conversations (used by the interface, step 41).
+    default_provider_id: int | None = Field(
+        default=None, foreign_key="providers.id", ondelete="SET NULL"
+    )
+    default_model: str | None = Field(default=None, max_length=300)
+    # Persona of its new conversations (step 42). No foreign key: the two tables would depend on
+    # each other; llamatch/personas.py clears it.
+    default_persona_id: int | None = None
+    settings: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class Persona(SQLModel, table=True):
+    """A reusable character of a user, built on a model (step 42, llamatch/personas.py).
+    Empty settings are those of the model."""
+
+    __tablename__ = "personas"
+
+    id: int | None = Field(default=None, primary_key=True)
+    public_id: str = Field(
+        default_factory=new_public_id, max_length=PUBLIC_ID_LENGTH, unique=True, index=True
+    )
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
+    # Offered in this workspace only, and deleted with it; null: in all of them.
+    workspace_id: int | None = Field(
+        default=None, foreign_key="workspaces.id", index=True, ondelete="CASCADE"
+    )
+    name: str = Field(max_length=100)
+    # File name in data/uploads/avatars/.
+    avatar: str | None = Field(default=None, max_length=100)
+    provider_id: int | None = Field(default=None, foreign_key="providers.id", ondelete="SET NULL")
+    model: str = Field(max_length=300)
+    system_prompt: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    temperature: float | None = None
+    top_p: float | None = None
+    max_tokens: int | None = None
+    # Step 60: the only tools it may use (null: all of them), and its own approval modes.
+    allowed_tools: list[str] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+    tool_modes: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class Command(SQLModel, table=True):
+    """Instructions a user calls by starting a message with "/name" (step 62,
+    llamatch/commands.py)."""
+
+    __tablename__ = "commands"
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_commands_user_name"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    public_id: str = Field(
+        default_factory=new_public_id, max_length=PUBLIC_ID_LENGTH, unique=True, index=True
+    )
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
+    name: str = Field(max_length=40)  # lower case letters, digits and hyphens
+    description: str = Field(default="", max_length=200)
+    instructions: str = Field(default="", sa_column=Column(Text, nullable=False))
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class DocumentStatus(StrEnum):
+    PENDING = "pending"  # waiting to be read, or being read
+    DONE = "done"
+    ERROR = "error"
+
+
+class Document(SQLModel, table=True):
+    """A document of a workspace (step 44, llamatch/documents.py): a file or a web page, whose
+    text is kept in data/documents/. All the conversations of the workspace can use it."""
+
+    __tablename__ = "documents"
+    # The same content only once in a workspace.
+    __table_args__ = (UniqueConstraint("workspace_id", "hash", name="uq_documents_content"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    public_id: str = Field(
+        default_factory=new_public_id, max_length=PUBLIC_ID_LENGTH, unique=True, index=True
+    )
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
+    workspace_id: int = Field(foreign_key="workspaces.id", index=True, ondelete="CASCADE")
+    name: str = Field(max_length=300)  # file name, or title of the page
+    path: str | None = Field(default=None, max_length=1000)  # place in an imported folder
+    url: str | None = Field(default=None, max_length=2000)  # web pages only
+    mime_type: str | None = Field(default=None, max_length=100)  # known once read
+    size: int = 0  # bytes of the file or page
+    # SHA-256 of the file's content; of the address for a web page (its content changes).
+    hash: str = Field(max_length=64)
+    storage_name: str = Field(max_length=100)  # in data/documents/<user_id>/
+    status: DocumentStatus = Field(
+        default=DocumentStatus.PENDING, sa_column=Column(String(20), nullable=False, index=True)
+    )
+    # Why it could not be read; with status "done", why its last refresh failed.
+    error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    chars: int = 0  # length of its text
+    # Passages it is cut into (step 45), and how many already have their vector.
+    passages: int = 0
+    indexed: int = 0
+    # Embedding model and cutting used (DocumentSettings.index_key); None: not indexed.
+    index_key: str | None = Field(default=None, max_length=400)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
 class Conversation(SQLModel, table=True):
     """A user's conversation. Its messages form a tree (see llamatch/conversations.py)."""
 
@@ -167,6 +303,8 @@ class Conversation(SQLModel, table=True):
         nullable=True,
     )
     user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
+    # The workspace of the same user it belongs to (step 40); deleted with it.
+    workspace_id: int = Field(foreign_key="workspaces.id", index=True, ondelete="CASCADE")
     title: str = Field(max_length=200)
     # The title may still be replaced by one written by the model (after the first answer);
     # false once it was generated, or chosen by the user.
@@ -179,6 +317,8 @@ class Conversation(SQLModel, table=True):
         default=None, foreign_key="providers.id", ondelete="SET NULL"
     )
     last_model: str | None = Field(default=None, max_length=300)
+    # Persona that answers (step 42); null: the model itself.
+    persona_id: int | None = Field(default=None, foreign_key="personas.id", ondelete="SET NULL")
     # Tools the user chose « Toujours autoriser dans cette conversation » for (step 32b).
     allowed_tools: list[str] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     # « Outils MCP » switch of the composer (step 32c): MCP tools offered in this conversation.
@@ -192,8 +332,12 @@ class Conversation(SQLModel, table=True):
     visuals_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     # Structured cards (step 39a): quiz, recipe, chart filled in by the model. On by default.
     cards_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
+    # The workspace's documents (step 48): searched for each answer. On by default.
+    documents_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
     # Automatic correction of artifacts that cannot be shown (step 36b). On by default.
     autofix_enabled: bool = Field(default=True, sa_column_kwargs={"server_default": "1"})
+    # Kept at the top of its workspace's list (step 69).
+    pinned: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     created_at: datetime = Field(default_factory=utc_now)
     # Last activity (a new message); renaming does not change it.
     updated_at: datetime = Field(default_factory=utc_now, index=True)
@@ -309,6 +453,8 @@ class UserPreferences(SQLModel, table=True):
     language: str = Field(
         default="auto", max_length=16, sa_column_kwargs={"server_default": "auto"}
     )
+    # A dictated message is sent as soon as it is transcribed (step 65).
+    dictation_send: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -333,7 +479,7 @@ class Attachment(SQLModel, table=True):
 
 class McpServer(SQLModel, table=True):
     """An MCP server (step 32c), set by an administrator. HTTP servers (url) are used in the
-    chat; stdio servers (command) are kept for step 59. Headers and environment variables are
+    chat; stdio servers (command) are kept but not supported. Headers and environment variables are
     encrypted together in `secrets` (JSON {"headers": {...}, "env": {...}}): never shown again,
     never logged, never exported."""
 

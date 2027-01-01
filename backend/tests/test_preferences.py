@@ -34,14 +34,20 @@ async def test_language_is_automatic_by_default_then_remembered(user_client):
     assert (await user_client.get("/api/preferences")).json() == {
         "theme": "system",
         "language": "auto",
+        "dictation_send": False,
     }
     saved = await user_client.put("/api/preferences", json={"language": "de"})
-    assert saved.json() == {"theme": "system", "language": "de"}
+    assert saved.json() == {
+        "theme": "system",
+        "language": "de",
+        "dictation_send": False,
+    }
     # Saving the theme alone keeps the language (and the other way round).
     await user_client.put("/api/preferences", json={"theme": "dark"})
     assert (await user_client.get("/api/preferences")).json() == {
         "theme": "dark",
         "language": "de",
+        "dictation_send": False,
     }
     await user_client.put("/api/preferences", json={"language": "auto"})
     assert (await user_client.get("/api/preferences")).json()["language"] == "auto"
@@ -65,3 +71,15 @@ async def test_preferences_are_deleted_with_the_account(app, admin_client, user_
     assert (await admin_client.delete(f"/api/admin/users/{alice.public_id}")).status_code == 204
     with Session(app.state.engine) as s:
         assert s.exec(select(UserPreferences)).all() == []
+
+
+# --- dictation (step 65) ----------------------------------------------------------------
+
+
+async def test_sending_a_dictation_at_once_is_a_personal_choice(user_client, other_user_client):
+    assert (await user_client.get("/api/stt")).json()["auto_send"] is False
+    saved = await user_client.put("/api/preferences", json={"dictation_send": True})
+    assert saved.json()["dictation_send"] is True
+    await user_client.put("/api/preferences", json={"theme": "dark"})  # does not change it
+    assert (await user_client.get("/api/stt")).json()["auto_send"] is True
+    assert (await other_user_client.get("/api/stt")).json()["auto_send"] is False

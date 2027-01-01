@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MOBILE } from "../src/layout/useMediaQuery.ts";
 import type { AdminUser, Role } from "../src/api/admin.ts";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, USER_MENU } from "./render.tsx";
 import { ALICE, server } from "./server.ts";
 
 const NOW = "2026-11-19T10:00:00Z";
@@ -69,9 +71,11 @@ function adminBackend() {
 }
 
 describe("administration access", () => {
-  it("shows the Administration link to admins only", async () => {
+  it("shows Administration in the account menu to admins", async () => {
     renderAppAt("/");
-    expect(await screen.findByRole("link", { name: "Administration" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: USER_MENU }));
+    expect(await screen.findByRole("menuitem", { name: "Administration" })).toHaveAttribute("href", "/admin");
   });
 
   it("hides the link and refuses /admin to a simple user", async () => {
@@ -80,7 +84,9 @@ describe("administration access", () => {
     expect(
       await screen.findByRole("heading", { name: "Accès réservé aux administrateurs" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: USER_MENU }));
+    expect(await screen.findByRole("menuitem", { name: "Paramètres" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Administration" })).not.toBeInTheDocument();
   });
 });
 
@@ -113,6 +119,7 @@ describe("users page", () => {
     renderAppAt("/admin/users");
     const row = await screen.findByTestId("user-admin");
     fireEvent.change(within(row).getByLabelText("Rôle de admin"), { target: { value: "user" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer les droits" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("dernier administrateur");
   });
 
@@ -125,7 +132,8 @@ describe("users page", () => {
     const bob = screen.getByTestId("user-bob");
     fireEvent.click(within(bob).getByRole("button", { name: "Supprimer" }));
     expect(calls).not.toContain("delete bob");
-    fireEvent.click(within(bob).getByRole("button", { name: "Oui, supprimer" }));
+    const question = await screen.findByRole("dialog", { name: "Supprimer le compte de bob ?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Oui, supprimer" }));
     await waitFor(() => expect(calls).toContain("delete bob"));
     await waitFor(() => expect(screen.queryByTestId("user-bob")).not.toBeInTheDocument());
   });
@@ -135,7 +143,78 @@ describe("users page", () => {
     renderAppAt("/admin/users");
     const bob = await screen.findByTestId("user-bob");
     fireEvent.click(within(bob).getByRole("button", { name: "Réinitialiser le mot de passe" }));
+    const question = await screen.findByRole("dialog", { name: "Réinitialiser le mot de passe de bob ?" });
+    expect(screen.queryByTestId("temporary-password")).not.toBeInTheDocument();
+    fireEvent.click(within(question).getByRole("button", { name: "Réinitialiser" }));
     expect(await screen.findByTestId("temporary-password")).toHaveTextContent("abcd-efgh-jkmn");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("says what a sensitive change does, and does nothing without a yes (U14)", async () => {
+    const calls = adminBackend();
+    renderAppAt("/admin/users");
+    const bob = await screen.findByTestId("user-bob");
+    const role = within(bob).getByLabelText("Rôle de bob");
+    const before = (role as HTMLSelectElement).value;
+
+    // An administrator: asked; « Annuler » keeps the role shown.
+    fireEvent.change(role, { target: { value: "admin" } });
+    let question = await screen.findByRole("dialog", { name: "Donner les droits d'administrateur à bob ?" });
+    expect(question).toHaveTextContent("les clés API");
+    fireEvent.click(within(question).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(role).toHaveValue(before);
+    expect(calls.filter((c) => c.startsWith("patch"))).toEqual([]);
+
+    fireEvent.change(role, { target: { value: "admin" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Nommer administrateur" }));
+    await waitFor(() => expect(calls).toContain('patch bob {"role":"admin"}'));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // Cutting an account off: asked too.
+    fireEvent.click(within(screen.getByTestId("user-bob")).getByRole("button", { name: "Désactiver" }));
+    question = await screen.findByRole("dialog", { name: "Désactiver le compte de bob ?" });
+    expect(calls).not.toContain('patch bob {"is_active":false}');
+    fireEvent.click(within(question).getByRole("button", { name: "Désactiver" }));
+    await waitFor(() => expect(calls).toContain('patch bob {"is_active":false}'));
+  });
+});
+
+describe("users page on a phone (U33)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows one card per account, its actions in a menu", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({ matches: query === MOBILE, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    const calls = adminBackend();
+    const user = userEvent.setup();
+    renderAppAt("/admin/users");
+    const list = await screen.findByRole("list", { name: "Comptes" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [me, bob] = within(list).getAllByRole("listitem");
+    expect(bob).toHaveTextContent("Bob@bob");
+
+    // Oneself cannot be deleted.
+    await user.click(within(me).getByRole("button", { name: "Actions pour admin" }));
+    const entries = () => screen.getAllByRole("menuitem").map((entry) => entry.textContent);
+    expect(entries()).toEqual(["Désactiver", "Réinitialiser le mot de passe"]);
+    await user.keyboard("{Escape}");
+
+    await user.click(within(bob).getByRole("button", { name: "Actions pour bob" }));
+    expect(entries()).toEqual(["Désactiver", "Réinitialiser le mot de passe", "Supprimer"]);
+    await user.click(screen.getByRole("menuitem", { name: "Réinitialiser le mot de passe" }));
+    scrolled.mockClear();
+    await user.click(await screen.findByRole("button", { name: "Réinitialiser" }));
+    // Shown once, at the top of the page: brought into view.
+    expect(await screen.findByTestId("temporary-password")).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalled();
+
+    // What a waiting account needs stays in sight.
+    await user.click(within(screen.getByTestId("user-bob")).getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(calls).toContain('patch bob {"role":"user"}'));
   });
 });
 
@@ -169,6 +248,23 @@ describe("self-registration and restricted accounts", () => {
     server.use(http.get("*/api/auth/registration", () => HttpResponse.json({ mode: "approval" })));
     renderAppAt("/login");
     expect(await screen.findByRole("link", { name: "Créer un compte" })).toBeInTheDocument();
+  });
+
+  it("shows no form when registration is closed (U34)", async () => {
+    server.use(
+      http.get("*/api/auth/me", () => HttpResponse.json({ detail: "x" }, { status: 401 })),
+      http.get("*/api/auth/registration", () => HttpResponse.json({ mode: "closed" })),
+    );
+    const { unmount } = renderAppAt("/register");
+    expect(await screen.findByRole("heading", { name: "Les inscriptions sont fermées" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "J'ai déjà un compte" })).toHaveAttribute("href", "/login");
+    unmount();
+
+    // Unknown: the form, and the server decides.
+    server.use(http.get("*/api/auth/registration", () => HttpResponse.json({ detail: "x" }, { status: 500 })));
+    renderAppAt("/register");
+    expect(await screen.findByLabelText("Identifiant")).toBeInTheDocument();
   });
 
   it("registers, waits for approval, then reaches the home page", async () => {
@@ -233,6 +329,22 @@ describe("self-registration and restricted accounts", () => {
 });
 
 describe("audit page", () => {
+  it("a journal that cannot be read is not shown as empty; « Réessayer » reads it again (U36)", async () => {
+    let broken = true;
+    server.use(
+      http.get("*/api/admin/audit", () =>
+        broken ? HttpResponse.json({ detail: "Base occupée." }, { status: 500 }) : HttpResponse.json([]),
+      ),
+    );
+    renderAppAt("/admin/audit");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Le journal n'a pas pu être lu. Base occupée.");
+    expect(screen.queryByText("Aucune action enregistrée.")).not.toBeInTheDocument();
+    broken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByText("Aucune action enregistrée.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("describes account and provider actions", async () => {
     server.use(
       http.get("*/api/admin/audit", () =>

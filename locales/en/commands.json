@@ -1,0 +1,34 @@
+{
+  "title": "Commands",
+  "text": "Saved instructions, called by typing /name at the start of a message. They only apply to that message.",
+  "new": "New command",
+  "none": "No commands yet.",
+  "edit_named": "Edit /{{name}}",
+  "delete_named": "Delete /{{name}}",
+  "created": "Command created",
+  "saved": "Command saved",
+  "deleted": "Command deleted",
+  "delete_failed": "The command could not be deleted",
+  "delete_title": "Delete /{{name}}?",
+  "delete_text": "Messages already sent keep their instructions.",
+  "example": {
+    "title": "Example: /{{name}}",
+    "use": "Use this example",
+    "description": "Search the web",
+    "instructions": "Use the TinySearch MCP to search the web, then answer and cite the sites you consulted."
+  },
+  "form": {
+    "new_title": "New command",
+    "edit_title": "Edit /{{name}}",
+    "name": "Name",
+    "name_hint": "What you will type after “/”: lower case letters without accents, digits and hyphens.",
+    "name_error": "Only lower case letters without accents, digits and hyphens (40 at most).",
+    "description": "Description",
+    "description_hint": "Optional, shown in the list.",
+    "instructions": "Instructions",
+    "instructions_hint": "Sent to the model with your message. They give access to no additional tool."
+  },
+  "message": {
+    "show": "Instructions of /{{name}}"
+  }
+}

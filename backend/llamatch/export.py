@@ -17,6 +17,7 @@ from sqlmodel import Session, col, select
 from llamatch.artifacts import artifacts_of, versions_of
 from llamatch.attachments import attachments_of, file_base64
 from llamatch.conversations import get_active_path, get_messages
+from llamatch.document_sources import cited_numbers, place, sources_of
 from llamatch.i18n import t
 from llamatch.models import Conversation, Message, MessageRole, MessageStatus, Provider
 
@@ -160,12 +161,22 @@ def export_markdown(db: Session, conversation: Conversation, now: datetime | Non
             lines += tool_lines(rounds)
         if m.content:
             lines.append(m.content)
+            lines += source_lines(m)
         if m.status == MessageStatus.INTERRUPTED:
             lines += ["", t("export.interrupted")]
         elif m.status == MessageStatus.ERROR:
             error = (m.meta or {}).get("error") or t("export.unknown_error")
             lines += ["", t("export.failed", error=error)]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def source_lines(m: Message) -> list[str]:
+    """The documents an answer cites (step 48)."""
+    cited = cited_numbers(m.content)
+    found = [s for s in sources_of(m) if s.get("n") in cited]
+    if not found:
+        return []
+    return ["", t("export.sources"), "", *(f"- \\[{s['n']}\\] {place(s)}" for s in found)]
 
 
 STATUSES = ("success", "error", "running", "interrupted", "pending", "refused")
@@ -194,8 +205,8 @@ def tool_lines(rounds: list[dict[str, Any]]) -> list[str]:
     return lines + ["</details>", ""]
 
 
-def file_name(title: str, extension: str) -> str:
+def file_name(title: str, extension: str, kind: str = "conversation") -> str:
     """ "Tri Python : les bases !" → "llamatch-tri-python-les-bases.md" (ASCII only)."""
     ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-")[:60].strip("-")
-    return f"llamatch-{slug or 'conversation'}.{extension}"
+    return f"llamatch-{slug or kind}.{extension}"

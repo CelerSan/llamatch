@@ -7,7 +7,7 @@ import { detectOs } from "../src/api/chat.ts";
 import type { DefaultSettings } from "../src/api/modelSettings.ts";
 import ToolCallsBlock from "../src/chat/ToolCallsBlock.tsx";
 import ToolChecklist from "../src/chat/ToolChecklist.tsx";
-import { renderAppAt } from "./render.tsx";
+import { HEADER_MENU, PLUS, renderAppAt } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00Z";
@@ -248,9 +248,8 @@ describe("tree", () => {
       ),
     );
     renderAppAt("/c/7");
-    await user.click(
-      await screen.findByRole("button", { name: "Afficher l'arbre" }),
-    );
+    await user.click(await screen.findByRole("button", { name: HEADER_MENU }));
+    await user.click(await screen.findByRole("menuitem", { name: "Voir l'arbre" }));
     expect(
       await screen.findByRole("button", {
         name: "Réponse (fake-tools), 2 outils : 3",
@@ -553,7 +552,8 @@ describe("Administration > Outils (step 32b)", () => {
       }),
     );
     renderAppAt("/admin/tools");
-    expect(await screen.findByRole("link", { name: "Outils" })).toHaveAttribute("aria-current", "page");
+    const tabs = within(await screen.findByRole("navigation", { name: "Outils" }));
+    expect(tabs.getByRole("link", { name: "Outils" })).toHaveAttribute("aria-current", "page");
     // A segmented control (radio group) per tool, named like the former select.
     const mode = await screen.findByRole("radiogroup", { name: "Mode de get_current_time" });
     expect(within(mode).getByRole("radio", { name: "Sur confirmation" })).toBeChecked();
@@ -696,7 +696,7 @@ describe("quick settings: the user's own tools for a model", () => {
     excluded_tools: ["calculator"],
   };
 
-  it("« Outils » pill: one line per group, a group taken away entirely is hidden, saved at once", async () => {
+  it("menu « + »: one line per group, a group taken away entirely is hidden, saved at once", async () => {
     const user = userEvent.setup();
     const puts: unknown[] = [];
     let mine: Record<string, unknown> = { temperature: 0.7, system_prompt: "Bref.", excluded_tools: null };
@@ -719,16 +719,17 @@ describe("quick settings: the user's own tools for a model", () => {
     renderAppAt("/");
     await screen.findByRole("button", { name: /^Modèle : / });
     // The settings panel only has the temperature and the system prompt now.
-    await user.click(await screen.findByRole("button", { name: "Réglages du modèle" }));
-    const settings = await screen.findByRole("dialog", { name: "Réglages de fake-echo" });
+    await user.click(screen.getByRole("button", { name: /^Modèle : / }));
+    await user.click(await screen.findByRole("button", { name: /^Personnaliser fake-echo…/ }));
+    const settings = await screen.findByRole("dialog", { name: "Personnaliser fake-echo" });
     expect(await within(settings).findByLabelText("Température")).toBeInTheDocument();
     expect(within(settings).queryByRole("checkbox")).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
 
-    const pill = await screen.findByRole("button", { name: "Outils" });
-    expect(pill).toHaveClass("bg-accent-soft"); // tools are offered
+    const pill = await screen.findByRole("button", { name: PLUS });
+    expect(pill).toHaveAccessibleName("Ajouter"); // nothing changed by the user
     await user.click(pill);
-    const panel = await screen.findByRole("dialog", { name: "Outils" });
+    const panel = await screen.findByRole("dialog", { name: "Ajouts et outils" });
     const list = await within(panel).findByRole("list", { name: "Outils attribués" });
     // Démonstration (its only tool taken away by the administrator, 0/0) is not shown.
     expect(within(list).queryByText("Démonstration")).not.toBeInTheDocument();
@@ -752,7 +753,7 @@ describe("quick settings: the user's own tools for a model", () => {
     await waitFor(() =>
       expect(puts[1]).toMatchObject({ excluded_tools: ["get_current_time", "get_runtime_info"] }),
     );
-    await waitFor(() => expect(pill).not.toHaveClass("bg-accent-soft"));
+    await waitFor(() => expect(pill).toHaveAccessibleName("Ajouter, outils modifiés"));
   });
 
   it("the model has no tools and no MCP server is set up: only the « Artefacts » switch", async () => {
@@ -760,7 +761,7 @@ describe("quick settings: the user's own tools for a model", () => {
     const user = userEvent.setup();
     renderAppAt("/");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     expect(await screen.findByRole("switch", { name: "Artefacts" })).toBeChecked();
     expect(screen.queryByRole("switch", { name: "Outils MCP" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Outils attribués" })).not.toBeInTheDocument();

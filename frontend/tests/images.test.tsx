@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Conversation, Message } from "../src/api/conversations.ts";
-import { renderAppAt } from "./render.tsx";
+import { PLUS, renderAppAt } from "./render.tsx";
 import { CLIENT, server } from "./server.ts";
 
 const NOW = new Date().toISOString();
@@ -92,7 +92,9 @@ describe("adding images to a message", () => {
     const state = backend();
     renderAppAt("/c/7");
     const input = await ready();
-    expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: PLUS }));
+    expect(await screen.findByRole("button", { name: "Joindre un fichier" })).toBeEnabled();
+    await user.keyboard("{Escape}");
     choose(input, png("chat.png"));
 
     const thumbnails = await screen.findByRole("list", { name: "Fichiers joints" });
@@ -184,6 +186,40 @@ describe("adding images to a message", () => {
     const input = await ready();
     choose(input, new File(["%PDF"], "doc.pdf", { type: "application/pdf" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Type de fichier non pris en charge");
+  });
+});
+
+describe("files that do not go", () => {
+  it("beyond eight, tells how many were not added (U12)", async () => {
+    const user = userEvent.setup();
+    backend();
+    renderAppAt("/c/7");
+    const input = await ready();
+    choose(input, ...Array.from({ length: 10 }, (_, n) => png(`${n}.png`)));
+    expect(await screen.findByText("8 fichiers au plus par message : 2 n'ont pas été ajoutés.")).toBeInTheDocument();
+    expect(screen.getAllByTestId("attachment-card")).toHaveLength(8);
+    await user.click(await screen.findByRole("button", { name: "Retirer 0.png" }));
+    expect(screen.queryByText(/fichiers au plus/)).not.toBeInTheDocument();
+    choose(input, png("8.png")); // the eighth again: nothing is left out
+    expect(screen.getAllByTestId("attachment-card")).toHaveLength(8);
+    expect(screen.queryByText(/fichiers au plus/)).not.toBeInTheDocument();
+  });
+
+  it("a refused file keeps the message from being sent until it is removed (U13)", async () => {
+    const user = userEvent.setup();
+    const state = backend();
+    renderAppAt("/c/7");
+    const input = await ready();
+    choose(input, new File(["BM"], "dessin.bmp", { type: "image/bmp" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Retire le fichier refusé pour envoyer.");
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "Regarde{Enter}");
+    expect(screen.getByRole("button", { name: "Envoyer" })).toBeDisabled();
+    expect(state.posted).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Retirer dessin.bmp" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(state.posted).toHaveLength(1));
+    expect(state.posted[0]).toMatchObject({ content: "Regarde" });
   });
 });
 

@@ -66,7 +66,7 @@ describe("audio recordings", () => {
     server.use(
       http.post("*/api/attachments", () =>
         HttpResponse.json(
-          { detail: "La transcription est désactivée et ce modèle ne comprend pas l'audio (Administration > Audio et vidéo)." },
+          { detail: "La transcription est désactivée et ce modèle ne comprend pas l'audio (Administration > Système > Audio et vidéo)." },
           { status: 422 },
         ),
       ),

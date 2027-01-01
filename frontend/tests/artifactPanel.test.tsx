@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArtifactDetail, ArtifactSummary } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
 import {
@@ -13,6 +13,7 @@ import {
   readFrameMessage,
 } from "../src/artifacts/frameDocument.ts";
 import { FRAME_HEADERS } from "../src/artifacts/frameCsp.ts";
+import { clampWidth, fitsBeside } from "../src/chat/artifactPanelWidth.ts";
 import ArtifactFrame, { READY_TIMEOUT_MS } from "../src/chat/ArtifactFrame.tsx";
 import { artifactFrameHeadersPlugin } from "../artifactFrameHeaders.ts";
 import { renderAppAt } from "./render.tsx";
@@ -273,5 +274,78 @@ describe("the artifact panel (step 35)", () => {
     expect(asked).toContain("2");
     await user.click(within(card).getByRole("button", { name: "Masquer" }));
     expect(within(card).queryByTitle(/Aperçu/)).not.toBeInTheDocument();
+  });
+});
+
+describe("room for the conversation beside an artifact (U31)", () => {
+  /** A window of this width: media queries and the page (the window without the sidebar). */
+  function windowOf(width: number) {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? -1),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() =>
+      screen.queryByRole("button", { name: "Replier la barre latérale" }) ? width - 272 : width - 56,
+    );
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  async function openPanel(user: ReturnType<typeof userEvent.setup>) {
+    backend();
+    renderAppAt("/c/7");
+    await user.click(await screen.findByRole("button", { name: "Ouvrir Page de bienvenue" }));
+    return screen.findByRole("complementary", { name: "Artefact : Page de bienvenue" });
+  }
+
+  it("keeps 400 px for the conversation, whatever width was remembered", () => {
+    expect(clampWidth(560, 1208)).toBe(560);
+    expect(clampWidth(900, 968)).toBe(568);
+    expect(clampWidth(100, 968)).toBe(320);
+    expect(fitsBeside(720)).toBe(true);
+    expect(fitsBeside(719)).toBe(false);
+  });
+
+  it("folds the sidebar while the artifact is open, without remembering it", async () => {
+    const user = userEvent.setup();
+    windowOf(1024);
+    const panel = await openPanel(user);
+    const open = await screen.findByRole("button", { name: "Ouvrir la barre latérale" });
+    expect(window.localStorage.getItem("llamatch.sidebar-collapsed")).toBeNull();
+    expect(within(panel).getByRole("separator")).toBeInTheDocument();
+
+    // The user may open it again…
+    await user.click(open);
+    expect(await screen.findByRole("button", { name: "Replier la barre latérale" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Replier la barre latérale" }));
+    expect(window.localStorage.getItem("llamatch.sidebar-collapsed")).toBeNull();
+
+    // …and it comes back with the end of the artifact.
+    await user.click(within(panel).getByRole("button", { name: "Fermer l’artefact" }));
+    expect(await screen.findByRole("button", { name: "Replier la barre latérale" })).toBeInTheDocument();
+  });
+
+  it("leaves the sidebar alone in a wide window", async () => {
+    windowOf(1440);
+    await openPanel(userEvent.setup());
+    expect(screen.getByRole("button", { name: "Replier la barre latérale" })).toBeInTheDocument();
+  });
+
+  it("covers the conversation when both do not fit; asking for a change shows the input again", async () => {
+    const user = userEvent.setup();
+    windowOf(770);
+    const panel = await openPanel(user);
+    await waitFor(() => expect(within(panel).queryByRole("separator")).not.toBeInTheDocument());
+    expect(panel.style.width).toBe("");
+    await user.click(within(panel).getByRole("button", { name: "Demander une modification" }));
+    expect(screen.queryByRole("complementary", { name: /Artefact/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("@art_a1b2c3 ");
   });
 });

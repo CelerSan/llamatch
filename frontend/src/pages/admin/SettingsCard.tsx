@@ -72,7 +72,7 @@ export default function SettingsCard({
 export function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-2 text-[0.6875rem] font-semibold tracking-wider text-fg-muted uppercase">
+      <legend className="mb-2 text-xs font-semibold tracking-wider text-fg-muted uppercase">
         {legend}
       </legend>
       {children}

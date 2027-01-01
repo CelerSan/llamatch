@@ -58,6 +58,8 @@ async def test_every_response_has_the_security_headers(client):
         assert headers["x-content-type-options"] == "nosniff"
         assert headers["referrer-policy"] == "no-referrer"
         assert "camera=()" in headers["permissions-policy"]
+        # Dictation (step 65): the microphone, for Llamatch's own pages only.
+        assert "microphone=(self)" in headers["permissions-policy"]
         assert "strict-transport-security" not in headers  # plain HTTP: no HSTS
 
 

@@ -7,6 +7,8 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { cn } from "../../components/ui/cn.ts";
+import CitationButton from "../CitationButton.tsx";
+import { rehypeCitations, useSources } from "../citations.ts";
 import CodeBlock from "./CodeBlock.tsx";
 import { codeText, languageOf } from "./codeText.ts";
 import { normalizeMath } from "./normalizeMath.ts";
@@ -95,6 +97,10 @@ const components: Components = {
       <input {...domProps(props)} />
     );
   },
+  // The only buttons of an answer: the numbers of its sources (step 48, rehypeCitations).
+  button({ node }) {
+    return <CitationButton n={Number(node?.properties.dataSource)} />;
+  },
   // Wide tables scroll sideways inside the reading column.
   table(props) {
     return (
@@ -105,17 +111,24 @@ const components: Components = {
   },
 };
 
-type MarkdownProps = { children: string; className?: string };
+type MarkdownProps = {
+  children: string;
+  className?: string;
+  /** Drawn another way than in the thread (step 66: a page saved on its own). */
+  replace?: Components;
+};
 
 /** Renders a model's answer: GitHub-flavoured Markdown (tables, task lists, strikethrough),
  * coloured code, formulas (KaTeX, see normalizeMath.ts), no raw HTML. Works on unfinished text while it streams (an unclosed code
  * block is shown as code). */
-export default function Markdown({ children, className }: MarkdownProps): ReactNode {
+export default function Markdown({ children, className, replace }: MarkdownProps): ReactNode {
+  const { sources } = useSources();
   return (
     <div className={cn("markdown", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkHtmlAsText]}
         rehypePlugins={[
+          [rehypeCitations, { numbers: new Set(sources.map((s) => s.n)) }],
           // Formulas first (they must not become code blocks), then code colouring.
           [
             rehypeKatex,
@@ -124,7 +137,7 @@ export default function Markdown({ children, className }: MarkdownProps): ReactN
           ],
           [rehypeHighlight, { detect: false }],
         ]}
-        components={components}
+        components={replace ? { ...components, ...replace } : components}
       >
         {normalizeMath(children)}
       </ReactMarkdown>

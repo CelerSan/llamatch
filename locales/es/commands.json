@@ -1,0 +1,34 @@
+{
+  "title": "Comandos",
+  "text": "Instrucciones guardadas que se usan escribiendo /nombre al principio de un mensaje. Solo valen para ese mensaje.",
+  "new": "Nuevo comando",
+  "none": "Ningún comando por ahora.",
+  "edit_named": "Editar /{{name}}",
+  "delete_named": "Eliminar /{{name}}",
+  "created": "Comando creado",
+  "saved": "Comando guardado",
+  "deleted": "Comando eliminado",
+  "delete_failed": "No se pudo eliminar el comando",
+  "delete_title": "¿Eliminar /{{name}}?",
+  "delete_text": "Los mensajes ya enviados conservan su instrucción.",
+  "example": {
+    "title": "Ejemplo: /{{name}}",
+    "use": "Usar este ejemplo",
+    "description": "Buscar en la web",
+    "instructions": "Usa el MCP TinySearch para buscar en la web y responde citando los sitios consultados."
+  },
+  "form": {
+    "new_title": "Nuevo comando",
+    "edit_title": "Editar /{{name}}",
+    "name": "Nombre",
+    "name_hint": "Lo que escribirás después de «/»: minúsculas sin acentos, cifras y guiones.",
+    "name_error": "Solo minúsculas sin acentos, cifras y guiones (40 como máximo).",
+    "description": "Descripción",
+    "description_hint": "Opcional, se muestra en la lista.",
+    "instructions": "Instrucción",
+    "instructions_hint": "Se envía al modelo con tu mensaje. No da acceso a ninguna herramienta adicional."
+  },
+  "message": {
+    "show": "Instrucción de /{{name}}"
+  }
+}

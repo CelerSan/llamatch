@@ -35,7 +35,15 @@
     "close_others": "Cerrar todas las demás sesiones",
     "unknown_browser": "Navegador desconocido",
     "browser_on": "{{browser}} en {{system}}",
-    "browser_generic": "Navegador en {{system}}"
+    "browser_generic": "Navegador en {{system}}",
+    "confirm": {
+      "one_title": "¿Cerrar esta sesión?",
+      "one_text": "«{{device}}» se desconectará: habrá que volver a conectarse con la contraseña.",
+      "one_yes": "Cerrar la sesión",
+      "others_title": "¿Cerrar todas las demás sesiones?",
+      "others_text": "Todos tus demás dispositivos se desconectarán. Este sigue conectado.",
+      "others_yes": "Cerrar las sesiones"
+    }
   },
   "language": {
     "title": "Idioma",
@@ -44,5 +52,11 @@
     "automatic": "Automático",
     "description": "El idioma de los menús, los mensajes y las respuestas del servidor.",
     "save_failed": "No se ha guardado el idioma"
+  },
+  "dictation": {
+    "title": "Dictado por voz",
+    "description": "El botón del micrófono del campo de mensaje escribe lo que dices. Puedes revisarlo antes de enviarlo.",
+    "auto_send": "Enviar el mensaje en cuanto termine el dictado",
+    "save_failed": "No se guardó el ajuste del dictado"
   }
 }

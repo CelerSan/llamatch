@@ -27,7 +27,7 @@ export default function IconButton({
         className={cn(
           "inline-flex shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors",
           "hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50",
-          size === "sm" ? "size-8" : "size-10",
+          size === "sm" ? "size-8 max-md:size-11" : "size-10 max-md:size-11",
           className,
         )}
         {...props}

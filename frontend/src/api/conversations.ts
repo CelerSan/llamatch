@@ -1,5 +1,6 @@
 import type { Attachment } from "./attachments.ts";
-import { apiRequest, errorFromResponse, languageHeader, unreachable } from "./client.ts";
+import { apiRequest } from "./client.ts";
+import { downloadFile } from "./download.ts";
 
 export type MessageRole = "system" | "user" | "assistant";
 export type MessageStatus = "complete" | "streaming" | "interrupted" | "error";
@@ -8,6 +9,10 @@ export interface ConversationSummary {
   /** Public id (step 33a): 12 letters and digits, never the internal number. */
   id: string;
   title: string;
+  /** Public id of its workspace (step 41; absent from older servers). */
+  workspace_id?: string;
+  /** Kept at the top of its workspace's list (step 69; absent from older servers). */
+  pinned?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -39,6 +44,8 @@ export interface Conversation extends ConversationSummary {
   /** Model of the last message sent, offered again when the conversation is reopened. */
   last_provider_id: number | null;
   last_model: string | null;
+  /** Persona that answers (step 42; absent from older servers). */
+  persona_id?: string | null;
   /** « Outils MCP » switch of the composer (step 32c; absent from older servers). */
   mcp_enabled?: boolean;
   /** « Artefacts » switch of the composer (step 34; absent from older servers: on). */
@@ -47,6 +54,8 @@ export interface Conversation extends ConversationSummary {
   visuals_enabled?: boolean;
   /** « Cartes » switch (step 39a). */
   cards_enabled?: boolean;
+  /** « Documents » switch (step 48). */
+  documents_enabled?: boolean;
   /** « Corriger automatiquement » switch (step 36b; absent from older servers: on). */
   autofix_enabled?: boolean;
   /** Reasoning level of the composer (step 32d): null = automatic. */
@@ -63,36 +72,23 @@ export const getConversation = (id: string) => apiRequest<Conversation>(`/conver
 export const renameConversation = (id: string, title: string) =>
   apiRequest<Conversation>(`/conversations/${id}`, { method: "PATCH", json: { title } });
 
+/** Keeps it at the top of its workspace's list, or not any more. */
+export const pinConversation = (id: string, pinned: boolean) =>
+  apiRequest<Conversation>(`/conversations/${id}`, { method: "PATCH", json: { pinned } });
+
+/** Puts it in another workspace of the user. */
+export const moveConversation = (id: string, workspaceId: string) =>
+  apiRequest<Conversation>(`/conversations/${id}`, {
+    method: "PATCH",
+    json: { workspace_id: workspaceId },
+  });
+
 export type ExportFormat = "json" | "md";
 
 /** Downloads the conversation: JSON (every branch) or Markdown (the branch shown).
  * Throws an ApiError when the export is refused. */
-export async function downloadExport(id: string, format: ExportFormat): Promise<string> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/conversations/${id}/export?format=${format}`, {
-      credentials: "same-origin",
-      headers: languageHeader(),
-    });
-  } catch {
-    throw unreachable();
-  }
-  if (!response.ok) throw await errorFromResponse(response);
-  const disposition = response.headers.get("Content-Disposition") ?? "";
-  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `llamatch-conversation.${format}`;
-  const url = URL.createObjectURL(await response.blob());
-  try {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-  return name;
-}
+export const downloadExport = (id: string, format: ExportFormat): Promise<string> =>
+  downloadFile(`/conversations/${id}/export?format=${format}`, `llamatch-conversation.${format}`);
 
 /** Deletes the conversation and all its messages. */
 export const deleteConversation = (id: string) =>

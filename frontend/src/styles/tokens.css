@@ -16,34 +16,34 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces: calm, neutral greys (very slightly cool) */
-  --ll-bg: #f4f5f6; /* page */
+  /* Surfaces: calm greys, slightly cool */
+  --ll-bg: #f5f6f7; /* page */
   --ll-surface: #ffffff; /* cards, inputs, dialogs */
-  --ll-surface-muted: #eaecee; /* sidebar, code blocks */
-  --ll-surface-hover: #dfe2e6; /* hovered or selected row */
+  --ll-surface-muted: #eceeef; /* sidebar, code blocks */
+  --ll-surface-hover: #e1e5e6; /* hovered or selected row */
 
   /* Text */
-  --ll-fg: #1a1c1f;
-  --ll-fg-muted: #545a62;
+  --ll-fg: #1b2124;
+  --ll-fg-muted: #566067;
 
   /* Borders */
-  --ll-border: #dcdfe3;
-  --ll-border-strong: #858b93; /* form controls: 3:1 against surfaces */
+  --ll-border: #dde1e3;
+  --ll-border-strong: #7f8a8f; /* form controls: 3:1 against surfaces */
 
-  /* Accent: "Andes lagoon" teal, Llamatch's own colour */
-  --ll-accent: #147165;
-  --ll-accent-hover: #0f5e54;
+  /* Accent: "Andes lagoon" green-teal, Llamatch's own colour */
+  --ll-accent: #14705c;
+  --ll-accent-hover: #0f5b4a;
   --ll-accent-fg: #ffffff;
-  --ll-accent-soft: #d8eeea;
-  --ll-accent-strong: #0c4d45; /* accent text on soft backgrounds */
-  --ll-focus: #147165;
+  --ll-accent-soft: #d8ece6;
+  --ll-accent-strong: #0e5546; /* accent text on soft backgrounds */
+  --ll-focus: #14705c;
 
   /* States */
   --ll-success: #256a30;
   --ll-success-soft: #e0f1df;
   --ll-warning: #7f5100;
   --ll-warning-soft: #f6ead2;
-  --ll-danger: #ad2318;
+  --ll-danger: #b3362a;
   --ll-danger-soft: #f9e2de;
   --ll-info: #245c9b;
   --ll-info-soft: #e0eaf6;
@@ -58,39 +58,39 @@
   --ll-code-attr: #0b6464;
 
   /* Veil behind dialogs */
-  --ll-overlay: rgb(20 24 30 / 0.4);
+  --ll-overlay: rgb(8 18 16 / 0.4);
 
   /* Shadows (neutral, soft) */
-  --ll-shadow-card: 0 1px 2px rgb(20 24 30 / 0.06), 0 2px 8px rgb(20 24 30 / 0.05);
-  --ll-shadow-pop: 0 4px 12px rgb(20 24 30 / 0.1), 0 12px 32px rgb(20 24 30 / 0.12);
+  --ll-shadow-card: 0 1px 2px rgb(10 25 22 / 0.06), 0 2px 8px rgb(10 25 22 / 0.05);
+  --ll-shadow-pop: 0 4px 12px rgb(10 25 22 / 0.1), 0 12px 32px rgb(10 25 22 / 0.12);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --ll-bg: #0e0e0f;
-  --ll-surface: #18181a;
-  --ll-surface-muted: #1f1f22;
-  --ll-surface-hover: #2a2a2e;
+  --ll-bg: #171b1c;
+  --ll-surface: #252b2c;
+  --ll-surface-muted: #1e2324;
+  --ll-surface-hover: #30383a;
 
-  --ll-fg: #ececee;
-  --ll-fg-muted: #a2a3aa;
+  --ll-fg: #e9edec;
+  --ll-fg-muted: #a3aeaf;
 
-  --ll-border: #2b2b2f;
-  --ll-border-strong: #6e6f77;
+  --ll-border: #363e40;
+  --ll-border-strong: #7f8a8f;
 
-  --ll-accent: #4fb5a5;
-  --ll-accent-hover: #6cc6b8;
-  --ll-accent-fg: #0b1a18;
-  --ll-accent-soft: #14302c;
-  --ll-accent-strong: #93dbcf;
-  --ll-focus: #6cc6b8;
+  --ll-accent: #58b79e;
+  --ll-accent-hover: #74c9b2;
+  --ll-accent-fg: #0c211b;
+  --ll-accent-soft: #21443b;
+  --ll-accent-strong: #a9e0d0;
+  --ll-focus: #74c9b2;
 
   --ll-success: #8ccf8f;
   --ll-success-soft: #162a18;
   --ll-warning: #e8b85c;
   --ll-warning-soft: #2f2512;
-  --ll-danger: #f29a8f;
+  --ll-danger: #f2958a;
   --ll-danger-soft: #351a17;
   --ll-info: #93bdf0;
   --ll-info-soft: #152336;
@@ -115,29 +115,29 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --ll-bg: #0e0e0f;
-    --ll-surface: #18181a;
-    --ll-surface-muted: #1f1f22;
-    --ll-surface-hover: #2a2a2e;
+    --ll-bg: #171b1c;
+    --ll-surface: #252b2c;
+    --ll-surface-muted: #1e2324;
+    --ll-surface-hover: #30383a;
 
-    --ll-fg: #ececee;
-    --ll-fg-muted: #a2a3aa;
+    --ll-fg: #e9edec;
+    --ll-fg-muted: #a3aeaf;
 
-    --ll-border: #2b2b2f;
-    --ll-border-strong: #6e6f77;
+    --ll-border: #363e40;
+    --ll-border-strong: #7f8a8f;
 
-    --ll-accent: #4fb5a5;
-    --ll-accent-hover: #6cc6b8;
-    --ll-accent-fg: #0b1a18;
-    --ll-accent-soft: #14302c;
-    --ll-accent-strong: #93dbcf;
-    --ll-focus: #6cc6b8;
+    --ll-accent: #58b79e;
+    --ll-accent-hover: #74c9b2;
+    --ll-accent-fg: #0c211b;
+    --ll-accent-soft: #21443b;
+    --ll-accent-strong: #a9e0d0;
+    --ll-focus: #74c9b2;
 
     --ll-success: #8ccf8f;
     --ll-success-soft: #162a18;
     --ll-warning: #e8b85c;
     --ll-warning-soft: #2f2512;
-    --ll-danger: #f29a8f;
+    --ll-danger: #f2958a;
     --ll-danger-soft: #351a17;
     --ll-info: #93bdf0;
     --ll-info-soft: #152336;

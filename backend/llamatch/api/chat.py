@@ -3,6 +3,7 @@ llamatch/chat.py)."""
 
 import dataclasses
 
+import anyio.from_thread
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -23,13 +24,28 @@ from llamatch.artifact_guide import (
 )
 from llamatch.artifact_guides import asks_change, guide_tool
 from llamatch.artifact_stream import ArtifactRecorder, known_artifacts
-from llamatch.attachments import attachments_of
+from llamatch.attachments import attachments_of, copy_to
 from llamatch.auth import CurrentUser, SessionDep
 from llamatch.cards import TOOL_NAME as CARD_TOOL
 from llamatch.cards import answer_texts, card_tool, steps_count
 from llamatch.chat import ChatStreamResponse, ToolSession, answer_stream, history
+from llamatch.commands import asked_text, called, typed_text
 from llamatch.config import get_settings
 from llamatch.conversations import path_to
+from llamatch.document_settings import ON_DEMAND
+from llamatch.document_settings import load as document_settings
+from llamatch.document_sources import TOOL_NAME as SEARCH_TOOL
+from llamatch.document_sources import (
+    Sources,
+    consult,
+    has_documents,
+    search_tool,
+    searched_by_model,
+    sources_of,
+    tool_note,
+    with_passages,
+    with_reminder,
+)
 from llamatch.i18n import t
 from llamatch.llm.base import LLMProvider, ProviderError
 from llamatch.llm.catalog import can_use_model, make_client
@@ -41,14 +57,18 @@ from llamatch.models import (
     Message,
     MessageRole,
     MessageStatus,
+    Persona,
     Provider,
     ProviderType,
     User,
+    Workspace,
     utc_now,
 )
+from llamatch.personas import find_persona, offered_in, persona_in, snapshot, with_persona
 from llamatch.reasoning import ReasoningLevel, apply_level
 from llamatch.tools import approval
 from llamatch.tools.builtin import SYSTEMS, ClientInfo, builtin_tools, valid_timezone
+from llamatch.workspaces import allowed_tools, own_tool_modes
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
 messages_router = APIRouter(prefix="/messages", tags=["chat"])
@@ -96,6 +116,9 @@ def kinds_on(conversation: Conversation) -> bool:
 class ModelChoice(BaseModel):
     provider_id: int
     model: str
+    # Persona that answers (step 42), saved with the conversation: its own model is used, not
+    # the one above. Omitted: unchanged; null: none, the model above answers.
+    persona_id: str | None = None
     client: ClientContext | None = None
     # « Outils MCP » switch (step 32c): saved with the conversation; omitted: unchanged.
     mcp_tools: bool | None = None
@@ -108,6 +131,8 @@ class ModelChoice(BaseModel):
     visuals: bool | None = None
     # « Cartes » switch (step 39a): saved with the conversation; omitted: unchanged.
     cards: bool | None = None
+    # « Documents » switch (step 48): saved with the conversation; omitted: unchanged.
+    documents: bool | None = None
     # « Corriger automatiquement » switch (step 36b): saved with the conversation; omitted:
     # unchanged.
     autofix: bool | None = None
@@ -163,6 +188,75 @@ def usable_provider(db: SessionDep, user: User, choice: ModelChoice) -> Provider
     return provider
 
 
+def chosen_persona(
+    db: SessionDep, user: User, conversation: Conversation, choice: ModelChoice
+) -> Persona | None:
+    """The persona asked for, else (field omitted) the conversation's own."""
+    workspace = db.get(Workspace, conversation.workspace_id)
+    if "persona_id" not in choice.model_fields_set:
+        return persona_in(db, conversation.persona_id, workspace)
+    if choice.persona_id is None:
+        return None
+    persona = find_persona(db, user.id, choice.persona_id)
+    if persona is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("personas.not_found"))
+    if not offered_in(persona, conversation.workspace_id):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("personas.other_workspace"))
+    return persona
+
+
+def answering(
+    db: SessionDep, user: User, conversation: Conversation, choice: ModelChoice
+) -> tuple[Persona | None, Provider, str]:
+    """Who answers: the persona, if any, and the model (the persona's own)."""
+    persona = chosen_persona(db, user, conversation, choice)
+    if persona is None:
+        return None, usable_provider(db, user, choice), choice.model
+    if persona.provider_id is None:  # its provider was deleted
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("chat.provider_unavailable"))
+    own = ModelChoice(provider_id=persona.provider_id, model=persona.model)
+    return persona, usable_provider(db, user, own), persona.model
+
+
+def documents_for(
+    db: SessionDep,
+    request: Request,
+    user: User,
+    conversation: Conversation,
+    payload: ModelChoice,
+    question: str,
+    before: list[Message],
+    provider: Provider,
+    model: str,
+) -> tuple[Sources | None, bool]:
+    """The documents of the workspace for this answer (step 48): the passages found for the
+    question, and whether the model searches by itself instead. (None, False): not used.
+
+    `before`: the messages before the question. Called before anything is written: a slow
+    embedding server never keeps the database locked."""
+    on = conversation.documents_enabled if payload.documents is None else payload.documents
+    workspace = db.get(Workspace, conversation.workspace_id)
+    if not on or workspace is None or not has_documents(db, workspace):
+        return None, False
+    settings = effective_settings(db, user.id, provider.id, model)
+    has_tools = settings.tools_enabled and provider.type == ProviderType.OPENAI_COMPATIBLE
+    if document_settings(workspace).use == ON_DEMAND and has_tools:
+        # Its past searches are still in the conversation: their numbers too.
+        return Sources([s for m in before if searched_by_model(m) for s in sources_of(m)]), True
+    state = request.app.state
+    questions = [typed_text(m) for m in before if m.role == MessageRole.USER and m.content]
+    sources = anyio.from_thread.run(
+        consult,
+        state.engine,
+        workspace.id,
+        question,
+        questions[-1] if questions else None,
+        state.secret_box,
+        state.model_catalog.transport,
+    )
+    return sources, False
+
+
 def answer(
     *,
     db: SessionDep,
@@ -172,15 +266,19 @@ def answer(
     user_message: Message,
     provider: Provider,
     model: str,
+    persona: Persona | None = None,
     client_info: ClientInfo | None = None,
     mcp_tools: bool | None = None,
     reasoning_level: str | None = None,
     artifacts: bool | None = None,
     visuals: bool | None = None,
     cards: bool | None = None,
+    documents: bool | None = None,
     autofix: bool | None = None,
     checks: bool = False,
     open_artifact: str | None = None,
+    sources: Sources | None = None,
+    search_by_model: bool = False,
 ) -> ChatStreamResponse:
     """Creates the answer to `user_message` (a new branch if it already has one), makes it the
     branch shown, and streams it."""
@@ -196,6 +294,9 @@ def answer(
         db.add(conversation)
     if cards is not None and conversation.cards_enabled != cards:
         conversation.cards_enabled = cards
+        db.add(conversation)
+    if documents is not None and conversation.documents_enabled != documents:
+        conversation.documents_enabled = documents
         db.add(conversation)
     if autofix is not None and conversation.autofix_enabled != autofix:
         conversation.autofix_enabled = autofix
@@ -229,10 +330,11 @@ def answer(
     conversation.updated_at = now
     conversation.last_provider_id = provider.id
     conversation.last_model = model
+    conversation.persona_id = persona.id if persona else None
     db.add(conversation)
     # First question of a conversation whose title may still be replaced: ask for a title.
     title_question = (
-        user_message.content
+        typed_text(user_message)
         if conversation.title_is_auto and user_message.parent_id is None
         else None
     )
@@ -240,17 +342,38 @@ def answer(
         title_writer(db, user, state) if title_question is not None else (None, None)
     )
     settings = effective_settings(db, user.id, provider.id, model)
+    # The workspace's shared instructions (step 40), right after the model's own prompt.
+    workspace = db.get(Workspace, conversation.workspace_id)
+    if workspace is not None and workspace.instructions:
+        parts = [settings.system_prompt, workspace.instructions]
+        settings = dataclasses.replace(settings, system_prompt="\n\n".join(p for p in parts if p))
+    if persona is not None:  # its prompt comes last (step 42)
+        settings = with_persona(settings, persona)
     # Tools (step 32a): only when the model's option is on, and for OpenAI-compatible servers
     # (Anthropic and Google have their own tool formats: later, step 60).
     tools = None
     if settings.tools_enabled and provider.type == ProviderType.OPENAI_COMPATIBLE:
         config = get_settings()
         modes = approval.tool_modes(db)
+        if workspace is not None:  # the workspace's own modes (step 41)
+            modes = approval.with_own_modes(modes, own_tool_modes(workspace))
+        if persona is not None:  # then the persona's (step 60)
+            modes = approval.with_own_modes(modes, approval.read_modes(persona.tool_modes))
         registry = builtin_tools(client_info)
         if conversation.artifacts_enabled or conversation.visuals_enabled:  # step 36, 36a
             registry.add(guide_tool())
         if conversation.cards_enabled:  # step 39a
             registry.add(card_tool())
+        if search_by_model:  # step 48
+            registry.add(
+                search_tool(
+                    state.engine,
+                    conversation.workspace_id,
+                    sources,
+                    state.secret_box,
+                    state.model_catalog.transport,
+                )
+            )
         if conversation.mcp_enabled:  # MCP tools (step 32c) only where the switch is on
             limits = McpLimits(config.mcp_timeout, config.mcp_max_response_chars)
             for tool in registry_tools(db, state.secret_box, state.engine, limits):
@@ -260,6 +383,14 @@ def answer(
         for name, mode in modes.items():  # a forbidden tool is never offered (step 32b)
             if mode == approval.ToolMode.FORBIDDEN:
                 registry.tools.pop(name, None)
+        # Only the tools that both the workspace and the persona allow (step 60).
+        for only in (
+            allowed_tools(workspace) if workspace is not None else None,
+            approval.read_allowed(persona.allowed_tools) if persona is not None else None,
+        ):
+            if only is not None:
+                for name in registry.tools.keys() - set(only):
+                    registry.tools.pop(name)
         tools = ToolSession(
             registry=registry,
             max_rounds=config.tool_max_rounds,
@@ -273,9 +404,10 @@ def answer(
             approval_timeout=config.tool_approval_timeout,
             keep_alive=config.sse_keep_alive,
         )
-        note = tool_engine.tool_note()
-        prompt = f"{settings.system_prompt}\n\n{note}" if settings.system_prompt else note
-        settings = dataclasses.replace(settings, system_prompt=prompt)
+        if registry.tools:
+            note = tool_engine.tool_note()
+            prompt = f"{settings.system_prompt}\n\n{note}" if settings.system_prompt else note
+            settings = dataclasses.replace(settings, system_prompt=prompt)
     # The administrator's maximum context, else the one the server announces.
     if settings.max_context is None:
         announced = state.model_catalog.context_length(provider.id, model)
@@ -288,7 +420,7 @@ def answer(
     path = path_to(db, conversation, user_message.id)
     written: dict[int, dict[str, tuple[int, str]]] = {}
     if kinds_on(conversation):  # visuals: step 36a; cards: step 39a
-        message = user_message.content or ""
+        message = asked_text(user_message)
         talked_about = mentioned(message, open_artifact, known)
         # The ones to change: named with @, or open in the panel with a request to change.
         targets = [
@@ -321,12 +453,18 @@ def answer(
         )
         prompt = f"{settings.system_prompt}\n\n{guide}" if settings.system_prompt else guide
         settings = dataclasses.replace(settings, system_prompt=prompt)
+    # Last, so that it is not lost among the longer instructions (step 48).
+    if tools is not None and workspace is not None and SEARCH_TOOL in tools.registry.tools:
+        prompt = f"{settings.system_prompt}\n\n{tool_note(db, workspace)}"
+        settings = dataclasses.replace(settings, system_prompt=prompt)
     files = attachments_of(db, [m.id for m in path if m.role == MessageRole.USER])
     system_tokens = (
         estimate_tokens({"role": "system", "content": settings.system_prompt})
         if settings.system_prompt
         else 0
     )
+    if sources is not None:
+        sources.fit(settings.max_context)
     adjustments: list[int] = []
     past, truncated_files = history(
         path,
@@ -334,7 +472,7 @@ def answer(
         files,
         settings.max_context,
         settings.max_tokens,
-        system_tokens,
+        system_tokens + (sources.tokens() if sources else 0),
         hears_audio=state.model_catalog.reads(db, provider.id, model, "audio"),
         sees_images=state.model_catalog.reads(db, provider.id, model, "vision"),
         sees_video=state.model_catalog.reads(db, provider.id, model, "video"),
@@ -344,7 +482,12 @@ def answer(
         tools_offered=tools is not None,
         artifacts=known,
         written=written,
+        keep_citations=search_by_model,
     )
+    if sources is not None and sources.items:
+        with_passages(past, sources.prompt())
+    if tools is not None and SEARCH_TOOL in tools.registry.tools:
+        with_reminder(past)
     request_to_llm = prepare_request(past, settings, adjustments)
     if tools is not None and tools.registry.tools:
         request_to_llm.params["tools"] = tools.registry.openai()
@@ -379,7 +522,7 @@ def answer(
                         state.artifact_checks if checks and conversation.autofix_enabled else None
                     ),
                     targets=targets,
-                    change_asked=asks_change(user_message.content or ""),
+                    change_asked=asks_change(asked_text(user_message)),
                 )
                 if kinds_on(conversation)
                 else None
@@ -387,6 +530,8 @@ def answer(
             client=client,
             client_error=client_error,
             autofix=conversation.autofix_enabled,
+            persona=snapshot(persona) if persona else None,
+            sources=sources,
         )
     )
 
@@ -404,6 +549,28 @@ def title_writer(db: SessionDep, user: User, state) -> tuple[LLMProvider | None,
         return make_client(provider, state.secret_box, state.model_catalog.transport), chosen[1]
     except ProviderError:
         return None, None
+
+
+def files_to_send(
+    db: SessionDep, user: User, conversation: Conversation, parent_id: int | None, ids: list[int]
+) -> list[Attachment]:
+    """The user's files with these ids: just uploaded, or already sent with another version of
+    the same question (editing it keeps its files). Any other one is refused."""
+    if not ids:
+        return []
+    files = db.exec(
+        select(Attachment).where(col(Attachment.id).in_(ids), Attachment.user_id == user.id)
+    ).all()
+    versions = db.exec(
+        select(Message.id).where(
+            Message.conversation_id == conversation.id,
+            Message.parent_id == parent_id,
+            Message.role == MessageRole.USER,
+        )
+    ).all()
+    if len(files) != len(ids) or any(f.message_id not in (None, *versions) for f in files):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("chat.file_not_found_or_sent"))
+    return list(files)
 
 
 @router.post("/{conversation_id}/messages", **SSE_DOC)
@@ -425,35 +592,40 @@ def send_message(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 t("chat.message_not_in_conversation"),
             )
-    provider = usable_provider(db, user, payload)
-    images = []
-    if payload.attachment_ids:
-        images = db.exec(
-            select(Attachment).where(
-                col(Attachment.id).in_(payload.attachment_ids),
-                Attachment.user_id == user.id,
-                col(Attachment.message_id).is_(None),
-            )
-        ).all()
-        if len(images) != len(payload.attachment_ids):
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, t("chat.file_not_found_or_sent")
-            )
+    persona, provider, model = answering(db, user, conversation, payload)
+    images = files_to_send(db, user, conversation, parent_id, payload.attachment_ids)
 
+    before = path_to(db, conversation, parent_id) if parent_id is not None else []
+    command = called(db, user.id, payload.content)  # step 62
     now = utc_now()
     user_message = Message(
         conversation_id=conversation.id,
         parent_id=parent_id,
         role=MessageRole.USER,
         content=payload.content,
+        meta={"command": command} if command else {},
         created_at=now,
         updated_at=now,
+    )
+    sources, search_by_model = documents_for(
+        db,
+        request,
+        user,
+        conversation,
+        payload,
+        typed_text(user_message),
+        before,
+        provider,
+        model,
     )
     db.add(user_message)
     db.flush()
     for image in sorted(images, key=lambda a: payload.attachment_ids.index(a.id)):
-        image.message_id = user_message.id
-        db.add(image)
+        if image.message_id is None:
+            image.message_id = user_message.id
+            db.add(image)
+        else:  # kept from the question being edited, which keeps it too
+            db.add(copy_to(image, user_message.id))
     db.flush()
     return answer(
         db=db,
@@ -462,16 +634,20 @@ def send_message(
         conversation=conversation,
         user_message=user_message,
         provider=provider,
-        model=payload.model,
+        model=model,
+        persona=persona,
         client_info=client_info(payload),
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
         cards=payload.cards,
+        documents=payload.documents,
         autofix=payload.autofix,
         checks=payload.checks,
         open_artifact=payload.open_artifact,
+        sources=sources,
+        search_by_model=search_by_model,
     )
 
 
@@ -552,7 +728,11 @@ def regenerate(
     question = db.get(Message, old_answer.parent_id)
     if question is None:  # pragma: no cover - ON DELETE CASCADE keeps the tree whole
         raise HTTPException(status.HTTP_404_NOT_FOUND, t("conversations.not_found"))
-    provider = usable_provider(db, user, payload)
+    persona, provider, model = answering(db, user, conversation, payload)
+    before = path_to(db, conversation, question.id)[:-1]
+    sources, search_by_model = documents_for(
+        db, request, user, conversation, payload, typed_text(question), before, provider, model
+    )
     return answer(
         db=db,
         request=request,
@@ -560,14 +740,18 @@ def regenerate(
         conversation=conversation,
         user_message=question,
         provider=provider,
-        model=payload.model,
+        model=model,
+        persona=persona,
         client_info=client_info(payload),
         mcp_tools=payload.mcp_tools,
         reasoning_level=payload.reasoning_level,
         artifacts=payload.artifacts,
         visuals=payload.visuals,
         cards=payload.cards,
+        documents=payload.documents,
         autofix=payload.autofix,
         checks=payload.checks,
         open_artifact=payload.open_artifact,
+        sources=sources,
+        search_by_model=search_by_model,
     )

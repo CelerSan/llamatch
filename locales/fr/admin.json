@@ -1,9 +1,16 @@
 {
   "title": "Administration",
+  "sections": {
+    "users": "Utilisateurs",
+    "models": "Modèles",
+    "tools": "Outils",
+    "system": "Système"
+  },
   "tabs": {
     "users": "Utilisateurs",
     "providers": "Fournisseurs",
     "models": "Modèles",
+    "embeddings": "Embeddings",
     "tools": "Outils",
     "mcp": "MCP",
     "settings": "Inscriptions",
@@ -25,6 +32,7 @@
   "audit": {
     "deleted_account": "(compte supprimé)",
     "none": "Aucune action enregistrée.",
+    "read_failed": "Le journal n'a pas pu être lu.",
     "line": "{{actor}} {{action}}{{target}}{{details}}",
     "actions": {
       "user_created": "a créé le compte",
@@ -42,7 +50,12 @@
       "provider_created": "a ajouté le fournisseur",
       "provider_updated": "a modifié le fournisseur",
       "provider_deleted": "a supprimé le fournisseur",
-      "model_access_changed": "a changé l'accès au modèle"
+      "model_access_changed": "a changé l'accès au modèle",
+      "embeddings_model_downloaded": "a téléchargé le modèle d'embeddings",
+      "embeddings_model_removed": "a supprimé le modèle d'embeddings",
+      "embeddings_server_added": "a ajouté le serveur d'embeddings",
+      "embeddings_server_changed": "a modifié le serveur d'embeddings",
+      "embeddings_server_removed": "a supprimé le serveur d'embeddings"
     }
   },
   "users": {
@@ -65,8 +78,6 @@
     "deactivate": "Désactiver",
     "reactivate": "Réactiver",
     "reset_password": "Réinitialiser le mot de passe",
-    "delete_confirm": "Supprimer {{username}} et toutes ses données ?",
-    "delete_yes": "Oui, supprimer",
     "search": "Rechercher",
     "search_placeholder": "Identifiant, nom ou e-mail",
     "columns": {
@@ -75,7 +86,29 @@
       "state": "État",
       "actions": "Actions"
     },
-    "none": "Aucun compte trouvé."
+    "none": "Aucun compte trouvé.",
+    "confirm": {
+      "make_admin_title": "Donner les droits d'administrateur à {{username}} ?",
+      "make_admin_text": "Ce compte pourra gérer tous les comptes, les modèles, les clés API et les réglages de Llamatch.",
+      "make_admin_yes": "Nommer administrateur",
+      "demote_title": "Retirer les droits d'administrateur à {{username}} ?",
+      "demote_text": "Ce compte redevient un simple utilisateur : il garde ses conversations, mais n'a plus accès à l'administration.",
+      "demote_yes": "Retirer les droits",
+      "suspend_title": "Remettre {{username}} en attente ?",
+      "suspend_text": "Ce compte ne pourra plus utiliser Llamatch tant qu'un administrateur ne l'aura pas validé. Ses données sont gardées.",
+      "suspend_yes": "Mettre en attente",
+      "deactivate_title": "Désactiver le compte de {{username}} ?",
+      "deactivate_text": "Il est déconnecté de tous ses appareils et ne peut plus se connecter. Ses données sont gardées et tu peux le réactiver.",
+      "deactivate_yes": "Désactiver",
+      "reset_title": "Réinitialiser le mot de passe de {{username}} ?",
+      "reset_text": "Son mot de passe actuel ne marche plus et il est déconnecté de tous ses appareils. Un mot de passe temporaire s'affiche une seule fois : à toi de le lui transmettre.",
+      "reset_yes": "Réinitialiser",
+      "delete_title": "Supprimer le compte de {{username}} ?",
+      "delete_text": "Toutes ses données sont effacées : conversations, workspaces, documents, personas. C'est définitif.",
+      "delete_yes": "Oui, supprimer"
+    },
+    "actions_of": "Actions pour {{username}}",
+    "list": "Comptes"
   },
   "tools": {
     "modes": {
@@ -157,7 +190,7 @@
     "state_local": "locale",
     "state_api": "API",
     "title": "Transcription des fichiers audio",
-    "description": "Un enregistrement joint à un message est transcrit en texte. Chaque modèle peut choisir autrement (Modèles).",
+    "description": "Un enregistrement joint à un message, ou dicté au micro, est transcrit en texte. Chaque modèle peut choisir autrement pour les fichiers joints (Modèles).",
     "engine": "Moteur de transcription",
     "engine_local": "Locale (Whisper, sur cette machine)",
     "engine_local_missing": "Locale (aucun modèle Whisper inclus)",
@@ -239,7 +272,7 @@
     "change_refused": "Modification refusée",
     "deleted": "Serveur « {{name}} » supprimé",
     "state": {
-      "stdio": "Local (stdio) : disponible à l'étape 59",
+      "stdio": "Local (stdio) : non pris en charge",
       "disabled": "désactivé",
       "error": "erreur",
       "detected": "détecté : {{transport}} sur {{path}}",
@@ -261,11 +294,11 @@
     "import_added": "ajoutés : {{names}}",
     "import_none": "aucun ajouté",
     "import_skipped": "déjà présents : {{names}}",
-    "import_stdio": "locaux (stdio, étape 59) : {{names}}",
+    "import_stdio": "locaux (stdio, non pris en charge) : {{names}}",
     "import_done": "Import terminé",
     "import_form": "Importer une configuration",
     "import_label": "Configuration « mcpServers » (JSON, format de Claude Desktop)",
-    "import_hint": "Les serveurs « url » sont utilisables tout de suite ; les serveurs « command » (locaux) sont enregistrés pour l'étape 59.",
+    "import_hint": "Les serveurs « url » sont utilisables tout de suite ; les serveurs « command » (locaux) sont gardés dans la liste, mais ne sont pas pris en charge.",
     "import": "Importer",
     "title": "Serveurs MCP",
     "intro": "Leurs outils sont proposés aux modèles quand l'interrupteur <strong>« Outils MCP »</strong> est activé dans la conversation. Leurs réponses sont traitées comme des données ; les utilisateurs ne voient ni les adresses ni les en-têtes.",
@@ -372,7 +405,9 @@
     "state_disabled": "Désactivé",
     "state_enabled": "Activé",
     "deleted": "« {{name}} » supprimé",
-    "get_key_link": "· Obtenir une clé"
+    "get_key_link": "· Obtenir une clé",
+    "remove_key_title": "Supprimer la clé de « {{name}} » ?",
+    "remove_key_text": "Llamatch ne pourra pas te la montrer avant : si tu ne l'as plus, il faudra en créer une nouvelle. Les modèles qui en ont besoin cesseront de répondre."
   },
   "models": {
     "fields": {
@@ -403,14 +438,14 @@
       "no": "annoncé : non"
     },
     "media_history": {
-      "default": "Réglage général (Administration > Audio et vidéo)",
+      "default": "Réglage général (Administration > Système > Audio et vidéo)",
       "last": "Seulement le dernier message avec des médias",
       "all": "Tous les messages"
     },
     "transcription": {
-      "default": "Réglage général (Administration > Audio et vidéo)",
+      "default": "Réglage général (Administration > Système > Audio et vidéo)",
       "local": "Locale (Whisper inclus dans Llamatch)",
-      "api": "API (serveur réglé dans Administration > Audio et vidéo)",
+      "api": "API (serveur réglé dans Administration > Système > Audio et vidéo)",
       "off": "Désactivée"
     },
     "invalid_number": "Nombre invalide.",
@@ -474,10 +509,10 @@
     "change_refused": "Modification refusée",
     "close": "Fermer la fiche",
     "missing": {
-      "default": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour les nouvelles conversations. Choisis-en un autre, ou ajoute-le à la main dans Administration > Fournisseurs s'il existe toujours.",
-      "title": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour écrire les titres. Choisis-en un autre, ou ajoute-le à la main dans Administration > Fournisseurs s'il existe toujours.",
-      "both": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour les nouvelles conversations et pour écrire les titres. Choisis-en un autre, ou ajoute-le à la main dans Administration > Fournisseurs s'il existe toujours.",
-      "unused": "Ce modèle n'est plus listé par son serveur. Ajoute-le à la main dans Administration > Fournisseurs s'il existe toujours."
+      "default": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour les nouvelles conversations. Choisis-en un autre, ou ajoute-le à la main dans Administration > Modèles > Fournisseurs s'il existe toujours.",
+      "title": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour écrire les titres. Choisis-en un autre, ou ajoute-le à la main dans Administration > Modèles > Fournisseurs s'il existe toujours.",
+      "both": "Ce modèle n'est plus listé par son serveur, mais il est utilisé pour les nouvelles conversations et pour écrire les titres. Choisis-en un autre, ou ajoute-le à la main dans Administration > Modèles > Fournisseurs s'il existe toujours.",
+      "unused": "Ce modèle n'est plus listé par son serveur. Ajoute-le à la main dans Administration > Modèles > Fournisseurs s'il existe toujours."
     },
     "usage": "Utilisation",
     "offered_to": "Proposé dans le chat à",
@@ -489,6 +524,51 @@
     "titles_note": "Sans modèle choisi pour les titres, chaque titre est écrit par le modèle de sa conversation.",
     "defaults": "Réglages par défaut",
     "defaults_title": "Réglages par défaut (pour tous)",
-    "defaults_note": "Vides : les valeurs du serveur. Chacun peut ensuite choisir sa température et son prompt système (icône à côté du choix du modèle)."
+    "defaults_note": "Vides : les valeurs du serveur. Chacun peut ensuite choisir sa température et son prompt système (menu du modèle > Personnaliser).",
+    "reset_title": "Effacer les réglages de « {{model}} » ?",
+    "reset_text": "Température, prompt système, outils, contexte et autres réglages par défaut de ce modèle sont effacés, pour tous. C'est immédiat.",
+    "reset_yes": "Effacer les réglages"
+  },
+  "embeddings": {
+    "models": "Modèles sur cette machine",
+    "models_text": "Ils servent à retrouver les documents par le sens. Un clic télécharge le modèle depuis Hugging Face ; ensuite, tout se passe ici, sans internet. Chaque workspace choisit le sien dans ses réglages.",
+    "cannot_run": "Cette image a été construite sans moteur local (EMBEDDING_MODEL=none) : utilise un serveur, ou reconstruis l'image.",
+    "included": "Inclus",
+    "installed": "Installé",
+    "languages_multi": "multilingue",
+    "languages_en": "anglais seulement",
+    "download": "Télécharger",
+    "download_named": "Télécharger « {{name}} »",
+    "downloading": "Téléchargement de « {{name}} »",
+    "stop": "Arrêter ({{percent}} %)",
+    "remove_named": "Supprimer « {{name}} »",
+    "remove_title": "Supprimer « {{name}} » ?",
+    "edit_named": "Modifier « {{name}} »",
+    "used_one": "Utilisé par {{count}} workspace",
+    "used_other": "Utilisé par {{count}} workspaces",
+    "servers": "Serveurs d'embeddings",
+    "servers_text": "Un autre programme ou un service en ligne calcule les embeddings (adresse compatible OpenAI, /v1/embeddings). Le texte des documents lui est envoyé.",
+    "add_server": "Ajouter un serveur",
+    "server_help": "Llamatch l'essaie avant de l'enregistrer.",
+    "server_name": "Nom",
+    "address": "Adresse",
+    "model": "Modèle d'embeddings",
+    "model_hint": "Son nom exact sur le serveur, par exemple bge-m3.",
+    "model_fixed": "Pour un autre modèle, ajoute un autre serveur.",
+    "key": "Clé API",
+    "remove_key": "Supprimer la clé enregistrée",
+    "test_and_save": "Tester et enregistrer",
+    "server_saved": "Serveur enregistré",
+    "about": {
+      "multilingual-e5-small": "Léger et rapide, bon en français",
+      "multilingual-e5-base": "Plus gros que e5-small, plus lent",
+      "multilingual-e5-large": "Le plus gros des e5, lent sur un processeur",
+      "bge-m3": "Très utilisé, précis, lent sur un processeur",
+      "paraphrase-multilingual-MiniLM-L12-v2": "Rapide, pour des textes courts",
+      "snowflake-arctic-embed-l-v2_0": "Précis, lent sur un processeur",
+      "all-MiniLM-L6-v2": "Le plus léger et le plus rapide",
+      "bge-small-en-v1_5": "Léger et précis",
+      "nomic-embed-text-v1_5": "Très utilisé, pour des textes longs"
+    }
   }
 }

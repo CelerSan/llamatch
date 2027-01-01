@@ -1,45 +1,24 @@
-import i18n from "../i18n/index.ts";
-
 import { useTranslation } from "react-i18next";
-import { Copy, CopyPlus, LoaderCircle, RefreshCw, RotateCcw, Square, SquarePen, Volume2 } from "lucide-react";
+import { Copy, CopyPlus, Ellipsis, LoaderCircle, RefreshCw, Square, SquarePen, Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Message } from "../api/conversations.ts";
 import { cn } from "../components/ui/cn.ts";
+import DropdownMenu from "../components/ui/DropdownMenu.tsx";
 import IconButton from "../components/ui/IconButton.tsx";
 import { useToast } from "../components/ui/toastContext.ts";
+import AnswerDetails from "./AnswerDetails.tsx";
 import type { SpeechState } from "./speechPlayer.ts";
-
-type Action = { label: string; icon: ReactNode; onClick?: () => void };
 
 /** Reading aloud of an answer: its state, and whether the server can read at all. */
 export type SpeechControl = { enabled: boolean; state: SpeechState; onToggle: () => void };
 
-/** Buttons under a message.
- * - question: copy, edit, retry (a new answer to this question);
- * - answer: copy, read aloud, regenerate, duplicate from here. */
-export default function MessageActions({
-  text,
-  role,
-  onRegenerate,
-  onRetry,
-  onEdit,
-  onDuplicate,
-  speech,
-  className,
-}: {
-  text: string;
-  role: "user" | "assistant";
-  /** Writes a new variant of this answer (absent or undefined: not available now). */
-  onRegenerate?: () => void;
-  /** Question: writes a new answer to it (absent or undefined: not available now). */
-  onRetry?: () => void;
-  /** Opens the in-place editor of this question (absent or undefined: not available now). */
-  onEdit?: () => void;
-  /** Copies the branch down to this message into a new conversation. */
-  onDuplicate?: () => void;
-  /** Answer: reads it aloud (absent: no button). */
-  speech?: SpeechControl;
-  className?: string;
-}) {
+/** Shown when the message (the "group/message" around it) is pointed at, or holds the keyboard
+ * focus or an open menu. Always shown where nothing can be pointed at: phones, touch screens. */
+const ON_HOVER =
+  "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 " +
+  "has-data-[state=open]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100";
+
+function CopyButton({ text }: { text: string }) {
   const { t } = useTranslation(["chat", "common"]);
   const notify = useToast();
   const copy = async () => {
@@ -50,59 +29,127 @@ export default function MessageActions({
       notify({ title: t("actions.copy_failed"), tone: "error" });
     }
   };
-  const copyAction: Action = {
-    label: t("common:actions.copy"),
-    icon: <Copy size={16} aria-hidden />,
-    onClick: () => void copy(),
-  };
-  const actions: Action[] =
-    role === "user"
-      ? [
-          copyAction,
-          { label: t("common:actions.edit"), icon: <SquarePen size={16} aria-hidden />, onClick: onEdit },
-          { label: t("actions.retry"), icon: <RotateCcw size={16} aria-hidden />, onClick: onRetry },
-        ]
-      : [
-          copyAction,
-          ...(speech ? [speechAction(speech)] : []),
-          { label: t("actions.regenerate"), icon: <RefreshCw size={16} aria-hidden />, onClick: onRegenerate },
-          {
-            label: t("actions.duplicate"),
-            icon: <CopyPlus size={16} aria-hidden />,
-            onClick: onDuplicate,
-          },
-        ];
   return (
-    <div className={cn("flex items-center gap-0.5", className)}>
-      {actions.map((action) => (
+    <IconButton
+      label={t("common:actions.copy")}
+      icon={<Copy size={18} aria-hidden />}
+      onClick={() => void copy()}
+    />
+  );
+}
+
+/** Under a question: copy and edit, when it is pointed at; its versions stay visible. */
+export function QuestionActions({
+  text,
+  onEdit,
+  editRef,
+  versions,
+}: {
+  text: string;
+  /** Opens the in-place editor (undefined: not available now). */
+  onEdit?: () => void;
+  editRef?: React.Ref<HTMLButtonElement>;
+  versions: ReactNode;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <div className="flex items-center">
+      <div className={cn("flex items-center", ON_HOVER)}>
+        <CopyButton text={text} />
         <IconButton
-          key={action.label.split(" (")[0]}
-          label={action.label}
-          icon={action.icon}
-          size="sm"
-          disabled={!action.onClick}
-          onClick={action.onClick}
+          ref={editRef}
+          label={t("actions.edit")}
+          icon={<SquarePen size={18} aria-hidden />}
+          disabled={!onEdit}
+          onClick={onEdit}
         />
-      ))}
+      </div>
+      {versions}
     </div>
   );
 }
 
-function speechAction({ enabled, state, onToggle }: SpeechControl): Action {
-  if (!enabled) {
-    return { label: i18n.t("chat:actions.read_aloud_off"), icon: <Volume2 size={16} aria-hidden /> };
-  }
-  if (state === "idle") {
-    return { label: i18n.t("chat:actions.read_aloud"), icon: <Volume2 size={16} aria-hidden />, onClick: onToggle };
-  }
-  return {
-    label: i18n.t("chat:actions.stop_reading"),
-    icon:
-      state === "loading" ? (
-        <LoaderCircle size={16} aria-hidden className="animate-spin" />
-      ) : (
-        <Square size={14} aria-hidden fill="currentColor" />
-      ),
-    onClick: onToggle,
-  };
+/** Under an answer: copy, regenerate, and "…" (read aloud, duplicate, details). Always shown
+ * under the last one; under the others, when they are pointed at (their versions stay). */
+export function AnswerActions({
+  message,
+  text,
+  last,
+  onRegenerate,
+  onDuplicate,
+  speech,
+  versions,
+}: {
+  message: Message;
+  /** What is copied. */
+  text: string;
+  last: boolean;
+  /** Writes a new variant of this answer (undefined: not available now). */
+  onRegenerate?: () => void;
+  /** Copies the branch down to this message into a new conversation. */
+  onDuplicate?: () => void;
+  /** Reads it aloud (absent: nothing to read). */
+  speech?: SpeechControl;
+  versions: ReactNode;
+}) {
+  const { t } = useTranslation("chat");
+  const reading = !!speech && speech.state !== "idle";
+  return (
+    <div className="-ml-2.5 flex flex-wrap items-center">
+      {/* Before the hidden buttons, so that it does not seem to float. */}
+      {!last && versions}
+      {reading && (
+        // Stopping must stay one click away.
+        <IconButton
+          label={t("actions.stop_reading")}
+          icon={
+            speech.state === "loading" ? (
+              <LoaderCircle size={18} aria-hidden className="animate-spin" />
+            ) : (
+              <Square size={16} aria-hidden fill="currentColor" />
+            )
+          }
+          onClick={speech.onToggle}
+        />
+      )}
+      <div className={cn("flex items-center", !last && ON_HOVER)}>
+        <CopyButton text={text} />
+        <IconButton
+          label={t("actions.regenerate")}
+          icon={<RefreshCw size={18} aria-hidden />}
+          disabled={!onRegenerate}
+          onClick={onRegenerate}
+        />
+        {last && versions}
+        <DropdownMenu
+          trigger={
+            <IconButton
+              label={t("actions.more")}
+              icon={<Ellipsis size={18} aria-hidden />}
+              className="data-[state=open]:bg-surface-hover data-[state=open]:text-fg"
+            />
+          }
+          items={[
+            ...(speech && !reading
+              ? [
+                  {
+                    label: speech.enabled ? t("actions.read_aloud") : t("actions.read_aloud_off"),
+                    icon: <Volume2 aria-hidden />,
+                    disabled: !speech.enabled,
+                    onSelect: speech.onToggle,
+                  },
+                ]
+              : []),
+            {
+              label: t("actions.duplicate"),
+              icon: <CopyPlus aria-hidden />,
+              disabled: !onDuplicate,
+              onSelect: () => onDuplicate?.(),
+            },
+          ]}
+          note={<AnswerDetails message={message} />}
+        />
+      </div>
+    </div>
+  );
 }

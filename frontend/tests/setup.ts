@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import i18n, { initI18n } from "../src/i18n/index.ts";
+import { forgetDrafts } from "../src/chat/messageDrafts.ts";
 import { server } from "./server.ts";
 
 // Tests read the interface in French, the reference language (step 33e): the test browser is a
@@ -11,15 +12,17 @@ for (const [name, value] of [["language", "fr-FR"], ["languages", ["fr-FR", "fr"
 }
 initI18n("fr");
 
-// findBy…/waitFor wait up to 3 s (1 s by default): enough when the whole suite runs in
-// parallel on a busy machine. Assertions are unchanged.
-configure({ asyncUtilTimeout: 3000 });
+// findBy…/waitFor wait up to 8 s (1 s by default): the first render of a file is slow when the
+// whole suite runs in parallel on a busy machine (3 s was sometimes too short). Assertions are
+// unchanged.
+configure({ asyncUtilTimeout: 8000 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(async () => {
   cleanup();
   server.resetHandlers();
   window.localStorage.removeItem("llamatch-language");
+  forgetDrafts(); // a message typed in a test is not found again in the next one
   if (i18n.language !== "fr") await i18n.changeLanguage("fr");
 });
 afterAll(() => server.close());

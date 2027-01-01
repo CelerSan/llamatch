@@ -23,7 +23,7 @@ export default function Select({ label, hint, error, id, className, children, ..
           id={fieldId}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? `${fieldId}-message` : undefined}
-          className={cn(fieldClass, "h-10 appearance-none pr-9", className)}
+          className={cn(fieldClass, "h-10 max-md:h-11 appearance-none pr-9", className)}
           {...props}
         >
           {children}

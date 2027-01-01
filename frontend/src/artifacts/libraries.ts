@@ -23,6 +23,7 @@ import reactDomClientUrl from "../../node_modules/react-dom/cjs/react-dom-client
 import lucideUrl from "../../node_modules/lucide-react/dist/cjs/lucide-react.js?url";
 import tailwindUrl from "../../node_modules/@tailwindcss/browser/dist/index.global.js?url";
 import type { ArtifactType } from "../api/artifacts.ts";
+import { dataUrl } from "./dataUrl.ts";
 
 /** The files each type needs, in loading order (none for the others). */
 export const LIBRARY_URLS: Partial<Record<ArtifactType, string[]>> = {
@@ -59,17 +60,14 @@ export function librariesFor(type: ArtifactType): Promise<string[]> {
   );
 }
 
+/** A font file as a data: address. */
+export function readFont(url: string): Promise<string> {
+  return remember(url, async () => dataUrl(await (await fetchOk(url)).arrayBuffer(), "font/woff2"));
+}
+
 /** The interface font as a data: address, or null if it cannot be read (the documents then
  * use the system's font). */
-export function fontData(): Promise<string | null> {
-  return remember(FONT_URL, async () => {
-    const bytes = new Uint8Array(await (await fetchOk(FONT_URL)).arrayBuffer());
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000)
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return `data:font/woff2;base64,${btoa(binary)}`;
-  }).catch(() => null);
-}
+export const fontData = (): Promise<string | null> => readFont(FONT_URL).catch(() => null);
 
 /** Forgets what was read (tests). */
 export function clearLibraries() {

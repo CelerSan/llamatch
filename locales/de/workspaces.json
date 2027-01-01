@@ -1,0 +1,97 @@
+{
+  "switcher": {
+    "label": "Arbeitsbereich: {{name}}",
+    "menu": "Arbeitsbereich wechseln",
+    "settings": "Einstellungen des Arbeitsbereichs",
+    "new": "Neuer Arbeitsbereich"
+  },
+  "new": {
+    "title": "Neuer Arbeitsbereich",
+    "description": "Ein getrennter Bereich mit eigenen Unterhaltungen und Einstellungen.",
+    "create": "Erstellen"
+  },
+  "fields": {
+    "name": "Name",
+    "icon": "Symbol",
+    "instructions": "Gemeinsame Anweisungen",
+    "instructions_hint": "Werden dem Modell in allen Unterhaltungen dieses Arbeitsbereichs gegeben, auch in bereits begonnenen.",
+    "instructions_placeholder": "Zum Beispiel: Antworte immer in Python.",
+    "model": "Standardmodell",
+    "model_hint": "In neuen Unterhaltungen vorausgewählt; du kannst es jederzeit wechseln.",
+    "model_none": "Keines (zuletzt verwendetes Modell)",
+    "model_missing": "{{model}} (nicht verfügbar)",
+    "persona": "Standard-Persona",
+    "persona_hint": "Antwortet in neuen Unterhaltungen mit ihrem eigenen Modell.",
+    "persona_none": "Keine (nur das Modell)"
+  },
+  "icons": {
+    "folder": "Ordner",
+    "user": "Person",
+    "house": "Haus",
+    "briefcase": "Aktentasche",
+    "code": "Code",
+    "wrench": "Werkzeug",
+    "flask-conical": "Labor",
+    "graduation-cap": "Studium",
+    "book-open": "Buch",
+    "pen-line": "Schreiben",
+    "globe": "Welt",
+    "rocket": "Rakete",
+    "heart": "Herz",
+    "music": "Musik",
+    "camera": "Foto",
+    "gamepad-2": "Spiele"
+  },
+  "settings": {
+    "title": "Einstellungen des Arbeitsbereichs",
+    "general": "Allgemein",
+    "general_text": "Name, Symbol und was alle Unterhaltungen darin teilen.",
+    "saved": "Arbeitsbereich gespeichert",
+    "save_failed": "Der Arbeitsbereich wurde nicht gespeichert"
+  },
+  "switches": {
+    "title": "Bereich „Werkzeuge“ zu Beginn",
+    "text": "Der Zustand der Schalter in einer neuen Unterhaltung. Wird sofort gespeichert.",
+    "mcp_scope": "Werkzeuge der MCP-Server, die ein Administrator hinzugefügt hat."
+  },
+  "tool_modes": {
+    "title": "Freigabe der Werkzeuge",
+    "text": "Ersetzt die allgemeine Einstellung nur in diesem Arbeitsbereich. Wird sofort gespeichert.",
+    "general": "Allgemeine Einstellung ({{mode}})"
+  },
+  "move": {
+    "title": "Unterhaltung verschieben",
+    "text": "Wähle den Arbeitsbereich für „{{title}}“.",
+    "done": "Unterhaltung nach „{{name}}“ verschoben",
+    "failed": "Die Unterhaltung konnte nicht verschoben werden"
+  },
+  "delete": {
+    "section": "Diesen Arbeitsbereich löschen",
+    "text": "Seine Unterhaltungen, seine Dokumente und die nur für ihn bestimmten Personas werden mit ihm endgültig gelöscht.",
+    "last": "Das ist dein einziger Arbeitsbereich: Er kann nicht gelöscht werden.",
+    "button": "Arbeitsbereich löschen",
+    "title": "„{{name}}“ löschen?",
+    "confirm": "Alles darin wird endgültig gelöscht:",
+    "confirm_empty": "Er enthält weder Unterhaltungen noch Dokumente noch eigene Personas.",
+    "confirm_unknown": "Sein Inhalt konnte nicht gezählt werden. Alles darin wird endgültig gelöscht: Unterhaltungen, Dokumente und eigene Personas.",
+    "counts": {
+      "conversations_one": "{{count}} Unterhaltung mit allen Nachrichten",
+      "conversations_other": "{{count}} Unterhaltungen mit allen Nachrichten",
+      "documents_one": "{{count}} Dokument",
+      "documents_other": "{{count}} Dokumente",
+      "personas_one": "{{count}} Persona nur für diesen Arbeitsbereich",
+      "personas_other": "{{count}} Personas nur für diesen Arbeitsbereich"
+    },
+    "export_first": "Zuerst exportieren",
+    "type_name": "Gib zur Bestätigung den Namen des Arbeitsbereichs ein: {{name}}",
+    "done": "Arbeitsbereich gelöscht",
+    "failed": "Der Arbeitsbereich konnte nicht gelöscht werden"
+  },
+  "export": {
+    "title": "Diesen Arbeitsbereich exportieren",
+    "text": "Eine ZIP-Datei mit seinen Unterhaltungen, Artefakten, Dokumenten, Personas und Einstellungen, ohne API-Schlüssel. Die Seite „Importieren“ kann sie wieder einlesen.",
+    "button": "Als ZIP exportieren",
+    "done": "Arbeitsbereich exportiert",
+    "failed": "Der Arbeitsbereich konnte nicht exportiert werden"
+  }
+}

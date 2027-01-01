@@ -39,6 +39,19 @@ function unzip(bytes: Uint8Array): Record<string, string> {
 }
 
 describe("artifact export (step 39)", () => {
+  it("writes scripts that can run, for every type drawn in an image", () => {
+    for (const type of ["html", "svg", "mermaid", "chartjs", "vegalite", "react"] as const) {
+      const content = type === "svg" ? "<svg></svg>" : "<p>x</p>";
+      const html = frameDocument(type, content, { capture: "png", compiled: { code: "" } });
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const scripts = [...page.querySelectorAll("script:not([type])")].map((s) => s.textContent ?? "");
+      expect(scripts.some((s) => s.includes("artifact:capture")), type).toBe(true);
+      // Compiled, not run: a mistake in the quotes of these texts is a syntax error.
+      for (const script of scripts) expect(() => new Function(script), type).not.toThrow();
+      expect(html).not.toContain("\u0000");
+    }
+  });
+
   it("offers the formats that make sense for each type", () => {
     expect(exportFormats("chartjs", "{}")).toEqual(["source", "html", "png", "svg"]);
     expect(exportFormats("svg", "<svg/>")).toEqual(["source", "html", "png"]);

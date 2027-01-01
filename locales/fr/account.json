@@ -35,7 +35,15 @@
     "close_others": "Fermer toutes les autres sessions",
     "unknown_browser": "Navigateur inconnu",
     "browser_on": "{{browser}} sur {{system}}",
-    "browser_generic": "Navigateur sur {{system}}"
+    "browser_generic": "Navigateur sur {{system}}",
+    "confirm": {
+      "one_title": "Fermer cette session ?",
+      "one_text": "« {{device}} » sera déconnecté : il faudra s'y reconnecter avec le mot de passe.",
+      "one_yes": "Fermer la session",
+      "others_title": "Fermer toutes les autres sessions ?",
+      "others_text": "Tous tes autres appareils seront déconnectés. Celui-ci reste connecté.",
+      "others_yes": "Fermer les sessions"
+    }
   },
   "language": {
     "title": "Langue",
@@ -44,5 +52,11 @@
     "automatic": "Automatique",
     "description": "La langue des menus, des messages et des réponses du serveur.",
     "save_failed": "La langue n'a pas été enregistrée"
+  },
+  "dictation": {
+    "title": "Dictée vocale",
+    "description": "Le bouton micro de la zone de message écrit ce que tu dis. Tu peux relire avant d'envoyer.",
+    "auto_send": "Envoyer le message dès la fin de la dictée",
+    "save_failed": "Le réglage de la dictée n'a pas été enregistré"
   }
 }

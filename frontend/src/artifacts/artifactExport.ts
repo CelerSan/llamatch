@@ -53,7 +53,7 @@ export function sourceExtension(type: ArtifactType, content: string): string {
 }
 
 /** A file name from a title: no accents, no spaces, nothing a system could refuse. */
-export function fileBase(title: string): string {
+export function fileBase(title: string, fallback = "artefact"): string {
   const base = title
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -62,7 +62,7 @@ export function fileBase(title: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60)
     .replace(/-+$/, "");
-  return base || "artefact";
+  return base || fallback;
 }
 
 /** A table as CSV (comma, quotes where needed, a BOM so that spreadsheets read UTF-8). */
@@ -103,20 +103,26 @@ export async function captureImage(
   content: string,
   format: "png" | "svg",
   labels: FrameLabels,
+  frameWidth = 900,
 ): Promise<{ data: string; width: number; height: number }> {
   const [libraries, font] = await Promise.all([librariesFor(type), fontData()]);
-  const html = frameDocument(type, content, { mode: "light", font, libraries, labels, capture: format });
+  const compiled = type === "react" ? await compileReact(content) : undefined;
+  const html = frameDocument(type, content, { mode: "light", font, libraries, labels, compiled, capture: format });
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   frame.src = FRAME_URL;
-  // Off screen but laid out: a chart takes its size from its box.
+  // Not seen but laid out: a chart takes its size from its box. Behind the page rather than out
+  // of the screen, where browsers stop the animations of a frame.
   Object.assign(frame.style, {
     position: "fixed",
-    left: "-10000px",
+    left: "0",
     top: "0",
-    width: "900px",
+    zIndex: "-1",
+    opacity: "0",
+    pointerEvents: "none",
+    width: `${frameWidth}px`,
     height: "700px",
     border: "0",
   });

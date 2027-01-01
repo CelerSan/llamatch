@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileArchive, FileCode, FileImage, FileText, Globe, MessageSquareCode, Pencil, Sheet, TriangleAlert, X } from "lucide-react";
-import { type KeyboardEvent, lazy, type PointerEvent, Suspense, useState } from "react";
+import { type KeyboardEvent, lazy, type PointerEvent, Suspense, useLayoutEffect, useRef, useState } from "react";
 import {
   artifactDetailKeys,
   artifactKeys,
@@ -21,7 +21,8 @@ import Spinner from "../components/ui/Spinner.tsx";
 import ArtifactCodeView from "./ArtifactCodeView.tsx";
 import ArtifactPreview from "./ArtifactPreview.tsx";
 import type { ArtifactPanelState } from "./artifactPanelContext.ts";
-import { clampWidth, loadWidth, saveWidth } from "./artifactPanelWidth.ts";
+import { useConfirmLeave, useUnsavedChanges } from "../unsaved/unsavedContext.ts";
+import { clampWidth, fitsBeside, loadWidth, saveWidth } from "./artifactPanelWidth.ts";
 import { cn } from "../components/ui/cn.ts";
 import { frameLabels } from "./frameLabels.ts";
 
@@ -41,26 +42,45 @@ const ArtifactEditor = lazy(() => import("./ArtifactEditor.tsx"));
 
 /**
  * The side panel of an artifact (step 35): its preview or its code, any of its versions.
- * Resizable by its left edge (mouse or arrow keys); the whole screen on a phone.
+ * Resizable by its left edge (mouse or arrow keys). It covers the conversation where both do
+ * not fit side by side, and the whole screen on a phone.
  */
 export default function ArtifactPanel({
   shown,
   onVersion,
   onClose,
   onAsk,
+  reserved = 0,
 }: {
   shown: ArtifactPanelState;
   onVersion: (version: number) => void;
   onClose: () => void;
   /** « Demander une modification » (step 38): the message input gets "@art_x". */
   onAsk?: (id: string) => void;
+  /** Width taken by another panel of the page (the tree of the conversation). */
+  reserved?: number;
 }) {
   const { t, i18n } = useTranslation("chat");
   const notify = useToast();
   const queryClient = useQueryClient();
   // Step 38: the text being edited (null: not editing).
   const [draft, setDraft] = useState<string | null>(null);
-  const [width, setWidth] = useState(() => clampWidth(loadWidth(), window.innerWidth));
+  const panelRef = useRef<HTMLElement>(null);
+  const [pageWidth, setPageWidth] = useState(() => window.innerWidth);
+  useLayoutEffect(() => {
+    const page = panelRef.current?.parentElement;
+    if (!page) return;
+    const measure = () => setPageWidth(page.clientWidth || window.innerWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+  const room = pageWidth - reserved;
+  const beside = fitsBeside(room);
+  // The width the user chose; what is shown follows the room there is.
+  const [chosenWidth, setChosenWidth] = useState(loadWidth);
+  const width = clampWidth(chosenWidth, room);
   const [chosenView, setView] = useState<View | null>(null);
   const detail = useQuery({
     queryKey: artifactDetailKeys.version(shown.id, shown.version),
@@ -91,6 +111,24 @@ export default function ArtifactPanel({
     onError: (error: Error) => notify({ title: t("artifact.save_failed"), description: error.message, tone: "error" }),
   });
 
+  const confirmLeave = useConfirmLeave();
+  useUnsavedChanges(draft !== null && artifact !== undefined && draft !== artifact.content, () =>
+    save.mutateAsync(draft ?? "").then(
+      () => true,
+      () => false, // the reason is in the notification
+    ),
+  );
+  const close = () => confirmLeave(onClose);
+  // The message input is under a panel that covers the conversation: it closes first.
+  const ask = () => {
+    if (beside) onAsk?.(shown.id);
+    else
+      confirmLeave(() => {
+        onClose();
+        onAsk?.(shown.id);
+      });
+  };
+
   // Step 39: one download at a time (an image is drawn first, which takes a moment).
   const [exporting, setExporting] = useState(false);
   async function download(format: ExportFormat) {
@@ -111,8 +149,8 @@ export default function ArtifactPanel({
   }
 
   function resizeTo(next: number) {
-    const clamped = clampWidth(next, window.innerWidth);
-    setWidth(clamped);
+    const clamped = clampWidth(next, room);
+    setChosenWidth(clamped);
     saveWidth(clamped);
   }
 
@@ -147,18 +185,22 @@ export default function ArtifactPanel({
   const title = artifact?.title ?? shown.id;
   return (
     <aside
+      ref={panelRef}
       aria-label={t("artifact.panel", { title })}
-      style={{ width }}
+      style={beside ? { width } : undefined}
       // Escape inside the panel closes it (and marks the key as used: the answer goes on).
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
           event.preventDefault();
-          onClose();
+          close();
         }
       }}
-      className="relative flex h-full shrink-0 flex-col border-l border-border bg-surface max-md:fixed max-md:inset-0 max-md:z-40 max-md:w-full!"
+      className={cn(
+        "@container flex h-full flex-col border-l border-border bg-surface max-md:fixed max-md:inset-0 max-md:z-40 max-md:w-full!",
+        beside ? "relative shrink-0" : "absolute inset-0 z-20",
+      )}
     >
-      <div
+      {beside && <div
         role="separator"
         aria-orientation="vertical"
         aria-label={t("artifact.resize")}
@@ -167,9 +209,10 @@ export default function ArtifactPanel({
         onPointerDown={startResize}
         onKeyDown={resizeWithKeys}
         className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize touch-none hover:bg-accent-soft focus-visible:bg-accent-soft max-md:hidden"
-      />
+      />}
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-        <div className="min-w-0 flex-1">
+        {/* In a narrow panel, a phone included: the title and the closing button, then the tools on their own line. */}
+        <div className="min-w-0 flex-1 @max-lg:-order-2 @max-lg:basis-[calc(100%-3.5rem)]">
           <h2 className="truncate text-sm font-medium text-fg">{title}</h2>
           {artifact && (
             <p className="truncate text-xs text-fg-muted">
@@ -183,8 +226,11 @@ export default function ArtifactPanel({
             <select
               value={artifact.version}
               onChange={(event) => {
-                setDraft(null); // an edit belongs to the version it started from
-                onVersion(Number(event.target.value));
+                const version = Number(event.target.value);
+                confirmLeave(() => {
+                  setDraft(null); // an edit belongs to the version it started from
+                  onVersion(version);
+                });
               }}
               className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-fg"
             >
@@ -240,10 +286,16 @@ export default function ArtifactPanel({
             label={t("artifact.ask_change")}
             icon={<MessageSquareCode size={18} aria-hidden />}
             size="sm"
-            onClick={() => onAsk(shown.id)}
+            onClick={ask}
           />
         )}
-        <IconButton label={t("artifact.close")} icon={<X size={18} aria-hidden />} size="sm" onClick={onClose} />
+        <IconButton
+          label={t("artifact.close")}
+          icon={<X size={18} aria-hidden />}
+          size="sm"
+          onClick={close}
+          className="@max-lg:-order-1"
+        />
       </header>
       {artifact?.incomplete && (
         <p className="flex shrink-0 items-start gap-2 bg-warning-soft px-4 py-2 text-sm text-warning">
@@ -305,7 +357,8 @@ export default function ArtifactPanel({
             <ArtifactEditor
               key={`${artifact.id}:${artifact.version}`}
               type={artifact.type}
-              value={artifact.content}
+              // What was typed stays, whatever was shown meanwhile (preview, newer version).
+              value={draft ?? artifact.content}
               label={t("artifact.editor", { title: artifact.title })}
               onChange={setDraft}
             />

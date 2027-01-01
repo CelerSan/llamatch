@@ -4,7 +4,7 @@ import axe from "axe-core";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Conversation, ConversationTree, Message, TreeNode } from "../src/api/conversations.ts";
-import { renderAppAt } from "./render.tsx";
+import { HEADER_MENU, renderAppAt } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00Z";
@@ -103,7 +103,8 @@ function backend() {
 }
 
 async function openTree(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Afficher l'arbre" }));
+  await user.click(await screen.findByRole("button", { name: HEADER_MENU }));
+  await user.click(await screen.findByRole("menuitem", { name: "Voir l'arbre" }));
   const panel = await screen.findByRole("complementary", { name: "Arbre de la conversation" });
   await within(panel).findByRole("button", { name: "Question : un" });
   return panel;
@@ -115,7 +116,9 @@ describe("conversation tree", () => {
     backend();
     renderAppAt("/c/7");
     const panel = await openTree(user);
-    expect(screen.getByRole("button", { name: "Masquer l'arbre" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: HEADER_MENU }));
+    expect(await screen.findByRole("menuitem", { name: "Masquer l'arbre" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
 
     // The fork at "deux" / "DEUX".
     const branches = within(panel).getByRole("list", { name: "Branches" });
@@ -164,12 +167,13 @@ describe("conversation tree", () => {
     expect(await screen.findByText("Copie créée")).toBeInTheDocument();
   });
 
-  it("duplicating also works from the buttons under an answer", async () => {
+  it("duplicating also works from the menu of an answer", async () => {
     const user = userEvent.setup();
     const state = backend();
     renderAppAt("/c/7");
     const answer = (await screen.findByText("Écho : DEUX")).closest("article") as HTMLElement;
-    await user.click(within(answer).getByRole("button", { name: "Dupliquer à partir d'ici" }));
+    await user.click(within(answer).getByRole("button", { name: "Plus d'actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Dupliquer à partir d'ici" }));
     expect(state.duplicated).toEqual([{ message_id: 8 }]);
   });
 

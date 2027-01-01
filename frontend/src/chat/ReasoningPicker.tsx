@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Brain, Check } from "lucide-react";
+import { Check, ChevronDown, Lightbulb } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { cn } from "../components/ui/cn.ts";
-import { popoverClass } from "../components/ui/popoverStyles.ts";
-import ComposerPill from "./ComposerPill.tsx";
+import { menuItemClass, popoverClass } from "../components/ui/popoverStyles.ts";
 
 export type ReasoningLevel = "auto" | "off" | "low" | "medium" | "high";
 
@@ -16,8 +15,8 @@ const LEVELS: { value: ReasoningLevel }[] = [
   { value: "high" },
 ];
 
-/** Reasoning level of the composer (step 32d), kept per conversation. « auto »: the model's
- * own settings. The effect depends on the model (some only know « on / off »). */
+/** Reasoning level of the composer (step 32d), kept per conversation; the button always says
+ * the current one. « auto »: the model's own settings. The effect depends on the model (some only know « on / off »). */
 export default function ReasoningPicker({
   level,
   onChange,
@@ -30,17 +29,23 @@ export default function ReasoningPicker({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <ComposerPill
-          aria-label={t("reasoning.level")}
-          icon={<Brain aria-hidden />}
-          label={t(`reasoning.short.${current.value}`)}
-          active={level !== "auto"}
-        />
+        <button
+          type="button"
+          className="inline-flex h-10 min-w-0 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm text-fg transition-colors hover:bg-surface-hover data-[state=open]:bg-surface-hover max-md:h-11"
+        >
+          <Lightbulb size={18} aria-hidden className={cn("shrink-0", level === "auto" ? "text-fg-muted" : "text-accent")} />
+          <span>
+            {/* Where the input is narrow only the level is shown; screen readers always get both. */}
+            <span className="@max-md:sr-only">{t("reasoning.button")}</span>{" "}
+            {t(`reasoning.short.${current.value}`)}
+          </span>
+          <ChevronDown size={14} aria-hidden className="shrink-0 text-fg-muted" />
+        </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           side="top"
-          align="start"
+          align="end"
           sideOffset={8}
           collisionPadding={12}
           className={cn(popoverClass, "w-72 max-w-[calc(100vw-2rem)] p-1.5")}
@@ -56,10 +61,7 @@ export default function ReasoningPicker({
               <DropdownMenu.RadioItem
                 key={l.value}
                 value={l.value}
-                className={cn(
-                  "flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg outline-none select-none",
-                  "data-[highlighted]:bg-surface-hover",
-                )}
+                className={cn(menuItemClass, "text-fg")}
               >
                 <span className="flex-1">{t(`reasoning.levels.${l.value}`)}</span>
                 <DropdownMenu.ItemIndicator>
@@ -68,7 +70,7 @@ export default function ReasoningPicker({
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Separator className="mx-2.5 my-1.5 h-px bg-border" />
           <p className="px-2.5 py-1 text-xs text-fg-muted">
             {t("reasoning.depends")}
           </p>

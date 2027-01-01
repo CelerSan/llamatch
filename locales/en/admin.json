@@ -1,9 +1,16 @@
 {
   "title": "Administration",
+  "sections": {
+    "users": "Users",
+    "models": "Models",
+    "tools": "Tools",
+    "system": "System"
+  },
   "tabs": {
     "users": "Users",
     "providers": "Providers",
     "models": "Models",
+    "embeddings": "Embeddings",
     "tools": "Tools",
     "mcp": "MCP",
     "settings": "Registration",
@@ -25,6 +32,7 @@
   "audit": {
     "deleted_account": "(deleted account)",
     "none": "No action recorded.",
+    "read_failed": "The journal could not be read.",
     "line": "{{actor}} {{action}}{{target}}{{details}}",
     "actions": {
       "user_created": "created the account",
@@ -42,7 +50,12 @@
       "provider_created": "added the provider",
       "provider_updated": "changed the provider",
       "provider_deleted": "deleted the provider",
-      "model_access_changed": "changed the access to the model"
+      "model_access_changed": "changed the access to the model",
+      "embeddings_model_downloaded": "downloaded the embedding model",
+      "embeddings_model_removed": "removed the embedding model",
+      "embeddings_server_added": "added the embeddings server",
+      "embeddings_server_changed": "changed the embeddings server",
+      "embeddings_server_removed": "removed the embeddings server"
     }
   },
   "users": {
@@ -65,8 +78,6 @@
     "deactivate": "Deactivate",
     "reactivate": "Reactivate",
     "reset_password": "Reset the password",
-    "delete_confirm": "Delete {{username}} and all their data?",
-    "delete_yes": "Yes, delete",
     "search": "Search",
     "search_placeholder": "Username, name or email",
     "columns": {
@@ -75,7 +86,29 @@
       "state": "State",
       "actions": "Actions"
     },
-    "none": "No account found."
+    "none": "No account found.",
+    "confirm": {
+      "make_admin_title": "Give {{username}} administrator rights?",
+      "make_admin_text": "This account will be able to manage all accounts, models, API keys and Llamatch settings.",
+      "make_admin_yes": "Make administrator",
+      "demote_title": "Remove administrator rights from {{username}}?",
+      "demote_text": "This account becomes a regular user again: it keeps its conversations but can no longer open the administration.",
+      "demote_yes": "Remove the rights",
+      "suspend_title": "Put {{username}} back on hold?",
+      "suspend_text": "This account can no longer use Llamatch until an administrator approves it. Its data is kept.",
+      "suspend_yes": "Put on hold",
+      "deactivate_title": "Deactivate the account of {{username}}?",
+      "deactivate_text": "It is logged out of all its devices and can no longer log in. Its data is kept and you can reactivate it.",
+      "deactivate_yes": "Deactivate",
+      "reset_title": "Reset the password of {{username}}?",
+      "reset_text": "The current password stops working and the account is logged out of all its devices. A temporary password is shown only once: you have to pass it on.",
+      "reset_yes": "Reset",
+      "delete_title": "Delete the account of {{username}}?",
+      "delete_text": "All its data is erased: conversations, workspaces, documents, personas. This cannot be undone.",
+      "delete_yes": "Yes, delete"
+    },
+    "actions_of": "Actions for {{username}}",
+    "list": "Accounts"
   },
   "tools": {
     "modes": {
@@ -157,7 +190,7 @@
     "state_local": "local",
     "state_api": "API",
     "title": "Transcription of audio files",
-    "description": "A recording attached to a message is transcribed into text. Each model can choose otherwise (Models).",
+    "description": "A recording attached to a message, or dictated with the microphone, is turned into text. Each model can choose otherwise for attached files (Models).",
     "engine": "Transcription engine",
     "engine_local": "Local (Whisper, on this machine)",
     "engine_local_missing": "Local (no Whisper model included)",
@@ -239,7 +272,7 @@
     "change_refused": "Change refused",
     "deleted": "Server “{{name}}” deleted",
     "state": {
-      "stdio": "Local (stdio): available at step 59",
+      "stdio": "Local (stdio): not supported",
       "disabled": "off",
       "error": "error",
       "detected": "detected: {{transport}} on {{path}}",
@@ -261,11 +294,11 @@
     "import_added": "added: {{names}}",
     "import_none": "none added",
     "import_skipped": "already there: {{names}}",
-    "import_stdio": "local (stdio, step 59): {{names}}",
+    "import_stdio": "local (stdio, not supported): {{names}}",
     "import_done": "Import done",
     "import_form": "Import a configuration",
     "import_label": "“mcpServers” configuration (JSON, Claude Desktop format)",
-    "import_hint": "“url” servers are usable right away; “command” servers (local) are saved for step 59.",
+    "import_hint": "“url” servers are usable right away; “command” servers (local) are kept in the list, but are not supported.",
     "import": "Import",
     "title": "MCP servers",
     "intro": "Their tools are offered to the models when the <strong>“MCP tools”</strong> switch is on in the conversation. Their answers are treated as data; users see neither the addresses nor the headers.",
@@ -372,7 +405,9 @@
     "state_disabled": "Off",
     "state_enabled": "On",
     "deleted": "“{{name}}” deleted",
-    "get_key_link": "· Get a key"
+    "get_key_link": "· Get a key",
+    "remove_key_title": "Delete the key of “{{name}}”?",
+    "remove_key_text": "Llamatch cannot show it to you first: if you no longer have it, you will need to create a new one. Models that need it will stop answering."
   },
   "models": {
     "fields": {
@@ -403,14 +438,14 @@
       "no": "announced: no"
     },
     "media_history": {
-      "default": "General setting (Administration > Audio and video)",
+      "default": "General setting (Administration > System > Audio and video)",
       "last": "Only the last message with media",
       "all": "All messages"
     },
     "transcription": {
-      "default": "General setting (Administration > Audio and video)",
+      "default": "General setting (Administration > System > Audio and video)",
       "local": "Local (Whisper included in Llamatch)",
-      "api": "API (server set in Administration > Audio and video)",
+      "api": "API (server set in Administration > System > Audio and video)",
       "off": "Off"
     },
     "invalid_number": "Invalid number.",
@@ -474,10 +509,10 @@
     "change_refused": "Change refused",
     "close": "Close the card",
     "missing": {
-      "default": "This model is no longer listed by its server, but it is used for new conversations. Choose another one, or add it by hand in Administration > Providers if it still exists.",
-      "title": "This model is no longer listed by its server, but it is used to write titles. Choose another one, or add it by hand in Administration > Providers if it still exists.",
-      "both": "This model is no longer listed by its server, but it is used for new conversations and to write titles. Choose another one, or add it by hand in Administration > Providers if it still exists.",
-      "unused": "This model is no longer listed by its server. Add it by hand in Administration > Providers if it still exists."
+      "default": "This model is no longer listed by its server, but it is used for new conversations. Choose another one, or add it by hand in Administration > Models > Providers if it still exists.",
+      "title": "This model is no longer listed by its server, but it is used to write titles. Choose another one, or add it by hand in Administration > Models > Providers if it still exists.",
+      "both": "This model is no longer listed by its server, but it is used for new conversations and to write titles. Choose another one, or add it by hand in Administration > Models > Providers if it still exists.",
+      "unused": "This model is no longer listed by its server. Add it by hand in Administration > Models > Providers if it still exists."
     },
     "usage": "Use",
     "offered_to": "Offered in the chat to",
@@ -489,6 +524,51 @@
     "titles_note": "Without a model chosen for titles, each title is written by the model of its conversation.",
     "defaults": "Default settings",
     "defaults_title": "Default settings (for everyone)",
-    "defaults_note": "Empty: the server's values. Everyone can then choose their temperature and system prompt (icon next to the model choice)."
+    "defaults_note": "Empty: the server's values. Everyone can then choose their temperature and system prompt (model menu > Customize).",
+    "reset_title": "Erase the settings of “{{model}}”?",
+    "reset_text": "The temperature, system prompt, tools, context and other default settings of this model are erased, for everyone. This is immediate.",
+    "reset_yes": "Erase the settings"
+  },
+  "embeddings": {
+    "models": "Models on this machine",
+    "models_text": "They are used to find documents by meaning. A click downloads the model from Hugging Face; afterwards everything happens here, without the internet. Each workspace chooses its own in its settings.",
+    "cannot_run": "This image was built without a local engine (EMBEDDING_MODEL=none): use a server, or rebuild the image.",
+    "included": "Included",
+    "installed": "Installed",
+    "languages_multi": "multilingual",
+    "languages_en": "English only",
+    "download": "Download",
+    "download_named": "Download “{{name}}”",
+    "downloading": "Downloading “{{name}}”",
+    "stop": "Stop ({{percent}}%)",
+    "remove_named": "Delete “{{name}}”",
+    "remove_title": "Delete “{{name}}”?",
+    "edit_named": "Edit “{{name}}”",
+    "used_one": "Used by {{count}} workspace",
+    "used_other": "Used by {{count}} workspaces",
+    "servers": "Embeddings servers",
+    "servers_text": "Another program or an online service computes the embeddings (OpenAI-compatible address, /v1/embeddings). The text of the documents is sent to it.",
+    "add_server": "Add a server",
+    "server_help": "Llamatch tries it before saving it.",
+    "server_name": "Name",
+    "address": "Address",
+    "model": "Embedding model",
+    "model_hint": "Its exact name on the server, for example bge-m3.",
+    "model_fixed": "For another model, add another server.",
+    "key": "API key",
+    "remove_key": "Remove the saved key",
+    "test_and_save": "Test and save",
+    "server_saved": "Server saved",
+    "about": {
+      "multilingual-e5-small": "Light and fast, good in many languages",
+      "multilingual-e5-base": "Larger than e5-small, slower",
+      "multilingual-e5-large": "The largest e5, slow on a processor",
+      "bge-m3": "Widely used, precise, slow on a processor",
+      "paraphrase-multilingual-MiniLM-L12-v2": "Fast, for short texts",
+      "snowflake-arctic-embed-l-v2_0": "Precise, slow on a processor",
+      "all-MiniLM-L6-v2": "The lightest and fastest",
+      "bge-small-en-v1_5": "Light and precise",
+      "nomic-embed-text-v1_5": "Widely used, for long texts"
+    }
   }
 }

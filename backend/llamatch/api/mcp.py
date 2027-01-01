@@ -43,7 +43,7 @@ class McpToolView(BaseModel):
 class McpServerView(BaseModel):
     id: int
     name: str
-    kind: str  # "http" | "stdio" (stdio: usable at step 59)
+    kind: str  # "http" | "stdio" (stdio: kept, not supported)
     transport: str
     url: str | None
     command: str | None
@@ -286,7 +286,7 @@ class ImportIn(BaseModel):
 class ImportResult(BaseModel):
     created: list[str]
     skipped: list[str]  # a server with that name already exists
-    stdio: list[str]  # kept, usable at step 59
+    stdio: list[str]  # kept, not supported
 
 
 @admin_router.post("/import")

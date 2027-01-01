@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { renderAppAt } from "./render.tsx";
@@ -88,10 +89,11 @@ describe("user menu", () => {
     );
     renderAppAt("/");
     const menuButton = await screen.findByRole("button", { name: /Camille/ });
-    fireEvent.click(menuButton);
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: "Mon compte" })).toBeInTheDocument();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Se déconnecter" }));
+    const user = userEvent.setup();
+    await user.click(menuButton);
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: "Paramètres" })).toHaveAttribute("href", "/account");
+    await user.click(within(menu).getByRole("menuitem", { name: "Se déconnecter" }));
 
     expect(await screen.findByRole("heading", { name: "Connexion à Llamatch" })).toBeVisible();
     expect(loggedOutCalled).toBe(true);
@@ -111,6 +113,9 @@ describe("account page", () => {
     expect(await screen.findByText("Chrome (autre appareil)")).toBeInTheDocument();
     expect(screen.getByText("Cette session")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    const question = await screen.findByRole("dialog", { name: "Fermer cette session ?" });
+    expect(closed).toBeNull();
+    fireEvent.click(within(question).getByRole("button", { name: "Fermer la session" }));
     await waitFor(() => expect(closed).toBe("2"));
   });
 
@@ -139,6 +144,9 @@ describe("account page", () => {
     ]);
     expect(within(rows[0]).getByText("Cette session")).toBeInTheDocument();
     fireEvent.click(within(list).getByRole("button", { name: "Fermer toutes les autres sessions" }));
+    const question = await screen.findByRole("dialog", { name: "Fermer toutes les autres sessions ?" });
+    expect(closed).toEqual([]);
+    fireEvent.click(within(question).getByRole("button", { name: "Fermer les sessions" }));
     await waitFor(() => expect(closed).toEqual(["2", "3"]));
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
     expect(within(list).queryByRole("button", { name: "Fermer toutes les autres sessions" })).not.toBeInTheDocument();

@@ -6,7 +6,7 @@ async def test_health_returns_ok(client):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["version"] == __version__ == "0.9.0"
+    assert body["version"] == __version__ == "1.0.0"
 
 
 async def test_health_reports_database_ok(client):

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
+from llamatch.attachments import copy_to
 from llamatch.models import Attachment, Conversation, Message
 
 
@@ -123,12 +124,15 @@ def duplicate_path(db: Session, conversation: Conversation, message_id: int) -> 
     source = path_to(db, conversation, message_id)
     copy = Conversation(
         user_id=conversation.user_id,
+        workspace_id=conversation.workspace_id,
         title=excerpt(f"{conversation.title} (copie)", 200),
         last_provider_id=conversation.last_provider_id,
         last_model=conversation.last_model,
+        persona_id=conversation.persona_id,
         artifacts_enabled=conversation.artifacts_enabled,
         visuals_enabled=conversation.visuals_enabled,
         cards_enabled=conversation.cards_enabled,
+        documents_enabled=conversation.documents_enabled,
         autofix_enabled=conversation.autofix_enabled,
     )
     db.add(copy)
@@ -154,17 +158,7 @@ def duplicate_path(db: Session, conversation: Conversation, message_id: int) -> 
         db.add(message)
         db.flush()
         for image in db.exec(select(Attachment).where(Attachment.message_id == original.id)):
-            # Same file, a second attachment: it stays while one of them exists.
-            db.add(
-                Attachment(
-                    user_id=image.user_id,
-                    message_id=message.id,
-                    filename=image.filename,
-                    mime_type=image.mime_type,
-                    size=image.size,
-                    storage_name=image.storage_name,
-                )
-            )
+            db.add(copy_to(image, message.id))
         parent_id = message.id
     copy.current_leaf_id = parent_id
     db.add(copy)

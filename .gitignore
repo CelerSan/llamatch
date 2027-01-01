@@ -70,9 +70,11 @@ test-results/
 playwright-report/
 
 # Private project documents of the developer (kept on their machine, not published):
-# every Markdown file except the READMEs, and the docs/ folder.
-docs/
+# the Markdown files and the docs/ folder.
+docs/*
 *.md
+# … except the changelog and the READMEs.
+!CHANGELOG.md
 !README.md
 !README.*.md
 !backend/tests/fixtures/*.md

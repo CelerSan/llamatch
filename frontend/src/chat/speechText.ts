@@ -14,6 +14,7 @@ export function cleanForSpeech(markdown: string): string {
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "") // images
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") // links: keep their text
     .replace(/https?:\/\/\S+/g, "") // bare addresses
+    .replace(/[ \t]?\[\d+(?:\s*,\s*\d+)*\]/g, "") // numbers of the sources (step 48)
     .replace(/`([^`\n]+)`/g, "$1"); // inline code: keep the word
   const lines = text.split("\n").map((line) => {
     let l = line.trim();

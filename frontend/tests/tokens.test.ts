@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { chartColors, type FrameMode } from "../src/artifacts/frameTheme.ts";
 
 /** Design tokens: WCAG AA contrast of every text/background pair, in both themes. */
 
@@ -88,5 +89,24 @@ describe("token sets", () => {
 
   it("the system dark theme is the same as the explicit dark theme", () => {
     expect(systemDark).toEqual(themes.dark);
+  });
+
+  // Two places cannot read the CSS variables: the artifacts' isolated frames and index.html.
+  it.each(["light", "dark"] as FrameMode[])("the artifacts use the same colours (%s)", (mode) => {
+    const tokens = themes[mode];
+    expect(chartColors(mode)).toMatchObject({
+      bg: tokens.surface,
+      surface: tokens["surface-muted"],
+      fg: tokens.fg,
+      muted: tokens["fg-muted"],
+      border: tokens.border,
+      danger: tokens.danger,
+    });
+  });
+
+  it("the browser's bar has the colour of the page", () => {
+    const html = readFileSync(join(__dirname, "../index.html"), "utf8");
+    const bars = [...html.matchAll(/name="theme-color" content="(#\w{6})"/g)].map((m) => m[1]);
+    expect(bars).toEqual([themes.light.bg, themes.dark.bg]);
   });
 });

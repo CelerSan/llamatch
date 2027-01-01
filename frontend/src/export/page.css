@@ -1,0 +1,224 @@
+/* The page of an exported conversation (conversationPage.tsx), on screen and printed. Used with
+ * tokens.css and markdown.css, outside the application: no Tailwind here. */
+
+:root {
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--ll-surface);
+  color: var(--ll-fg);
+  font-family: var(--ll-font-sans);
+  line-height: 1.6;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+header {
+  border-bottom: 1px solid var(--ll-border);
+  padding-bottom: 1rem;
+}
+header h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+header p,
+.author,
+figcaption,
+.sources,
+.note {
+  color: var(--ll-fg-muted);
+  font-size: var(--text-sm);
+}
+
+.question,
+.answer {
+  margin-top: 2rem;
+}
+.question {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble {
+  max-width: 85%;
+  padding: 0.5rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--ll-surface-muted);
+}
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.files img {
+  max-width: 20rem;
+  max-height: 20rem;
+  border-radius: var(--radius-md);
+}
+.file {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ll-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.answer > * + *,
+.round > * + * {
+  margin-top: 1rem;
+}
+.author {
+  font-weight: 600;
+}
+
+details {
+  border-left: 3px solid var(--ll-border);
+  padding-left: 0.75rem;
+  color: var(--ll-fg-muted);
+  font-size: var(--text-sm);
+}
+summary {
+  cursor: pointer;
+}
+details pre {
+  margin-top: 0.5rem;
+}
+
+pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.code {
+  border: 1px solid var(--ll-border);
+  border-radius: var(--radius-md);
+  background: var(--ll-surface-muted);
+  overflow: hidden;
+}
+.code figcaption {
+  border-bottom: 1px solid var(--ll-border);
+  padding: 0.375rem 0.75rem;
+}
+.code pre {
+  padding: 0.875rem 1rem;
+}
+
+.picture {
+  text-align: center;
+}
+.picture img,
+.markdown img {
+  max-width: 100%;
+  height: auto;
+}
+.card,
+.document {
+  border: 1px solid var(--ll-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+.card {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.document-title {
+  margin-bottom: 0.75rem;
+  color: var(--ll-fg-muted);
+  font-size: var(--text-sm);
+}
+
+.markdown .citation {
+  font-size: 0.75em;
+  vertical-align: super;
+  text-decoration: none;
+}
+.sources ul {
+  list-style: none;
+}
+.sources a {
+  color: var(--ll-accent);
+}
+
+/* On paper (or « Enregistrer en PDF »): nothing cut on the right, nothing that scrolls. */
+@page {
+  margin: 16mm 15mm;
+}
+@media print {
+  html {
+    font-size: 11pt;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  pre,
+  pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+  .code,
+  .markdown .table-wrapper,
+  .markdown .katex-display {
+    overflow: visible;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  .author,
+  figcaption {
+    break-after: avoid;
+  }
+  .picture,
+  .bubble,
+  .card,
+  tr,
+  .katex-display {
+    break-inside: avoid;
+  }
+  .picture img {
+    max-height: 230mm;
+  }
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+  /* What is folded stays folded on screen, and is left out of the paper. */
+  details:not([open]) {
+    display: none;
+  }
+}

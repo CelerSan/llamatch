@@ -364,7 +364,7 @@ export default function DesignPage() {
 
       <Section title="Formes et espaces">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl"] as const).map((radius) => (
+          {(["rounded-sm", "rounded-md", "rounded-xl", "rounded-2xl"] as const).map((radius) => (
             <div key={radius} className={`border border-border bg-surface p-4 ${radius}`}>
               <code className="text-xs text-fg-muted">{radius}</code>
             </div>
@@ -385,7 +385,7 @@ export default function DesignPage() {
           </div>
         </div>
         <div className="max-w-reading rounded-lg border border-dashed border-border-strong p-3 text-center text-sm text-fg-muted">
-          Colonne de lecture : max-w-reading (720 px)
+          Colonne de lecture : max-w-reading (760 px)
         </div>
       </Section>
 

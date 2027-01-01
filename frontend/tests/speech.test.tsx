@@ -141,6 +141,12 @@ async function answerActions() {
   return within(answer);
 }
 
+/** The entry of the "…" menu of the answer. */
+async function readEntry(user: ReturnType<typeof userEvent.setup>, name = "Lire à voix haute") {
+  await user.click((await answerActions()).getByRole("button", { name: "Plus d'actions" }));
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("reading an answer aloud", () => {
   beforeEach(() => {
     FakeAudio.played = [];
@@ -155,7 +161,7 @@ describe("reading an answer aloud", () => {
     const spoken = backend();
     renderAppAt("/c/7");
     const a = await answerActions();
-    await user.click(await a.findByRole("button", { name: "Lire à voix haute" }));
+    await user.click(await readEntry(user));
     expect(await a.findByRole("button", { name: "Arrêter la lecture" })).toBeEnabled();
     await waitFor(() => expect(FakeAudio.played).toHaveLength(1));
     expect(spoken[0]).toContain("Voici le point important");
@@ -163,7 +169,8 @@ describe("reading an answer aloud", () => {
 
     await user.click(a.getByRole("button", { name: "Arrêter la lecture" }));
     expect(FakeAudio.played[0].paused).toBe(true);
-    expect(await a.findByRole("button", { name: "Lire à voix haute" })).toBeEnabled();
+    await waitFor(() => expect(a.queryByRole("button", { name: "Arrêter la lecture" })).not.toBeInTheDocument());
+    expect(await readEntry(user)).not.toHaveAttribute("aria-disabled");
   });
 
   it("plays every part in turn, then comes back to rest", async () => {
@@ -172,12 +179,13 @@ describe("reading an answer aloud", () => {
     const spoken = backend({ content: sentences.join(" ") });
     renderAppAt("/c/7");
     const a = await answerActions();
-    await user.click(await a.findByRole("button", { name: "Lire à voix haute" }));
+    await user.click(await readEntry(user));
     for (let n = 1; n <= 2; n += 1) {
       await waitFor(() => expect(FakeAudio.played).toHaveLength(n));
       FakeAudio.played[n - 1].end();
     }
-    expect(await a.findByRole("button", { name: "Lire à voix haute" })).toBeEnabled();
+    await waitFor(() => expect(a.queryByRole("button", { name: "Arrêter la lecture" })).not.toBeInTheDocument());
+    expect(await readEntry(user)).not.toHaveAttribute("aria-disabled");
     expect(spoken).toHaveLength(2);
     expect(spoken.join(" ")).toBe(sentences.join(" "));
   });
@@ -187,17 +195,18 @@ describe("reading an answer aloud", () => {
     backend({ content: "Panne de voix." });
     renderAppAt("/c/7");
     const a = await answerActions();
-    await user.click(await a.findByRole("button", { name: "Lire à voix haute" }));
+    await user.click(await readEntry(user));
     expect(await screen.findByText("La lecture à voix haute a échoué")).toBeInTheDocument();
     expect(screen.getByText("La lecture a échoué : Voix inconnue.")).toBeInTheDocument();
-    expect(await a.findByRole("button", { name: "Lire à voix haute" })).toBeEnabled();
+    await waitFor(() => expect(a.queryByRole("button", { name: "Arrêter la lecture" })).not.toBeInTheDocument());
+    expect(await readEntry(user)).not.toHaveAttribute("aria-disabled");
   });
 
   it("is shown disabled while no speech server is set", async () => {
+    const user = userEvent.setup();
     backend({ enabled: false });
     renderAppAt("/c/7");
-    const a = await answerActions();
-    expect(await a.findByRole("button", { name: "Lire à voix haute (non configurée)" })).toBeDisabled();
+    expect(await readEntry(user, "Lire à voix haute (non configurée)")).toHaveAttribute("aria-disabled", "true");
   });
 });
 

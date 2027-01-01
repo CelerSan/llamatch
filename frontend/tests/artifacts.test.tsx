@@ -8,7 +8,7 @@ import {
   withoutReferences,
 } from "../src/api/artifacts.ts";
 import type { Conversation, Message } from "../src/api/conversations.ts";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, PLUS } from "./render.tsx";
 import { server } from "./server.ts";
 
 const NOW = "2026-12-08T10:00:00Z";
@@ -232,7 +232,7 @@ describe("« Artefacts » switch (step 34)", () => {
     );
     renderAppAt("/c/7");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Artefacts" });
     await waitFor(() => expect(toggle).not.toBeChecked());
     await user.click(toggle);
@@ -256,7 +256,7 @@ describe("« Artefacts » switch (step 34)", () => {
     );
     renderAppAt("/");
     await screen.findByRole("button", { name: /^Modèle : / });
-    await user.click(await screen.findByRole("button", { name: "Outils" }));
+    await user.click(await screen.findByRole("button", { name: PLUS }));
     const toggle = await screen.findByRole("switch", { name: "Artefacts" });
     expect(toggle).toBeChecked();
     await user.click(toggle);

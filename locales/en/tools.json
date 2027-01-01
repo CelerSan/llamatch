@@ -1,0 +1,10 @@
+{
+  "allowed": "Offered tools",
+  "all": "All tools",
+  "only": "Only the ones I check",
+  "only_hint": "A tool added later is not offered until you check it.",
+  "only_none": "No tool checked: the model answers without tools.",
+  "details": "Permission of each tool",
+  "mode_of": "Approval of {{tool}}",
+  "none": "No tool available."
+}

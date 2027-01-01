@@ -2,7 +2,6 @@ import i18n from "../i18n/index.ts";
 
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SlidersHorizontal } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Link } from "react-router";
 import type { AvailableModel } from "../api/chat.ts";
@@ -14,12 +13,11 @@ import {
 } from "../api/modelSettings.ts";
 import { useAuth } from "../auth/AuthContext.ts";
 import Button from "../components/ui/Button.tsx";
+import Dialog from "../components/ui/Dialog.tsx";
 import TextArea from "../components/ui/TextArea.tsx";
 import TextField from "../components/ui/TextField.tsx";
 import { useToast } from "../components/ui/toastContext.ts";
 import { modelKey } from "./modelChoice.ts";
-import ComposerPanel from "./ComposerPanel.tsx";
-import ComposerPill from "./ComposerPill.tsx";
 import { useModelSettings } from "./useModelSettings.ts";
 
 function defaultHint(value: number | string | null, unit = "") {
@@ -53,7 +51,7 @@ function SettingsForm({ formId, model, settings, onDone, onPending }: {
       saveMySettings(model.provider_id, model.model_id, {
         temperature: parsed,
         system_prompt: prompt.trim() || null,
-        // The tools are chosen from the « Outils » pill: kept as they are.
+        // The tools are chosen from the menu « + »: kept as they are.
         excluded_tools: settings.mine.excluded_tools ?? [],
       }),
     onSuccess: (saved) => {
@@ -105,41 +103,35 @@ function SettingsForm({ formId, model, settings, onDone, onPending }: {
   );
 }
 
-/** « Réglages » pill of the composer: the user's own temperature and system prompt for this
+/** « Personnaliser » in the model menu: the user's own temperature and system prompt for this
  * model (administrators also reach the defaults for everyone from here). */
-export default function ModelSettingsButton({ model }: { model: AvailableModel | null }) {
+export default function ModelSettingsDialog({
+  model,
+  onClose,
+}: {
+  model: AvailableModel;
+  onClose: () => void;
+}) {
   const { t } = useTranslation(["chat", "common"]);
-  const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const formId = useId();
   const settings = useModelSettings(model);
-  if (!model) return null;
-  const custom =
-    settings.data?.mine.temperature != null || !!settings.data?.mine.system_prompt;
   return (
-    <ComposerPanel
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
       title={t("settings.title", { model: model.model_id })}
       description={t("settings.description")}
-      open={open}
-      onOpenChange={setOpen}
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       footer={
-        <div className="flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+        <>
+          <Button variant="secondary" onClick={onClose}>
             {t("common:actions.cancel")}
           </Button>
-          <Button size="sm" type="submit" form={formId} loading={saving} disabled={!settings.data}>
+          <Button type="submit" form={formId} loading={saving} disabled={!settings.data}>
             {t("common:actions.save")}
           </Button>
-        </div>
-      }
-      trigger={
-        <ComposerPill
-          aria-label={t("settings.button")}
-          icon={<SlidersHorizontal aria-hidden />}
-          label={t("settings.short")}
-          active={custom}
-          dot={custom}
-        />
+        </>
       }
     >
       {settings.isPending && <p className="text-sm text-fg-muted">{t("common:loading")}</p>}
@@ -150,14 +142,13 @@ export default function ModelSettingsButton({ model }: { model: AvailableModel |
       )}
       {settings.data && (
         <SettingsForm
-          key={modelKey(model)}
           formId={formId}
           onPending={setSaving}
           model={model}
           settings={settings.data}
-          onDone={() => setOpen(false)}
+          onDone={onClose}
         />
       )}
-    </ComposerPanel>
+    </Dialog>
   );
 }

@@ -1,60 +1,73 @@
+import {
+  Ellipsis,
+  Keyboard,
+  LogOut,
+  Palette,
+  Settings,
+  Shield,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
-import { Link } from "react-router";
 import { useAuth } from "../auth/AuthContext.ts";
+import DropdownMenu from "../components/ui/DropdownMenu.tsx";
+import IconButton from "../components/ui/IconButton.tsx";
 
-export default function UserMenu() {
-  const { t } = useTranslation();
+/** Bottom of the sidebar: who is logged in, and the menu of everything that is not a
+ * conversation (settings, administration…). `compact`: only the
+ * picture (folded sidebar). */
+export default function UserMenu({
+  compact = false,
+  onShortcuts,
+}: {
+  compact?: boolean;
+  onShortcuts: () => void;
+}) {
+  const { t } = useTranslation(["layout", "common"]);
   const { user, logout } = useAuth();
-  const [open, setOpen] = useState(false);
   if (!user) return null;
 
+  const admin = user.role === "admin";
+  const picture = (
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-strong"
+    >
+      {user.display_name.slice(0, 1).toUpperCase()}
+    </span>
+  );
   return (
-    <div className="relative">
-      {open && (
-        <div
-          role="menu"
-          className="absolute bottom-full left-0 mb-2 w-full overflow-hidden rounded-xl bg-surface py-1 text-sm shadow-pop ring-1 ring-border"
-        >
-          <Link
-            role="menuitem"
-            to="/account"
-            onClick={() => setOpen(false)}
-            className="block px-4 py-2 hover:bg-surface-hover"
-          >
-            {t("layout:nav.account")}
-          </Link>
+    <DropdownMenu
+      wide={!compact}
+      trigger={
+        compact ? (
+          <IconButton label={`${user.display_name} @${user.username}`} icon={picture} />
+        ) : (
           <button
-            role="menuitem"
             type="button"
-            onClick={() => {
-              setOpen(false);
-              void logout();
-            }}
-            className="block w-full px-4 py-2 text-left hover:bg-surface-hover"
+            className="flex min-h-13 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left hover:bg-surface-hover data-[state=open]:bg-surface-hover"
           >
-            {t("actions.logout")}
+            {picture}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{user.display_name}</span>{" "}
+              <span className="block truncate text-xs text-fg-muted">@{user.username}</span>
+            </span>
+            <Ellipsis size={18} aria-hidden className="shrink-0 text-fg-muted" />
           </button>
-        </div>
-      )}
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-hover"
-      >
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg"
-        >
-          {user.display_name.slice(0, 1).toUpperCase()}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">{user.display_name}</span>
-          <span className="block truncate text-xs text-fg-muted">@{user.username}</span>
-        </span>
-      </button>
-    </div>
+        )
+      }
+      items={[
+        { label: t("nav.settings"), icon: <Settings aria-hidden />, to: "/account" },
+        ...(admin ? [{ label: t("nav.admin"), icon: <Shield aria-hidden />, to: "/admin" }] : []),
+        ...(admin && import.meta.env.DEV
+          ? [{ label: t("nav.design"), icon: <Palette aria-hidden />, to: "/design" }]
+          : []),
+        { label: t("shortcuts.title"), icon: <Keyboard aria-hidden />, onSelect: onShortcuts },
+        "separator",
+        {
+          label: t("common:actions.logout"),
+          icon: <LogOut aria-hidden />,
+          onSelect: () => void logout(),
+        },
+      ]}
+    />
   );
 }

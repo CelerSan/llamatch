@@ -25,21 +25,20 @@
       "high": "Haute"
     },
     "short": {
-      "auto": "Réflexion",
+      "auto": "Auto",
       "off": "Désactivée",
       "low": "Basse",
       "medium": "Moyenne",
       "high": "Haute"
     },
-    "depends": "L'effet dépend du modèle : certains n'ont que « activée » ou « désactivée »."
+    "depends": "L'effet dépend du modèle : certains n'ont que « activée » ou « désactivée ».",
+    "button": "Réflexion :"
   },
   "tools": {
     "none": "Aucun outil disponible.",
     "uncheck_all": "Tout décocher",
     "check_all": "Tout cocher",
     "group_action": "{{action}} : {{group}}",
-    "title": "Outils",
-    "description": "Ce que le modèle peut utiliser dans tes conversations.",
     "save_failed": "Les outils n'ont pas été enregistrés",
     "mcp": "Outils MCP",
     "mcp_scope": "Dans cette conversation.",
@@ -54,13 +53,16 @@
     "visuals": "Visuels",
     "visuals_scope": "Schémas et petits outils interactifs dans la réponse.",
     "cards": "Cartes",
-    "cards_scope": "Quiz, recettes et graphiques interactifs dans la réponse."
+    "cards_scope": "Quiz, recettes et graphiques interactifs dans la réponse.",
+    "documents": "Documents",
+    "documents_scope": "Chercher la réponse dans les documents de ce workspace."
   },
   "variants": {
-    "label": "Variantes",
-    "previous": "Variante précédente",
-    "next": "Variante suivante",
-    "position": "Variante {{position}} sur {{count}}"
+    "label": "Versions",
+    "previous": "Version précédente",
+    "next": "Version suivante",
+    "position": "Version {{position}} sur {{count}}",
+    "short": "Version {{position}}/{{count}}"
   },
   "stream": {
     "cut": "La connexion avec le serveur a été coupée."
@@ -107,7 +109,11 @@
     "field": "Message",
     "attach": "Joindre un fichier",
     "stop": "Arrêter la réponse",
-    "send_hint": "Envoyer (Entrée)"
+    "send_hint": "Envoyer (Entrée)",
+    "remove_refused_one": "Retire le fichier refusé pour envoyer.",
+    "remove_refused_other": "Retire les {{count}} fichiers refusés pour envoyer.",
+    "left_out_one": "{{max}} fichiers au plus par message : {{count}} n'a pas été ajouté.",
+    "left_out_other": "{{max}} fichiers au plus par message : {{count}} n'ont pas été ajoutés."
   },
   "message": {
     "sent_files": "Fichiers envoyés",
@@ -208,19 +214,21 @@
   },
   "actions": {
     "copied_clipboard": "Copié dans le presse-papiers",
-    "retry": "Réessayer",
     "regenerate": "Régénérer",
     "duplicate": "Dupliquer à partir d'ici",
     "read_aloud_off": "Lire à voix haute (non configurée)",
     "read_aloud": "Lire à voix haute",
     "stop_reading": "Arrêter la lecture",
-    "copy_failed": "Impossible de copier le texte"
+    "copy_failed": "Impossible de copier le texte",
+    "more": "Plus d'actions"
   },
   "picker": {
     "loading": "Chargement des modèles…",
     "unavailable_all": "Modèles indisponibles",
     "none": "Aucun modèle disponible",
     "current": "Modèle : {{model}} ({{provider}})",
+    "current_persona": "Persona : {{name}} ({{model}})",
+    "personas": "Personas",
     "unavailable": "Modèle indisponible : {{model}}",
     "choose": "Choisir un modèle",
     "dialog": "Choix du modèle",
@@ -261,7 +269,9 @@
     "branches": "Branches",
     "title": "Arbre de la conversation",
     "close": "Fermer l'arbre",
-    "none": "Aucun message pour l'instant."
+    "none": "Aucun message pour l'instant.",
+    "show": "Voir l'arbre",
+    "hide": "Masquer l'arbre"
   },
   "settings": {
     "server_default": "défaut du serveur",
@@ -274,10 +284,10 @@
     "system_prompt_none": "Aucun (défaut du serveur)",
     "system_prompt_hint": "Consigne donnée au modèle au début de chaque conversation. Vide : celle par défaut.",
     "defaults_for_all": "Valeurs par défaut pour tous…",
-    "title": "Réglages de {{model}}",
+    "title": "Personnaliser {{model}}",
     "description": "Pour tes conversations avec ce modèle.",
-    "button": "Réglages du modèle",
-    "short": "Réglages"
+    "open": "Personnaliser {{model}}…",
+    "customized": ", déjà personnalisé"
   },
   "page": {
     "drop_hint": "Images, vidéos, audio, PDF, Word, PowerPoint, texte ou code — {{max}} Mo au plus",
@@ -292,6 +302,7 @@
     "start_new": "Commencer une nouvelle conversation",
     "empty": "Cette conversation est vide.",
     "model_gone": "Le modèle « {{model}} » n'est plus disponible. Choisis-en un autre pour continuer cette conversation.",
+    "persona_gone": "La persona « {{name}} » n'est pas disponible : son modèle ne peut pas être utilisé. Choisis-en une autre, ou un modèle, pour continuer.",
     "visual_prompt_busy": "Une réponse est en cours d'écriture : réessaie quand elle sera finie."
   },
   "visual": {
@@ -345,5 +356,58 @@
     "email_open": "Ouvrir dans ma messagerie",
     "steps_done": "{{done}} sur {{total}} fait(es)",
     "steps_save_failed": "Impossible d'enregistrer les cases cochées."
+  },
+  "sources": {
+    "open": "Passage {{n}} : {{name}}",
+    "consulted_one": "Documents consultés · {{count}} passage",
+    "consulted_other": "Documents consultés · {{count}} passages",
+    "list": "Documents consultés",
+    "cited": "Documents cités",
+    "failed": "Réponse sans tes documents : {{error}}"
+  },
+  "dictation": {
+    "start": "Dicter",
+    "stop": "Terminer la dictée",
+    "asking": "En attente du micro…",
+    "transcribing": "Transcription en cours…",
+    "recording": "Je t'écoute",
+    "cancel": "Annuler la dictée",
+    "level": "Niveau sonore",
+    "no_speech": "Aucune parole n'a été reconnue.",
+    "denied": "Le navigateur refuse l'accès au micro. Autorise-le avec l'icône à gauche de l'adresse, puis réessaie.",
+    "no_microphone": "Aucun micro n'a été trouvé sur cet appareil.",
+    "unavailable": "Le micro n'a pas pu démarrer. Il est peut-être utilisé par une autre application.",
+    "insecure": "Le micro ne fonctionne que si Llamatch est ouvert en HTTPS ou sur localhost."
+  },
+  "plus": {
+    "open": "Ajouter",
+    "open_changed": "Ajouter, outils modifiés",
+    "title": "Ajouts et outils",
+    "page": "Ajouter une page web aux documents",
+    "page_added": "Page ajoutée aux documents",
+    "page_added_text": "Elle pourra être consultée dès que sa lecture sera terminée.",
+    "command": "Utiliser une commande",
+    "no_command": "Tu n'as pas encore de commande.",
+    "tools": "Outils de cette conversation",
+    "tools_changed": "Outils modifiés",
+    "reset": "Rétablir",
+    "reset_note": "« Rétablir » recoche aussi les outils de ce modèle, dans toutes tes conversations.",
+    "model_tools": "Outils de {{model}}, dans toutes tes conversations"
+  },
+  "details": {
+    "title": "Détails",
+    "persona": "Persona",
+    "model": "Modèle",
+    "provider": "Fournisseur"
+  },
+  "no_model": {
+    "first_title": "Ajoute un fournisseur pour commencer",
+    "first_text": "Llamatch a besoin d'un modèle pour répondre : un serveur sur ta machine, ou un service en ligne.",
+    "first_action": "Ajouter un fournisseur",
+    "check_title": "Aucun modèle disponible pour l'instant",
+    "check_text": "Le fournisseur ne répond pas, ou tous ses modèles sont masqués.",
+    "check_action": "Voir les fournisseurs",
+    "user_title": "Aucun modèle disponible pour l'instant",
+    "user_text": "Demande à ton administrateur d'ajouter un modèle, ou réessaie dans un moment."
   }
 }

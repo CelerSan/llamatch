@@ -116,13 +116,13 @@ describe("Administration layout (step 31 retouches)", () => {
     renderAppAt("/admin/audio");
     const header = await screen.findByTestId("admin-header");
     expect(header).toHaveClass("sticky", "top-0", "z-20", "bg-bg");
-    expect(within(header).getByRole("heading", { level: 1, name: "Administration" })).toBeInTheDocument();
-    expect(within(header).getByRole("navigation", { name: "Administration" })).toBeInTheDocument();
+    expect(within(header).getByRole("heading", { level: 1, name: "Système" })).toBeInTheDocument();
+    expect(within(header).getByRole("navigation", { name: "Système" })).toBeInTheDocument();
   });
 
   it("the tabs only scroll sideways: no vertical bar (no tab overflowing by 1 px)", async () => {
     renderAppAt("/admin/audio");
-    const nav = await screen.findByRole("navigation", { name: "Administration" });
+    const nav = await screen.findByRole("navigation", { name: "Système" });
     expect(nav).toHaveClass("overflow-x-auto", "overflow-y-hidden", "no-scrollbar");
     for (const tab of within(nav).getAllByRole("link")) expect(tab).not.toHaveClass("-mb-px");
   });

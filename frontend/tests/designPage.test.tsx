@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { canSeeDesignPage } from "../src/designAccess.ts";
 import { applyTheme, currentTheme, effectiveTheme } from "../src/theme/theme.ts";
-import { renderAppAt } from "./render.tsx";
+import { renderAppAt, USER_MENU } from "./render.tsx";
 
 // The test document stands for index.html: same language and title.
 const indexHtml = readFileSync(join(__dirname, "../index.html"), "utf8");
@@ -84,9 +84,10 @@ describe("/design page", () => {
     expect(await accessibilityViolations()).toEqual([]);
   });
 
-  it("is linked from the sidebar for administrators", async () => {
+  it("is in the account menu of administrators", async () => {
     renderAppAt("/");
-    const link = await screen.findByRole("link", { name: "Design" });
+    await userEvent.setup().click(await screen.findByRole("button", { name: USER_MENU }));
+    const link = await screen.findByRole("menuitem", { name: "Design" });
     expect(link).toHaveAttribute("href", "/design");
   });
 

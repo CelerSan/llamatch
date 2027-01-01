@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     # Files sent with messages: largest file accepted, in megabytes, and longest side kept
     # (bigger photos are reduced before being stored and sent).
     max_upload_mb: int = 10
+    # Largest export that can be imported, in megabytes (step 66).
+    max_import_mb: int = 500
     max_image_side: int = 2048
 
     # API documentation (/docs and /openapi.json, open without logging in): a development tool,
@@ -74,12 +76,18 @@ class Settings(BaseSettings):
     # always refused.
     block_private_urls: bool = False
 
+    # Web pages added to the documents of a workspace (step 44): any user types these addresses,
+    # so this machine and the local network are refused unless this is true.
+    documents_allow_private_urls: bool = False
+
     # First-run setup (step 33b): the code asked to create the first administrator. Empty: a
     # random one is written in the server's log at start-up while no account exists.
     setup_code: str = ""
 
     # Whisper models put in the image at build time (one folder per model, see Dockerfile).
     whisper_dir: Path = Path("/opt/whisper")
+    # Same for the embedding model (step 45).
+    embeddings_dir: Path = Path("/opt/embeddings")
 
     @property
     def database_path(self) -> Path:

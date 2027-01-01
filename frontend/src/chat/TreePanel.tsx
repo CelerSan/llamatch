@@ -62,7 +62,7 @@ function NodeRow({ node, activeIds, onSelect, onDuplicate, busy }: NodeProps) {
         size="sm"
         disabled={busy}
         onClick={() => onDuplicate(node.id)}
-        className="opacity-0 group-hover/node:opacity-100 focus-visible:opacity-100"
+        className="opacity-0 group-hover/node:opacity-100 focus-visible:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100"
       />
     </div>
   );
